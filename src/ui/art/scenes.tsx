@@ -95,13 +95,16 @@ function Stars() {
   );
 }
 
-const night = (
-  <g fill="#fff" opacity=".65">
-    {[[60, 90], [180, 40], [330, 120], [470, 60], [610, 150], [700, 40], [930, 60], [1010, 170], [1130, 80], [1250, 40], [1370, 130], [560, 250], [260, 230], [1200, 200]].map(([x, y], i) => (
-      <circle key={x} cx={x} cy={y} r={i % 3 ? 2.5 : 3.5} />
-    ))}
-  </g>
-);
+const nightStars = [[60, 90], [180, 40], [330, 120], [470, 60], [610, 150], [700, 40], [930, 60], [1010, 170], [1130, 80], [1250, 40], [1370, 130], [560, 250], [260, 230], [1200, 200]];
+
+/** `from` leaves out the stars on the left, where words stand on the sky. Behind a word, a star looks like a stray dot. */
+function Night({ from = 0 }: { from?: number }) {
+  return (
+    <g fill="#fff" opacity=".65">
+      {nightStars.map(([x, y], i) => x >= from && <circle key={x} cx={x} cy={y} r={i % 3 ? 2.5 : 3.5} />)}
+    </g>
+  );
+}
 
 /** Her room in a tall house in the city. */
 function City({ at }: { at: string }) {
@@ -123,7 +126,7 @@ function City({ at }: { at: string }) {
 export function EveningWide({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 1440 620" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden="true">
-      {night}
+      <Night from={720} />
       <circle cx="806" cy="196" r="58" fill="#fff4f1" />
       <path fill="#4b5bb8" d="M0 470c160-90 330-90 470-30 160-90 330-80 470-10 170-70 330-70 500 0v190H0z" />
       <path fill="#2b3582" d="M0 548c240-60 480-50 720-20s480 4 720-10v102H0z" />
@@ -149,7 +152,7 @@ export function EveningWide({ className }: { className?: string }) {
 export function EveningTall({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 820 560" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden="true">
-      <g transform="scale(.62)">{night}</g>
+      <g transform="scale(.62)"><Night /></g>
       <circle cx="366" cy="150" r="50" fill="#fff4f1" />
       <path fill="#4b5bb8" d="M0 410c130-80 260-80 400-20 130-60 270-60 420 0v170H0z" />
       <path fill="#2b3582" d="M0 492c240-50 560-50 820 0v68H0z" />

@@ -16,6 +16,7 @@ import { Hoop } from "@/ui/art/hoop";
 import { BookMark, GearMark } from "@/ui/art/marks";
 import { Button, ButtonLink } from "@/ui/button";
 import { Empty, Page } from "@/ui/layout";
+import { SiteFooter } from "@/ui/site-footer";
 
 export const metadata: Metadata = { title: "Family" };
 
@@ -190,6 +191,7 @@ export default async function Home() {
           )}
         </div>
       </div>
+      <SiteFooter />
     </Page>
   );
 }

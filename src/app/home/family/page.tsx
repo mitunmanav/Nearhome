@@ -16,6 +16,7 @@ import { clothLook, type Cloth } from "@/ui/art/cloth";
 import { clothAt } from "@/ui/art/places";
 import { ButtonLink } from "@/ui/button";
 import { Page } from "@/ui/layout";
+import { SiteFooter } from "@/ui/site-footer";
 
 export const metadata: Metadata = { title: "Family settings" };
 
@@ -75,6 +76,7 @@ export default async function FamilySettings() {
         <PersonFormButton label="Change your name" role="parent" person={facts(me)} />
         {family?.owner_id === me.user_id && <DeleteFamily name={name} />}
       </section>
+      <SiteFooter />
     </Page>
   );
 }

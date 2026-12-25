@@ -6,6 +6,7 @@ import { Hoop } from "@/ui/art/hoop";
 import { EveningTall, EveningWide, MeeraPicture, NaniPicture, TogetherPicture } from "@/ui/art/scenes";
 import { ButtonLink } from "@/ui/button";
 import { Wordmark } from "@/ui/layout";
+import { SiteFooter } from "@/ui/site-footer";
 
 export const viewport: Viewport = { themeColor: "#34418f" };
 
@@ -63,6 +64,7 @@ export default function Welcome() {
           </Patch>
         </ul>
         <p className="mt-8 max-w-[75ch] text-soft">Only your family can open your family&apos;s stories. A parent hears each one first.</p>
+        <SiteFooter />
       </section>
     </div>
   );

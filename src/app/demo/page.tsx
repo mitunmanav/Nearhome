@@ -9,6 +9,7 @@ import type { Cloth } from "@/ui/art/cloth";
 import { Hoop } from "@/ui/art/hoop";
 import { BookPicture, MeeraPicture, NaniPicture, PencilPicture } from "@/ui/art/scenes";
 import { ButtonLink } from "@/ui/button";
+import { SiteFooter } from "@/ui/site-footer";
 
 export const metadata: Metadata = { title: "Sample family" };
 
@@ -73,6 +74,7 @@ export default function Sample() {
           ))}
         </ol>
       </div>
+      <SiteFooter />
     </SampleFrame>
   );
 }

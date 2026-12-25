@@ -12,4 +12,4 @@ export type Block =
 export type Part = { id: string; title: string; blocks: Block[] };
 
 /** Where families can write. Change it here only. */
-export const contactMail = "hello@oddlybuilt.in";
+export const contactMail = "nearhome@oddlybuilt.in";

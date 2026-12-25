@@ -77,6 +77,7 @@ Until a font has loaded, a system font stands in at nearly the same width, so li
 
 - **Story cards have a fixed height.** A long text scrolls inside its page, so Back, Hear and Next are always in sight. `--above` says how much room the frame takes.
 - **A phone on its side** is wide but low. The `short` variant in `src/app/globals.css` is for it. The picture, the microphone or the stop button stands beside the words, and the buttons stay in sight. `low` is for very small phones held upright.
+- **Links to the help pages** (`SiteFooter`) stand at the end of the front page, sign-up, the family page, its settings, the sample family and the help pages. Not on story cards, bedtime, recording, calls or drawing, which fill the screen exactly.
 - One main button on each screen. The grandparent's is very large.
 - Loading shapes hold the real place, so nothing jumps.
 - An empty screen says what will appear, and how to get it.

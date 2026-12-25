@@ -7,6 +7,7 @@ import { myFamily } from "@/features/family/queries";
 import { supabaseIsSet } from "@/lib/env";
 import { currentUser } from "@/lib/supabase/server";
 import { Page, Problem } from "@/ui/layout";
+import { SiteFooter } from "@/ui/site-footer";
 
 
 export const metadata: Metadata = { title: "Start" };
@@ -27,12 +28,14 @@ export default async function Start({ searchParams }: PageProps<"/start">) {
     return (
       <Page place="hills">
         <FamilyForm />
+        <SiteFooter />
       </Page>
     );
   }
   return (
     <Page place="roofs">
       <AccountForm startWith={have === "account" ? "sign-in" : "create"} />
+      <SiteFooter />
     </Page>
   );
 }
