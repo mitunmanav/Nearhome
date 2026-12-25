@@ -21,6 +21,7 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 
 - **Sign in again and send the mail again:** with email and password.
 - **New password:** its mail is connected, but none has been sent yet.
+- **Help pages:** `/how-it-works`, `/faq` and `/privacy`. Looked at in a desktop browser at phone, tablet and laptop size. Not tried on a real phone, and no lawyer has read the privacy page.
 - **Family setup:** parent, one child, one grandparent, language.
 - **Private links:** make one, send on WhatsApp or copy, open with one tap.
 - **Recording:** big button, live voice line, listen, tell again, send.

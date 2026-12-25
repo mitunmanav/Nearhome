@@ -156,6 +156,7 @@ Pages call features, features call lib. Never the other way.
 | `/` | Anyone | Front page |
 | `/demo`, and `bedtime`, `story`, `call`, `draw`, `book` under it | Anyone | The sample family, step by step |
 | `/demo/try` | Anyone | Turn half a minute of your own story into cards |
+| `/how-it-works`, `/faq`, `/privacy` | Anyone | Help for families. The words are in `src/features/help` |
 | `/start`, `/start/forgot`, `/confirm`, `/password` | Parent | Account, mail links, password |
 | `/open` | Everyone | Sends each person to their own screen |
 | `/home`, `/home/stories/<id>` | Parent | Family, links, checking a story |
