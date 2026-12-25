@@ -1,0 +1,56 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+
+import { requireRole } from "@/features/family/queries";
+import { Tell } from "@/features/record/tell";
+import { elderText } from "@/features/story/elder-text";
+import { RemoveButton } from "@/features/story/remove-button";
+import { serverClient } from "@/lib/supabase/server";
+import { ButtonLink } from "@/ui/button";
+import { Page } from "@/ui/layout";
+
+export const metadata: Metadata = { title: "Tell a story" };
+
+/** The grandparent's screen. A parent can open it too, to record with a grandparent beside them. */
+export default async function TellPage({ searchParams }: PageProps<"/tell">) {
+  const { me, people, child } = await requireRole("grandparent", "parent");
+  const { for: wanted } = await searchParams;
+  const isParent = me.role === "parent";
+  const teller = isParent ? people.find((p) => p.role === "grandparent" && p.id === wanted) : me;
+  if (!teller) redirect("/home");
+
+  const db = await serverClient();
+  const { data: told } = await db
+    .from("stories")
+    .select("id, title, created_at")
+    .eq("teller_id", teller.id)
+    .neq("status", "uploading")
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  const { text, lang } = elderText(teller.language);
+  const day = new Intl.DateTimeFormat(teller.language, { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+
+  return (
+    <Page home="/open" aside={isParent && <ButtonLink href="/home" look="quiet">Back to family</ButtonLink>}>
+      <Tell
+        childName={child?.display_name ?? ""}
+        teller={{ id: teller.id, familyId: teller.family_id, language: teller.language }}
+        canUseFile={isParent}
+      />
+      {!isParent && told && told.length > 0 && (
+        <section lang={lang} className="mt-14 border-t-2 border-line pt-6">
+          <h2 className="text-2xl">{text.yours}</h2>
+          <ul className="mt-2 divide-y-2 divide-line">
+            {told.map((story) => (
+              <li key={story.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="text-lg">{day.format(new Date(story.created_at))}</span>
+                <RemoveButton storyId={story.id} label={text.remove} sure={text.removeSure} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </Page>
+  );
+}

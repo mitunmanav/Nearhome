@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+
+import { callName, requireRole } from "@/features/family/queries";
+import { Deck } from "@/features/kid/deck";
+import { recordingUrl } from "@/features/story/files";
+import { serverClient } from "@/lib/supabase/server";
+import { ButtonLink } from "@/ui/button";
+import { Page } from "@/ui/layout";
+
+export const metadata: Metadata = { title: "Story" };
+
+export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[id]">) {
+  const { people } = await requireRole("child", "parent");
+  const id = z.uuid().safeParse((await params).id).data;
+  if (!id) notFound();
+
+  const db = await serverClient();
+  const [{ data: story }, { data: cards }, { data: words }] = await Promise.all([
+    // The transcript is left out on purpose: it can hold the ending.
+    db
+      .from("stories")
+      .select("title, language, stop_at_seconds, audio_path, teller_id")
+      .eq("id", id)
+      .not("approved_at", "is", null)
+      .maybeSingle(),
+    db.from("cards").select("position, text_original, text_english, start_seconds, end_seconds").eq("story_id", id).order("position"),
+    db.from("words").select("position, word, romanised, meaning, start_seconds, end_seconds").eq("story_id", id).order("position"),
+  ]);
+  if (!story) notFound();
+
+  const stopAt = story.stop_at_seconds ?? 0;
+  const teller = people.find((p) => p.id === story.teller_id);
+  return (
+    <Page home="/open" aside={<ButtonLink href="/kid" look="quiet">All stories</ButtonLink>}>
+      <Deck
+        url={await recordingUrl(db, story.audio_path)}
+        story={{
+          title: story.title ?? "A new story",
+          teller: teller ? callName(teller) : "Your family",
+          language: story.language,
+          stopAt,
+          // A parent can move the stopping place earlier after the cards were made.
+          cards: (cards ?? []).filter((card) => card.start_seconds < stopAt),
+          words: (words ?? []).filter((word) => (word.end_seconds ?? 0) <= stopAt),
+        }}
+      />
+    </Page>
+  );
+}

@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { callName, requireRole } from "@/features/family/queries";
+import { serverClient } from "@/lib/supabase/server";
+import { ButtonLink } from "@/ui/button";
+import { Empty, Page } from "@/ui/layout";
+
+export const metadata: Metadata = { title: "Story room" };
+
+/** The child's room. A parent can open it on their own phone too. */
+export default async function KidRoom() {
+  const { me, people, child } = await requireRole("child", "parent");
+  const db = await serverClient();
+  const { data: stories } = await db
+    .from("stories")
+    .select("id, title, teller_id")
+    .eq("family_id", me.family_id)
+    .not("approved_at", "is", null)
+    .order("approved_at", { ascending: false })
+    .limit(50);
+
+  const elders = people.filter((p) => p.role === "grandparent");
+  const teller = (id: string) => elders.find((p) => p.id === id);
+
+  return (
+    <Page home="/open" aside={me.role === "parent" && <ButtonLink href="/home" look="quiet">Back to family</ButtonLink>}>
+      <h1 className="mb-6 text-5xl">{child?.display_name}&apos;s stories</h1>
+      {stories?.length ? (
+        <ul className="flex flex-col gap-4">
+          {stories.map((story, i) => {
+            const person = teller(story.teller_id);
+            return (
+              <li key={story.id}>
+                <Link
+                  href={`/kid/stories/${story.id}`}
+                  className={`block rounded-3xl p-6 no-underline transition-transform active:scale-[0.98] ${i === 0 ? "bg-night pt-20 text-day" : "bg-sheet text-ink"}`}
+                >
+                  <span className="block font-heading text-3xl leading-tight font-bold">{story.title ?? "A new story"}</span>
+                  <span className={`mt-1 block text-lg ${i === 0 ? "text-lamp" : "text-soft"}`}>{person ? callName(person) : "Family"} tells it</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <Empty title="No stories yet">
+          <p>When {elders[0] ? callName(elders[0]) : "your grandparent"} tells one, it waits for you here.</p>
+        </Empty>
+      )}
+    </Page>
+  );
+}

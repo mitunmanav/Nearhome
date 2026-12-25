@@ -1,0 +1,115 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { signOut } from "@/features/family/actions";
+import { LinkButton } from "@/features/family/link-button";
+import { callName, requireRole } from "@/features/family/queries";
+import { statusLine } from "@/features/story/status";
+import { findLanguage } from "@/lib/languages";
+import { serverClient } from "@/lib/supabase/server";
+import type { Member } from "@/lib/supabase/types";
+import { Button, ButtonLink } from "@/ui/button";
+import { Empty, Page } from "@/ui/layout";
+
+export const metadata: Metadata = { title: "Family" };
+
+const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+
+export default async function Home() {
+  const { me, people, child } = await requireRole("parent");
+  const db = await serverClient();
+  const { data: stories } = await db
+    .from("stories")
+    .select("id, title, status, error_code, approved_at, created_at, teller_id")
+    .eq("family_id", me.family_id)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  const elders = people.filter((p) => p.role === "grandparent");
+  const childName = child?.display_name ?? "your child";
+  const tellerName = (id: string) => callName(people.find((p) => p.id === id) ?? me);
+
+  return (
+    <Page
+      home="/home"
+      aside={
+        <form action={signOut}>
+          <Button type="submit" look="quiet">
+            Sign out
+          </Button>
+        </form>
+      }
+    >
+      <h1 className="text-4xl">{childName}&apos;s family</h1>
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-2xl">Stories</h2>
+        {stories?.length ? (
+          <ul className="divide-y-2 divide-line rounded-3xl bg-sheet px-5">
+            {stories.map((story) => (
+              <li key={story.id}>
+                <Link href={`/home/stories/${story.id}`} className="flex min-h-18 items-center justify-between gap-4 py-3 text-ink no-underline">
+                  <span>
+                    <span className="block font-semibold">{story.title ?? `A story from ${tellerName(story.teller_id)}`}</span>
+                    <span className="block text-sm text-soft">
+                      {tellerName(story.teller_id)}, {day.format(new Date(story.created_at))}
+                    </span>
+                  </span>
+                  <span className={`shrink-0 text-right text-sm font-semibold ${story.approved_at ? "text-leaf" : story.status === "failed" ? "text-alarm" : "text-soft"}`}>
+                    {statusLine(story)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty title="No stories yet">
+            <p>
+              Send {elders[0] ? callName(elders[0]) : "a grandparent"} their link below. The first story shows up here, and you hear it before {childName} does.
+            </p>
+          </Empty>
+        )}
+      </section>
+
+      {elders.map((elder) => (
+        <Person key={elder.id} person={elder} note={`${elder.display_name}, tells stories in ${findLanguage(elder.language).english}`}>
+          <LinkButton
+            memberId={elder.id}
+            label={elder.user_id ? "Send a new link" : `Send ${callName(elder)} a link`}
+            message={`${childName} wants to hear a story from you. Tap here to tell it:`}
+            warning={elder.user_id ? `${callName(elder)}'s phone will move to the new link. The old phone stops working once it is opened. Go on?` : undefined}
+          />
+          <ButtonLink href={`/tell?for=${elder.id}`} look="quiet">
+            Record on this phone
+          </ButtonLink>
+        </Person>
+      ))}
+
+      {child && (
+        <Person person={child} note="Hears only the stories you approve">
+          <ButtonLink href="/kid" look="plain">
+            Open {childName}&apos;s room
+          </ButtonLink>
+          <LinkButton
+            memberId={child.id}
+            label={child.user_id ? "Send a new link" : "Use another phone or tablet"}
+            message={`${childName}'s story room:`}
+            warning={child.user_id ? `${childName}'s room will move to the new phone. Go on?` : undefined}
+          />
+        </Person>
+      )}
+    </Page>
+  );
+}
+
+function Person({ person, note, children }: { person: Member; note: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-10 border-t-2 border-line pt-6">
+      <h2 className="text-2xl">{callName(person)}</h2>
+      <p className="mt-0.5 mb-4 text-soft">
+        {note}. {person.user_id ? "Their link is open." : ""}
+      </p>
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">{children}</div>
+    </section>
+  );
+}
