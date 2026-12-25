@@ -12,6 +12,7 @@ import { ButtonLink } from "@/ui/button";
 import type { Ending } from "@/features/draw/endings";
 
 import type { CallProps } from "./call-props";
+import { showPhone } from "./phone-number";
 import { familyText, type CallText } from "./family-text";
 import type { Room, View } from "./room";
 import { inCall, noAnswerMs, type End } from "./steps";
@@ -38,6 +39,9 @@ function useNow() {
 
 type Props = { room: Room; view: View; call: CallProps; back: ReactNode };
 
+const pill =
+  "inline-flex min-h-16 items-center justify-center rounded-full border-2 border-lamp px-7 py-2 text-xl font-semibold text-day no-underline low:min-h-13 low:text-lg low:leading-snug short:min-h-13 short:px-5 short:text-base short:leading-snug transition-transform active:scale-[0.97]";
+
 /** As large as the screen allows, and small enough that the buttons stay in sight. */
 const hoop = "w-[min(60vw,26dvh)] low:w-[18dvh] md:w-[min(24rem,38dvh)] landscape:w-[min(30rem,38vw,66dvh)]";
 
@@ -59,9 +63,24 @@ export function CallScreen({ room, view, call, back }: Props) {
       href={`https://wa.me/?text=${encodeURIComponent(`${nudge} ${site}/call`)}`}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex min-h-16 items-center justify-center rounded-full border-2 border-lamp px-7 py-2 text-xl font-semibold text-day no-underline low:text-lg low:leading-snug short:min-h-14 short:px-5 short:text-base short:leading-snug transition-transform active:scale-[0.97]"
+      className={pill}
     >
       {text.tell(who)}
+    </a>
+  );
+  // The phone's own call screen takes over. This page can't know what happens there.
+  const [dialled, setDialled] = useState(false);
+  const phone = call.side === "family" ? call.phone : undefined;
+  const toDial = phone && {
+    href: `tel:${phone}`,
+    onClick: () => {
+      if (inCall(view)) room.hangUp();
+      setDialled(true);
+    },
+  };
+  const dial = toDial && (
+    <a {...toDial} className={pill}>
+      {text.dialInstead}
     </a>
   );
   const passed = view.talkingSince === null ? 0 : (now - view.talkingSince) / 1000;
@@ -74,6 +93,8 @@ export function CallScreen({ room, view, call, back }: Props) {
 
   const begin = view.incoming ? (
     <Round label={text.join} onClick={room.answer} />
+  ) : toDial && call.noApp ? (
+    <Round label={text.dial?.(call.name) ?? ""} {...toDial} />
   ) : (
     <Round label={text.call(call.name)} onClick={room.call} />
   );
@@ -91,12 +112,17 @@ export function CallScreen({ room, view, call, back }: Props) {
       title = view.incoming ? text.waits(other(view.incoming.who)) : text.call(call.name);
       more = (
         <>
-          {view.blocked ? <p role="alert">{text.noMic}</p> : <p>{text.how}</p>}
+          {view.blocked ? <p role="alert">{text.noMic}</p> : <p>{dial && call.noApp ? text.dialHow : text.how}</p>}
           {view.busyAt !== null && !view.incoming && <p>{text.busy(call.name)}</p>}
         </>
       );
       middle = begin;
-      buttons = back;
+      buttons = (
+        <>
+          {!call.noApp && !view.incoming && dial}
+          {back}
+        </>
+      );
       break;
 
     case "asking":
@@ -113,13 +139,14 @@ export function CallScreen({ room, view, call, back }: Props) {
             : view.tellingAt !== null && text.telling
               ? text.telling(who)
               : waited > noAnswerMs
-                ? text.noAnswer(who)
+                ? ((dial && text.noAnswerDial) || text.noAnswer)(who)
                 : text.ringingMore(who)}
         </p>
       );
       buttons = (
         <>
           {whatsapp}
+          {waited > noAnswerMs && dial}
           {hangUp}
         </>
       );
@@ -188,9 +215,32 @@ export function CallScreen({ room, view, call, back }: Props) {
         };
         title = why[view.end ?? "gone"];
         middle = begin;
-        buttons = back;
+        buttons = (
+          <>
+            {!call.noApp && dial}
+            {back}
+          </>
+        );
       }
       break;
+  }
+
+  if (dialled && phone && !inCall(view) && !view.incoming) {
+    title = text.dialled?.(call.name) ?? "";
+    more = (
+      <>
+        <p>{text.dialledMore}</p>
+        <p>{text.dialByHand?.(showPhone(phone))}</p>
+      </>
+    );
+    middle = <Hoop dark lamp className={`${hoop} low:hidden`} />;
+    buttons = (
+      <>
+        <DrawEnding endings={call.endings ?? []} text={text} />
+        {dial}
+        {back}
+      </>
+    );
   }
 
   return (
@@ -231,15 +281,26 @@ function DrawEnding({ endings, text }: { endings: Ending[]; text: CallText }) {
   );
 }
 
-function Round({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} className="group flex max-w-[30rem] flex-col items-center gap-4 short:gap-2">
+/** With an address it opens the phone's own call screen. */
+function Round({ label, onClick, href }: { label: string; onClick: () => void; href?: string }) {
+  const look = "group flex max-w-[30rem] flex-col items-center gap-4 text-day no-underline short:gap-2";
+  const inside = (
+    <>
       <Hoop dark className={`${hoop} low:w-[26dvh]! short:w-[min(30vw,54dvh)]`}>
         <span className="grid scale-[0.86] place-items-center rounded-full bg-lamp text-ink transition-transform duration-150 ease-settle group-active:scale-[0.82]">
           <PhoneMark size="size-[42%]" />
         </span>
       </Hoop>
       <span className="text-center text-2xl font-semibold low:text-xl wrap-anywhere md:text-3xl short:text-lg">{label}</span>
+    </>
+  );
+  return href ? (
+    <a href={href} onClick={onClick} className={look}>
+      {inside}
+    </a>
+  ) : (
+    <button type="button" onClick={onClick} className={look}>
+      {inside}
     </button>
   );
 }

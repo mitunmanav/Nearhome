@@ -17,6 +17,10 @@ export type CallProps = {
   name: string;
   /** Everyone in the family, by member id. */
   names: Record<string, string>;
+  /** The grandparent's phone number, for a normal call. Only for the family's side. */
+  phone?: string;
+  /** No phone of the grandparent has opened Nearhome, so a website call would reach nobody. */
+  noApp?: boolean;
   /** Endings that the child may draw after the call. Only for the family's side. */
   endings?: Ending[];
 };

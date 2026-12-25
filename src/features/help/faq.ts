@@ -99,6 +99,14 @@ export const groups: Group[] = [
         ],
       },
       {
+        id: "button-phone",
+        title: "Does it work with a button phone?",
+        blocks: [
+          "For the call, yes. A parent adds the grandparent's number under “People and settings”. The call screen then has a button that opens the normal phone call. It costs what your phone plan says.",
+          "Telling a story needs a phone or computer with internet. A parent can record it for the grandparent, or add a voice note.",
+        ],
+      },
+      {
         id: "cannot-be-called",
         title: "What if a grandparent can't be called any more?",
         blocks: ["Under “People and settings” a parent can turn calls off for them. Then nothing asks the child to call or write. All their stories stay."],

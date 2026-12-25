@@ -27,15 +27,21 @@ async function approvedStories(familyId: string) {
   return data ?? [];
 }
 
+async function phoneNumbers(familyId: string) {
+  const db = await serverClient();
+  const { data } = await db.from("elder_phones").select("member_id, number").eq("family_id", familyId);
+  return new Map(data?.map((row) => [row.member_id, row.number]));
+}
+
 /** Both sides open the same plain address. Who is signed in decides what it shows. */
 export default async function Call({ searchParams }: PageProps<"/call">) {
   const { me, people } = await requireRole("child", "parent", "grandparent");
   const { with: wanted, story } = await searchParams;
 
-  const stories = me.role === "grandparent" ? [] : await approvedStories(me.family_id);
+  const [stories, phones] = me.role === "grandparent" ? [[], new Map<string, string>()] : await Promise.all([approvedStories(me.family_id), phoneNumbers(me.family_id)]);
   const lines = people.flatMap((person) => {
     const line = callProps(me, people, person);
-    return line ? { ...line, endings: endingsOf(stories, person.id, story) } : [];
+    return line ? { ...line, phone: phones.get(person.id), noApp: person.user_id === null, endings: endingsOf(stories, person.id, story) } : [];
   });
   const line = lines.length === 1 ? lines[0] : lines.find((one) => one.elderId === wanted);
   if (line) return <CallPage key={line.elderId} call={line} />;

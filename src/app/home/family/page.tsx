@@ -4,6 +4,7 @@ import { AloudSwitch } from "@/features/aloud/aloud-switch";
 import { agreedFor } from "@/features/aloud/consent";
 import { VoiceSwitch } from "@/features/ask/voice-switch";
 import { CallsSwitch } from "@/features/call/calls-switch";
+import { ElderPhone } from "@/features/call/elder-phone";
 import { DeleteFamily, RenameFamily } from "@/features/family/family-name";
 import { linkMessage } from "@/features/family/names";
 import { PersonFormButton } from "@/features/family/person-form";
@@ -26,9 +27,10 @@ const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", ti
 export default async function FamilySettings() {
   const { me, people, childName, several } = await requireRole("parent");
   const db = await serverClient();
-  const [{ data: family }, { data: links }, drawings, voices] = await Promise.all([
+  const [{ data: family }, { data: links }, { data: phones }, drawings, voices] = await Promise.all([
     db.from("families").select("name, owner_id").eq("id", me.family_id).maybeSingle(),
     db.from("invites").select("member_id, expires_at").eq("family_id", me.family_id).is("opened_at", null).is("cancelled_at", null).gt("expires_at", new Date().toISOString()),
+    db.from("elder_phones").select("member_id, number").eq("family_id", me.family_id),
     agreedFor(db, me.family_id, "child_drawing"),
     agreedFor(db, me.family_id, "child_voice"),
   ]);
@@ -63,6 +65,7 @@ export default async function FamilySettings() {
             <Person key={elder.id} cloth={clothAt(i)} title={callName(elder)} note={`${elder.display_name}, tells stories in ${findLanguage(elder.language).english}`}>
               {phone(elder)}
               <PersonFormButton label="Change names or language" role="grandparent" person={facts(elder)} />
+              <ElderPhone elderId={elder.id} name={callName(elder)} number={phones?.find((one) => one.member_id === elder.id)?.number ?? null} />
               <CallsSwitch elderId={elder.id} name={callName(elder)} childName={childName} off={elder.calls_off} />
             </Person>
           ))}

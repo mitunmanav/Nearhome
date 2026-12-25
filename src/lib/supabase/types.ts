@@ -23,6 +23,9 @@ type MemberRow = {
   created_at: string;
 };
 
+/** For a normal phone call. Only parents and children of the family can read it. */
+type ElderPhoneRow = { member_id: string; family_id: string; number: string; added_at: string };
+
 export type ConsentKind = "recording" | "child_voice" | "child_drawing";
 
 type InviteRow = {
@@ -161,6 +164,7 @@ export type Database = {
     Tables: {
       families: Table<FamilyRow, "name" | "owner_id">;
       members: Table<MemberRow, "family_id" | "role" | "display_name">;
+      elder_phones: Table<ElderPhoneRow, "member_id" | "family_id" | "number", [OneLink<"elder_phones_member_id_family_id_fkey", "member_id", "members">]>;
       invites: Table<InviteRow, "family_id" | "member_id", [Link<"invites_member_id_family_id_fkey", "member_id", "members">]>;
       stories: Table<
         StoryRow,

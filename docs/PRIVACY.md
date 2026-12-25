@@ -19,7 +19,8 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 ## What we ask for
 
 - **Parent:** email, password and first name.
-- **Grandparent and child:** first name, and language for the grandparent. No email, phone number, photo or last name.
+- **Grandparent and child:** first name, and language for the grandparent. No email, photo or last name.
+- **A grandparent's phone number, only if a parent adds it.** It is for a normal phone call. Parents and children of the family can read it, other grandparents can't. It goes to no other company. A parent can remove it, and it goes when the family is deleted.
 
 ## Other companies
 
@@ -56,6 +57,7 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 - If two phones can't reach each other directly, a relay from Metered passes the sound on. It stays encrypted, so the relay can't hear it.
 - To connect, the two phones learn each other's internet address. Cloudflare's or Metered's server sees that address too.
 - Supabase passes on who rings and how to connect, through a private line for one family. The app keeps no list of calls.
+- A normal phone call is made by the phone itself. Nearhome doesn't know if it took place.
 
 ## Links
 

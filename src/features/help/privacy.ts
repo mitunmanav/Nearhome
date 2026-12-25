@@ -13,7 +13,7 @@ export const privacyParts: Part[] = [
         list: [
           "Only your family can open your family's stories, drawings and recipes. Nothing is public.",
           "A parent hears each story first. The child gets it only after a yes, and without the ending.",
-          "We ask for first names and a parent's email. No phone numbers, no last names, no photos of people.",
+          "We ask for first names and a parent's email. No last names and no photos of people. A parent may add a grandparent's phone number, but doesn't have to.",
           "A company called Sarvam turns recordings into text. That is how the story cards are made.",
           "Calls are not recorded, and no computer listens to them.",
           "There are no ads and no visitor tracking, and nobody's voice is copied.",

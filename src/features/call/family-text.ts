@@ -7,6 +7,13 @@ export type CallText = ElderText["call"] & {
   later?: (who: string) => string;
   draw?: string;
   drawWhich?: string;
+  dial?: (who: string) => string;
+  dialInstead?: string;
+  dialHow?: string;
+  dialled?: (who: string) => string;
+  dialledMore?: string;
+  dialByHand?: (number: string) => string;
+  noAnswerDial?: (who: string) => string;
 };
 
 /** For the child, or a parent on their phone. */
@@ -42,5 +49,12 @@ export const familyText: CallText = {
   overMore: "If you heard the ending, it's yours now.",
   draw: "Draw the ending",
   drawWhich: "Which ending did you hear? Draw it.",
+  dial: (who) => `Call ${who}'s phone`,
+  dialInstead: "Normal phone call",
+  dialHow: "This is a normal phone call. It can cost money, so ask a grown-up first.",
+  dialled: (who) => `Talk to ${who} on the phone`,
+  dialledMore: "Heard the ending? Come back here and draw it.",
+  dialByHand: (number) => `If no call started, dial ${number}.`,
+  noAnswerDial: (who) => `${who} hasn't answered yet. That's all right. Send a message, or make a normal phone call. You can keep waiting here.`,
   back: "Back",
 };

@@ -8,6 +8,7 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | --- | --- |
 | `families` | Name and owner |
 | `members` | Person, role (`parent`, `child`, `grandparent`), language, what the child calls them, linked sign-in. `calls_off` for a grandparent who isn't to be called |
+| `elder_phones` | A grandparent's phone number, if a parent added one. Kept apart, because every grandparent can read `members` |
 | `invites` | Hash of the link's secret, person, expiry, when it was opened or replaced |
 | `consents` | Who agreed to what, and when. `recording` is noted when a grandparent opens their link. `child_drawing` is a parent's yes to drawings being described, with the time it was taken back. `child_voice` is the same for a child's own voice in "And then?" |
 | `stories` | Status, recording path, stop point, path of the bedtime copy, approval. With `kind` set to `recipe`: a photo's path and size instead of a recording and stop point. The kind never changes |
@@ -60,6 +61,8 @@ Row level security is on for every table. Someone outside the family can read an
 | See a recipe, its cards and photo | All | All in the family | Approved ones |
 | Use a grandparent's call line | Yes | Their own | Yes |
 | Switch calls off or on | Yes | No | No |
+| Read a grandparent's phone number | Yes | No | Yes |
+| Add, change or remove it | Yes | No | No |
 | See usage | Yes | No | No |
 
 A visitor who is not signed in can do two things: look up a private link with its full secret and see first names, and note a try of their own story.

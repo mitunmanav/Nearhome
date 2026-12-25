@@ -539,6 +539,32 @@ select t.line_shut(odd, 'odd topic ' || coalesce(quote_literal(odd), 'null')) fr
 ]) as odd;
 select t.refused(format('select private.call_member(%L)', t.get('line')), 'topic reader by hand', 'permission denied');
 
+-- A phone number: a parent keeps it, a child may call it, and no grandparent or stranger sees it
+select t.login('a1');
+insert into public.elder_phones (member_id, family_id, number) values (t.get('nani')::uuid, t.get('famA')::uuid, '+919876543210');
+update public.elder_phones set number = '+918023456789' where member_id = t.get('nani')::uuid;
+select t.check((select number from public.elder_phones) = '+918023456789', 'parent changes a phone number');
+select t.refused(format('insert into public.elder_phones (member_id, family_id, number) values (%L, %L, %L)', t.get('meera'), t.get('famA'), '+919876543210'), 'phone number for a child', 'row-level security');
+select t.refused(format('update public.elder_phones set member_id = %L', t.get('meera')), 'phone number moved to a child', 'row-level security');
+select t.refused(format('insert into public.elder_phones (member_id, family_id, number) values (%L, %L, %L)', t.get('nana'), t.get('famA'), number), 'crooked phone number ' || number, 'elder_phones_number_check')
+from unnest(array['', '9876543210', '+0123456789', '+91 98765 43210', '+919876543210;ext=1', 'tel:+919876543210', '+1234567', '+1234567890123456']) as number;
+select t.login('a3', true);
+select t.check((select count(*) from public.elder_phones) = 1, 'child reads the phone number');
+select t.refused('update public.elder_phones set number = ''+911111111111''', 'child changes a phone number');
+select t.refused('delete from public.elder_phones', 'child removes a phone number');
+select t.refused(format('insert into public.elder_phones (member_id, family_id, number) values (%L, %L, %L)', t.get('nana'), t.get('famA'), '+919876543210'), 'child adds a phone number', 'row-level security');
+select t.login('a2', true);
+select t.check((select count(*) from public.elder_phones) = 0, 'grandparent does not see phone numbers');
+select t.refused(format('insert into public.elder_phones (member_id, family_id, number) values (%L, %L, %L)', t.get('nana'), t.get('famA'), '+919876543210'), 'grandparent adds a phone number', 'row-level security');
+select t.login('b1');
+select t.check((select count(*) from public.elder_phones) = 0, 'other parent does not see phone numbers');
+select t.refused('delete from public.elder_phones', 'other parent removes a phone number');
+select t.refused(format('insert into public.elder_phones (member_id, family_id, number) values (%L, %L, %L)', t.get('nana'), t.get('famA'), '+919876543210'), 'other parent adds a phone number', 'row-level security');
+select t.refused(format('insert into public.elder_phones (member_id, family_id, number) values (%L, %L, %L)', t.get('nana'), t.get('famB'), '+919876543210'), 'phone number for someone of another family', 'row-level security');
+set role anon;
+select t.refused('select * from public.elder_phones', 'visitor reads phone numbers', 'permission denied');
+set role authenticated;
+
 -- Only a parent switches calls off, and then the line is shut for everyone
 select t.login('a2', true);
 select t.refused('update public.members set calls_off = true', 'grandparent switches calls off');
@@ -1048,7 +1074,7 @@ select t.check((select count(*) from public.families) + (select count(*) from pu
 select t.refused(format('select public.accept_invite(%L)', t.get('linkNani2')), 'link of a removed family', 'link_not_valid');
 reset role;
 select t.check((select count(*) from public.stories) + (select count(*) from public.cards) + (select count(*) from public.words)
-  + (select count(*) from public.story_transcripts) + (select count(*) from public.questions) + (select count(*) from public.drawings) + (select count(*) from public.story_checks) + (select count(*) from public.drawing_words) + (select count(*) from public.invites) + (select count(*) from public.consents) = 0, 'family delete is complete');
+  + (select count(*) from public.story_transcripts) + (select count(*) from public.questions) + (select count(*) from public.drawings) + (select count(*) from public.story_checks) + (select count(*) from public.drawing_words) + (select count(*) from public.invites) + (select count(*) from public.consents) + (select count(*) from public.elder_phones) = 0, 'family delete is complete');
 
 -- ...except the notes of what was spent, so a new family doesn't get a fresh limit
 select t.check((select count(*) = 3 and count(family_id) = 0 from public.usage_events where owner_id = '00000000-0000-0000-0000-0000000000a1'), 'usage outlives the family');
