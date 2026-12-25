@@ -72,7 +72,6 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 
 ## Waiting on setup
 
-- The site address, in Supabase.
 - A mail service, then the two mail texts in `supabase/mail`.
 - The two Realtime steps for calls, and a relay account at Metered. Without the relay, some calls on mobile data won't connect.
 

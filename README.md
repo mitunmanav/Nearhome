@@ -2,7 +2,7 @@
 
 Grandparents start a story in their own language. Kids hear it at bedtime, then call to learn how it ends.
 
-**Live:** https://nearhome-inky.vercel.app. The [sample family](https://nearhome-inky.vercel.app/demo) opens without an account.
+**Live:** https://nearhome.oddlybuilt.in. The [sample family](https://nearhome.oddlybuilt.in/demo) opens without an account.
 
 Built for the Sarvam Year-End Hackathon, Call Family More track. Work in progress: see [what is built and what is not](docs/STATUS.md).
 
