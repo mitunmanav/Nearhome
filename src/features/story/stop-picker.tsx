@@ -39,7 +39,7 @@ export function StopPicker({ url, seconds, stopAt, busy, onPick }: Props) {
   if (!url) return <Problem>The recording isn&apos;t here yet. If the phone lost its signal, open the story link on it and send again.</Problem>;
 
   return (
-    <div className="rounded-3xl bg-sheet p-5">
+    <div className="rounded-3xl bg-sheet p-5 md:row-span-3 md:p-6">
       <div className="flex items-center gap-4">
         <button
           type="button"
@@ -64,6 +64,12 @@ export function StopPicker({ url, seconds, stopAt, busy, onPick }: Props) {
             }}
             className="h-11 w-full accent-ink"
           />
+          {/* Where bedtime stops: the gap in the line. */}
+          {stopAt !== null && seconds > 0 && (
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-2 top-0 block h-11">
+              <span className="absolute top-1/2 h-7 w-1.5 -translate-1/2 rounded-full border border-ink bg-lamp" style={{ left: `${Math.min(100, (stopAt / seconds) * 100)}%` }} />
+            </span>
+          )}
           <p className="flex justify-between text-sm text-soft tabular-nums">
             <span>{clock(at)}</span>
             <span>{clock(seconds)}</span>

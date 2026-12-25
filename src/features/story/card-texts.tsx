@@ -40,13 +40,13 @@ export function CardTexts({ cards, language, stopAt, tellerName, save = saveCard
   const marked = cards.filter((card) => card.marked_at).length;
   return (
     <section>
-      <h2 className="text-2xl">Cards</h2>
+      <h2 className="text-2xl md:text-3xl">Cards</h2>
       <p className="mt-1 mb-3 text-soft">
         {marked > 0
           ? `${tellerName} says that the computer heard ${marked === 1 ? "a card" : `${marked} cards`} wrong. Listen again, and correct the text.`
           : "A computer wrote these and can mishear. The recording stays as it is."}
       </p>
-      <ol className="flex flex-col gap-3">
+      <ol className="grid items-start gap-3 md:max-lg:grid-cols-2">
         {cards.map((card) => (
           <CardText key={card.id} card={card} language={language} later={stopAt !== null && card.end_seconds !== null && !endsInTime(card.end_seconds, stopAt)} save={save} />
         ))}
@@ -62,7 +62,7 @@ function CardText({ card, language, later, save }: CardProps) {
   const { lang, dir } = htmlLang(language);
 
   return (
-    <li className={`rounded-2xl bg-sheet px-5 py-4 ${card.marked_at ? "border-2 border-lamp-deep" : ""}`}>
+    <li className={`min-w-0 rounded-2xl bg-sheet px-5 py-4 ${open ? "md:max-lg:col-span-2" : ""} ${card.marked_at ? "border-2 border-lamp-deep" : ""}`}>
       {later && <p className="mb-1 text-sm font-semibold text-soft">Kept for the call. The story room doesn&apos;t show this card.</p>}
       {card.text_english && <p className="wrap-anywhere">{card.text_english}</p>}
       <p lang={lang} dir={dir} className="mt-1 text-soft wrap-anywhere">
@@ -70,7 +70,7 @@ function CardText({ card, language, later, save }: CardProps) {
       </p>
       {card.marked_at && <p className="mt-2 font-semibold">The computer heard this wrong.</p>}
       <div className="flex flex-wrap gap-x-4">
-        <Button ref={button} look="quiet" className="-ml-6" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Button ref={button} look="quiet" className="-ml-3" aria-expanded={open} onClick={() => setOpen(!open)}>
           Correct the text
         </Button>
         {card.marked_at && !open && (
@@ -113,7 +113,7 @@ function CardForm({ card, language, later, busy, onSave }: { card: ReviewCard; l
 export function WordTexts({ words, language, save = saveWord }: { words: ReviewWord[]; language: string; save?: typeof saveWord }) {
   return (
     <section>
-      <h2 className="mb-3 text-2xl">Words to learn</h2>
+      <h2 className="mb-3 text-2xl md:text-3xl">Words to learn</h2>
       <ul className="flex flex-wrap items-start gap-3">
         {words.map((word) => (
           <WordText key={word.id} word={word} language={language} save={save} />
@@ -138,7 +138,7 @@ function WordText({ word, language, save }: { word: ReviewWord; language: string
         {word.romanised && `${word.romanised}, `}
         {word.meaning}
       </span>
-      <Button ref={button} look="quiet" className="-ml-6" aria-expanded={open} aria-label={`Correct ${word.meaning}`} onClick={() => setOpen(!open)}>
+      <Button ref={button} look="quiet" className="-ml-3" aria-expanded={open} aria-label={`Correct ${word.meaning}`} onClick={() => setOpen(!open)}>
         Correct
       </Button>
       {open && (

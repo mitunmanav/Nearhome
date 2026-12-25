@@ -32,7 +32,7 @@ export function OwnCards({ cards, storyLanguage, language, url, mark = markCard 
   return (
     <>
       {problem && <Problem>{text.book.noVoice}</Problem>}
-      <ol className="mt-4 grid items-start gap-4 md:grid-cols-2">
+      <ol className="mt-6 grid items-start gap-4 md:grid-cols-2 lg:gap-5 xl:grid-cols-3">
         {cards.map((card) => {
           const { start_seconds: from, end_seconds: to } = card;
           const isPlaying = playing === card.id;
@@ -43,7 +43,7 @@ export function OwnCards({ cards, storyLanguage, language, url, mark = markCard 
                   type="button"
                   onClick={() => (isPlaying ? stop() : void play(card.id, from, to))}
                   aria-label={isPlaying ? text.pause : text.listen}
-                  className="grid size-16 shrink-0 place-items-center rounded-full bg-ink text-sheet transition-transform active:scale-95"
+                  className="grid size-16 shrink-0 place-items-center rounded-full bg-lamp text-ink transition-transform active:scale-95"
                 >
                   <PlayMark playing={isPlaying} />
                 </button>
