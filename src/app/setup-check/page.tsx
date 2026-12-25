@@ -7,7 +7,14 @@ import { Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "Setup check", robots: { index: false } };
 
-type Check = { name: string; ok: boolean; fix: string };
+/** "ask" is for things that only a real try can show. */
+type Check = { name: string; state: "done" | "missing" | "ask"; note: string };
+
+const states = {
+  done: { label: "Done", color: "text-leaf" },
+  missing: { label: "Missing", color: "text-alarm" },
+  ask: { label: "Try it", color: "text-soft" },
+};
 
 const authSettings = z.object({ external: z.object({ anonymous_users: z.boolean() }), mailer_autoconfirm: z.boolean() });
 
@@ -29,12 +36,17 @@ async function runChecks(): Promise<Check[]> {
   ]);
   const settings = authSettings.safeParse(await settingsReply?.json().catch(() => null)).data;
 
+  const yes = (ok: boolean) => (ok ? "done" : "missing");
+  const signInPage = "In Supabase, open Authentication, then Sign In / Providers.";
+
   return [
-    { name: "Database address and key", ok: supabaseIsSet, fix: "Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your hosting settings, then deploy again." },
-    { name: "Database tables", ok: tablesReply !== null, fix: "Run the files in supabase/migrations, in order, on your Supabase project." },
-    { name: "Links open without a password", ok: settings?.external.anonymous_users === true, fix: "In Supabase, open Authentication, then Sign In / Providers. Turn on Allow anonymous sign-ins and save." },
-    { name: "Parents can sign in right away", ok: settings?.mailer_autoconfirm === true, fix: "In Supabase, open Authentication, then Sign In / Providers, then Email. Turn off Confirm email and save." },
-    { name: "Sarvam key", ok: Boolean(process.env.SARVAM_API_KEY), fix: "Add SARVAM_API_KEY in your hosting settings, then deploy again. Recording works without it, cards wait for it." },
+    { name: "Database address and key", state: yes(supabaseIsSet), note: "Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your hosting settings, then deploy again." },
+    { name: "Database tables", state: yes(tablesReply !== null), note: "Run the files in supabase/migrations, in order, on your Supabase project." },
+    { name: "Links open without a password", state: yes(settings?.external.anonymous_users === true), note: `${signInPage} Turn on Allow anonymous sign-ins and save.` },
+    settings?.mailer_autoconfirm
+      ? { name: "Parents confirm their email", state: "missing", note: `${signInPage} Open Email, turn on Confirm email and save. Connect a mail service first, or nobody gets the mail.` }
+      : { name: "Sign-up mail arrives", state: "ask", note: "Make an account with your own email. If no mail comes, connect a mail service in Supabase, as the README shows." },
+    { name: "Sarvam key", state: yes(Boolean(process.env.SARVAM_API_KEY)), note: "Add SARVAM_API_KEY in your hosting settings, then deploy again. Recording works without it, cards wait for it." },
   ];
 }
 
@@ -42,7 +54,7 @@ async function runChecks(): Promise<Check[]> {
 export default async function SetupCheck() {
   await connection();
   const checks = await runChecks();
-  const missing = checks.filter((check) => !check.ok).length;
+  const missing = checks.filter((check) => check.state === "missing").length;
 
   return (
     <Page>
@@ -52,9 +64,9 @@ export default async function SetupCheck() {
           <li key={check.name} className="py-4">
             <p className="flex justify-between gap-4 font-semibold">
               {check.name}
-              <span className={check.ok ? "text-leaf" : "text-alarm"}>{check.ok ? "Done" : "Missing"}</span>
+              <span className={`shrink-0 ${states[check.state].color}`}>{states[check.state].label}</span>
             </p>
-            {!check.ok && <p className="mt-1 text-soft">{check.fix}</p>}
+            {check.state !== "done" && <p className="mt-1 text-soft">{check.note}</p>}
           </li>
         ))}
       </ul>
