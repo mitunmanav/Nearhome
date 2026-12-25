@@ -10,6 +10,7 @@ Facts below come from Sarvam's docs, read on Dec 25, 2026. No live call has been
 | --- | --- | --- |
 | Story to text, with a time for each word | Saaras, `saaras:v4` | Batch job under `/speech-to-text/job/v1` |
 | Cards, 3 words, where the ending starts | 105B, `sarvam-105b` | `POST /v2/chat/completions`, strict JSON shape |
+| Say "And then?" aloud | Bulbul, `bulbul:v4-flash` | `POST /text-to-speech`, answer is MP3 as base64 |
 | English text | Translate, `sarvam-translate:v1` | `POST /translate`, up to 2,000 characters |
 
 Batch job, step by step: make the job, ask for an upload address, `PUT` the file with header `x-ms-blob-type: BlockBlob`, start it, ask for status, ask for a download address, read the JSON. The start call takes no body.
@@ -20,7 +21,7 @@ The prompt for 105B is in `src/features/story/plan.ts`.
 
 | Job | Product | Call | Limits |
 | --- | --- | --- | --- |
-| Speak "And then?", describe a drawing | Bulbul, `bulbul:v4-flash` | `POST /text-to-speech` | 2,500 characters |
+| Describe a drawing aloud | Bulbul | `POST /text-to-speech` | 2,500 characters |
 | Child's own question to text | Saaras | `POST /speech-to-text` | 30 seconds |
 | Story check | Prism, `sarvam-prism` | `POST /v2/systemone` | Text in, probabilities out |
 | Look at a drawing | Token Factory, `gemma4` | Chat request with the picture inside | Ask in English, then translate |
@@ -28,7 +29,7 @@ The prompt for 105B is in `src/features/story/plan.ts`.
 | Spoken setup | Dictate | `POST /v2/dictate` with `output_rules` | 30 seconds. JSON is not promised, so let the parent confirm |
 | Cloned voice, if time is left | Voices | `/voices/create`, `/voices/clone` | Beta. 10 to 15 second clip |
 
-Keep the voice model's name in a setting, not in code, so it can change without a release.
+The voice model's name is a setting, `SARVAM_VOICE_MODEL`. Empty means `bulbul:v4-flash`. The speaker is the model's default. The language goes in `language_code`, not `target_language_code`.
 
 ## Languages
 
@@ -40,6 +41,7 @@ Keep the voice model's name in a setting, not in code, so it can change without 
 
 ## When Sarvam fails
 
+- No voice for "And then?": the grandparent reads the question and taps "I heard it". That call is never repeated by itself.
 - Time limits: 20 seconds for most calls, 90 for 105B, 60 for sending a recording.
 - Tries again only on 429, 500, 502 and 503, or when the network drops.
 - 402 means no credit left. The story waits.
@@ -52,5 +54,11 @@ Before a story starts, the database notes an estimate: speech at ₹0.49 a minut
 Every run that starts a speech job or makes cards asks `reserve_usage` first. The first run notes the cost. Later runs of the same story only add to its tries, up to 6, and their cost is not added to the day's total. So real spending can be higher than the noted sum when stories are tried again.
 
 Daily limits are in the [database](DATABASE.md#tables), since Sarvam has no spending limit of its own.
+
+**"And then?" does not go through `reserve_usage`.** It is one fixed sentence for each of 11 languages, about 30 letters, so making all of them costs about one rupee. Each is made once and kept in the server's lasting cache (`src/features/ask/voice.ts`). The key holds only language and wording, so nothing a person sends can cause a new paid call. Noting it per family would count money that isn't spent, and a reached daily limit would silence a question that is already paid for.
+
+- A failure is never kept. After one, that server rests for 1 minute, then 2, 4 and so on up to 12 hours, so an answer that keeps failing can't run up a bill.
+- The hosting company may drop or split its cache, for example by region or after a new deploy. Then a sentence is made again, for a few paise.
+- The model isn't in the key. After changing `SARVAM_VOICE_MODEL`, old sounds stay until you clear the data cache in your hosting. Phones keep a sound for up to a week.
 
 Prices read on Dec 25, 2026, before GST: Translate and Bulbul ₹2 for 1,000 characters, Document AI ₹0.50 a page, Dictate ₹0.50 a minute.

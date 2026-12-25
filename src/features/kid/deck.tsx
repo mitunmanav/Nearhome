@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 
+import { Ask, type AskProps } from "@/features/ask/ask";
 import { useClip } from "@/features/story/use-clip";
 import { htmlLang } from "@/lib/languages";
 import type { Card, Word } from "@/lib/supabase/types";
@@ -24,7 +25,7 @@ export type KidStory = {
  * One story, one swipe at a time. The line on top grows with each page and
  * never closes: the missing piece is the ending, and only a call has it.
  */
-export function Deck({ story, url, bedtime }: { story: KidStory; url: string | null; bedtime?: string }) {
+export function Deck({ story, url, bedtime, ask }: { story: KidStory; url: string | null; bedtime?: string; ask?: AskProps }) {
   const track = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const { play, stop, playing, problem } = useClip(url);
@@ -117,6 +118,12 @@ export function Deck({ story, url, bedtime }: { story: KidStory; url: string | n
           <h2 className="text-[3.4rem]">And then?</h2>
           <p className="mt-4 text-2xl">Only {story.teller} knows the ending.</p>
           <p className="mt-2 text-xl text-day/80">Ask a grown-up to call {story.teller}, and find out what happened.</p>
+          {/* The sample family has nobody to ask. */}
+          {ask && (
+            <div className="mt-8">
+              <Ask {...ask} teller={story.teller} />
+            </div>
+          )}
         </Slide>
       </div>
 

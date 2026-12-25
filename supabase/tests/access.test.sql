@@ -39,6 +39,8 @@ create function t.keep(k text, v text) returns void language sql as $$
 create function t.story(story text, fam text, teller text) returns void language sql as $$
   insert into public.stories (id, family_id, teller_id, language, audio_path, audio_type)
     values (story::uuid, t.get(fam)::uuid, t.get(teller)::uuid, 'hi-IN', t.get(fam) || '/stories/' || story || '/recording.webm', 'audio/webm') $$;
+create function t.ask(fam text, story text, who text) returns void language sql as $$
+  insert into public.questions (family_id, story_id, asker_id) values (t.get(fam)::uuid, story::uuid, t.get(who)::uuid) $$;
 
 set role authenticated;
 
@@ -48,6 +50,7 @@ select t.keep('famA', public.create_family('Rao family', 'Anu', 'Meera', 'Lakshm
 select t.keep('nani', (select id::text from public.members where role = 'grandparent'));
 select t.keep('meera', (select id::text from public.members where role = 'child'));
 select t.check((select count(*) from public.members) = 3, 'parent sees three people');
+select t.keep('anu', (select id::text from public.members where role = 'parent'));
 select t.keep('linkNani', public.create_invite(t.get('nani')::uuid));
 select t.keep('linkKid', public.create_invite(t.get('meera')::uuid));
 
@@ -115,7 +118,9 @@ insert into storage.objects (bucket_id, name) values ('family', t.get('cut1')), 
 select t.check((select count(*) from public.story_transcripts) = 1, 'parent reads what was said');
 
 -- Child waits for approval
+select t.refused($$select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'anu')$$, 'question before approval', 'row-level security');
 select t.login('a3', true);
+select t.refused($$select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'meera')$$, 'child asks before approval', 'row-level security');
 select t.check((select count(*) from public.stories) = 0, 'child sees nothing before approval');
 select t.check((select count(*) from public.cards) = 0, 'child sees no cards before approval');
 select t.check((select count(*) from public.words) = 0, 'child sees no words before approval');
@@ -159,6 +164,42 @@ select t.login('a1');
 delete from storage.objects where name = t.get('cut1');
 select t.check((select count(*) from storage.objects) = 2, 'parent removes the old copy');
 
+-- "And then?": one waiting question for a story, and only its teller marks it heard
+select t.login('a3', true);
+select t.refused($$select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'anu')$$, 'child asks as the parent', 'row-level security');
+select t.refused($$select t.ask('famB', '11111111-1111-1111-1111-111111111111', 'meera')$$, 'question in another family', 'row-level security');
+select t.refused(format($$insert into public.questions (family_id, story_id, asker_id, heard_at) values (%L, '11111111-1111-1111-1111-111111111111', %L, now())$$,
+  t.get('famA'), t.get('meera')), 'question that starts as heard', 'permission denied');
+select t.refused(format($$insert into public.questions (family_id, story_id, asker_id, asked_at) values (%L, '11111111-1111-1111-1111-111111111111', %L, now())$$,
+  t.get('famA'), t.get('meera')), 'question with a time picked by hand', 'permission denied');
+select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'meera');
+select t.keep('q1', (select id::text from public.questions));
+select t.check((select heard_at is null and asker_id = t.get('meera')::uuid from public.questions), 'child asks, and the question waits');
+select t.refused($$select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'meera')$$, 'second waiting question', 'questions_one_waiting_idx');
+select t.refused(format('select public.hear_question(%L)', t.get('q1')), 'child marks it heard', 'not allowed');
+select t.refused($$update public.questions set heard_at = now()$$, 'question changed by hand', 'permission denied');
+select t.refused($$delete from public.questions$$, 'question removed by hand', 'permission denied');
+select t.login('a1');
+select t.check((select count(*) from public.questions) = 1, 'parent reads the question');
+select t.refused($$select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'anu')$$, 'parent adds a second waiting question', 'questions_one_waiting_idx');
+select t.refused(format('select public.hear_question(%L)', t.get('q1')), 'parent marks it heard', 'not allowed');
+select t.login('b1');
+select t.refused(format('select public.hear_question(%L)', t.get('q1')), 'other parent marks it heard', 'not allowed');
+select t.refused($$select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'meera')$$, 'other parent asks', 'row-level security');
+select t.login('a2', true);
+select t.refused($$select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'nani')$$, 'grandparent asks', 'row-level security');
+select t.refused($$select public.hear_question(gen_random_uuid())$$, 'question that is not there', 'not allowed');
+select t.refused($$update public.questions set asked_at = now()$$, 'teller changes a question by hand', 'permission denied');
+select t.check((select heard_at is null from public.questions), 'still waiting after every refused try');
+select public.hear_question(t.get('q1')::uuid);
+select t.check((select heard_at is not null and asker_id = t.get('meera')::uuid from public.questions), 'teller marks it heard, and nothing else changes');
+select t.keep('heard', (select heard_at::text from public.questions));
+select public.hear_question(t.get('q1')::uuid);
+select t.check((select heard_at = t.get('heard')::timestamptz from public.questions), 'hearing it again keeps the first time');
+select t.login('a1');
+select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'anu');
+select t.check((select count(*) = 2 and count(heard_at) = 1 from public.questions), 'parent may ask again once it was heard');
+
 -- Outsiders: other parent, stranger, nobody
 reset role;
 create function t.sees_nothing(label text) returns void language plpgsql as $$
@@ -172,6 +213,7 @@ begin
   perform t.check(not exists (select 1 from public.cards where family_id = t.get('famA')::uuid), label || ' cards');
   perform t.check(not exists (select 1 from public.words where family_id = t.get('famA')::uuid), label || ' words');
   perform t.check(not exists (select 1 from public.usage_events where family_id = t.get('famA')::uuid), label || ' usage');
+  perform t.check(not exists (select 1 from public.questions where family_id = t.get('famA')::uuid), label || ' questions');
   perform t.check(not exists (select 1 from storage.objects), label || ' files');
 end $$;
 set role authenticated;
@@ -198,6 +240,8 @@ select t.refused($$select public.create_family('x','x','x','x','x','hi-IN')$$, '
 select t.refused($$select public.accept_invite('x')$$, 'signed out joins', 'permission denied');
 select t.refused('select * from public.story_transcripts', 'signed out reads what was said', 'permission denied');
 select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story')$$, 'signed out spends', 'permission denied');
+select t.refused('select * from public.questions', 'signed out reads questions', 'permission denied');
+select t.refused(format('select public.hear_question(%L)', t.get('q1')), 'signed out marks a question heard', 'permission denied');
 select t.check(public.peek_invite('x') is null, 'signed out may peek with a token only');
 
 -- Limits
@@ -263,7 +307,7 @@ select t.login('a1');
 delete from public.families where id = t.get('famA')::uuid;
 reset role;
 select t.check((select count(*) from public.stories) + (select count(*) from public.cards) + (select count(*) from public.words)
-  + (select count(*) from public.story_transcripts) + (select count(*) from public.invites) + (select count(*) from public.consents) = 0, 'family delete is complete');
+  + (select count(*) from public.story_transcripts) + (select count(*) from public.questions) + (select count(*) from public.invites) + (select count(*) from public.consents) = 0, 'family delete is complete');
 
 -- ...except the notes of what was spent, so a new family doesn't get a fresh limit
 select t.check((select count(*) = 3 and count(family_id) = 0 from public.usage_events where owner_id = '00000000-0000-0000-0000-0000000000a1'), 'usage outlives the family');

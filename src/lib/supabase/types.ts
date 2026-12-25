@@ -77,6 +77,9 @@ type WordRow = {
   end_seconds: number | null;
 };
 
+/** "And then?" for one story. What it says is a fixed sentence, so no words are kept. */
+type QuestionRow = { id: string; family_id: string; story_id: string; asker_id: string; asked_at: string; heard_at: string | null };
+
 type Link<Name extends string, Column extends string, Target extends string> = {
   foreignKeyName: Name;
   columns: [Column, "family_id"];
@@ -111,6 +114,11 @@ export type Database = {
       >;
       cards: Table<CardRow, "story_id" | "family_id", [Link<"cards_story_id_family_id_fkey", "story_id", "stories">]>;
       words: Table<WordRow, "story_id" | "family_id", [Link<"words_story_id_family_id_fkey", "story_id", "stories">]>;
+      questions: Table<
+        QuestionRow,
+        "family_id" | "story_id" | "asker_id",
+        [Link<"questions_story_id_family_id_fkey", "story_id", "stories">, Link<"questions_asker_id_family_id_fkey", "asker_id", "members">]
+      >;
     };
     Views: Record<never, never>;
     Functions: {
@@ -133,6 +141,7 @@ export type Database = {
         Args: { target_story: string; story_title: string; stop_at: number; card_rows: Json; word_rows: Json };
         Returns: undefined;
       };
+      hear_question: { Args: { question: string }; Returns: undefined };
       reserve_usage: { Args: { item: string; product_name: "story" }; Returns: undefined };
     };
     Enums: { member_role: MemberRole; story_status: StoryStatus };

@@ -45,11 +45,21 @@ stateDiagram-v2
 
 **Plan B.** If 105B's answer makes no sense, the story is split evenly into cards. If cards can't be made at all, a parent marks the stop point and uses the story by voice.
 
+## From "And then?" to the grandparent
+
+1. The child taps "Ask Nani". It shows as sent at once, and goes back if it wasn't. The database keeps one waiting question for each story.
+2. The child's phone offers a WhatsApp message with the plain address `/open`. A closed page can't be told anything, so a person does it.
+3. `/tell` shows the oldest waiting question. It looks for new ones when the page is shown again, and once a minute while it is open. It asks through a server action and not a page refresh, because a refresh without internet would leave the page while a story may be waiting on it.
+4. The phone fetches the sound from `/api/voice/<language>` before the tap. Playing it to the end marks the question heard, but only on the grandparent's own phone.
+5. While the microphone is on, questions are hidden and silent.
+
+The website call gets its buttons in `ask.tsx` for the child and `questions.tsx` for the grandparent. A comment marks each place.
+
 ## Where code lives
 
 ```
 src/app          pages and routes, kept thin
-src/features     one folder for each part: family, record, story, kid
+src/features     one folder for each part: family, record, story, kid, ask
 src/lib          Sarvam and Supabase clients, languages, settings
 src/ui           shared buttons, fields, layout
 supabase         tables, access rules, their tests, mails
@@ -70,6 +80,7 @@ Pages call features, features call lib. Never the other way.
 | `/kid/stories/<id>/bedtime` | Child, or a parent | Dark screen that plays the bedtime copy |
 | `/setup-check` | Whoever runs the site | Says what is missing |
 | `/api/stories/<id>/work` | The app | Turns a recording into cards |
+| `/api/voice/<language>` | The app, signed in | "And then?" as sound |
 
 ## Good to know
 

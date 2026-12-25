@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { waitingQuestions } from "@/features/ask/queries";
+import { TellRoom } from "@/features/ask/tell-room";
 import { requireRole } from "@/features/family/queries";
-import { Tell } from "@/features/record/tell";
 import { elderText } from "@/features/story/elder-text";
 import { RemoveButton } from "@/features/story/remove-button";
 import { serverClient } from "@/lib/supabase/server";
@@ -20,20 +21,25 @@ export default async function TellPage({ searchParams }: PageProps<"/tell">) {
   if (!teller) redirect("/home");
 
   const db = await serverClient();
-  const { data: told } = await db
-    .from("stories")
-    .select("id, title, created_at")
-    .eq("teller_id", teller.id)
-    .neq("status", "uploading")
-    .order("created_at", { ascending: false })
-    .limit(20);
+  const [questions, { data: told }] = await Promise.all([
+    waitingQuestions(teller.id),
+    db
+      .from("stories")
+      .select("id, title, created_at")
+      .eq("teller_id", teller.id)
+      .neq("status", "uploading")
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
 
   const { text, lang } = elderText(teller.language);
   const day = new Intl.DateTimeFormat(teller.language, { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
 
   return (
     <Page home="/open" aside={isParent && <ButtonLink href="/home" look="quiet">Back to family</ButtonLink>}>
-      <Tell
+      <TellRoom
+        questions={questions ?? []}
+        ownPhone={!isParent}
         childName={child?.display_name ?? ""}
         teller={{ id: teller.id, familyId: teller.family_id, language: teller.language }}
         canUseFile={isParent}

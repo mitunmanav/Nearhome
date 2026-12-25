@@ -1,0 +1,73 @@
+"use client";
+
+import { useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
+
+import type { Asked } from "./question";
+
+export type AskProps = {
+  asked: Asked;
+  /** The message for the grandparent, in the language they read. */
+  nudge: string;
+  /** Says whether a question now waits. */
+  send: () => Promise<boolean>;
+};
+
+const never = () => () => undefined;
+
+type Props = AskProps & {
+  teller: string;
+  /** For the dark: no bright button, and buttons that fade with the others. */
+  bedtime?: { hidden: boolean };
+};
+
+/** One tap asks the grandparent what happened next. It shows as sent at once, and goes back if it wasn't. */
+export function Ask({ asked, nudge, send, teller, bedtime }: Props) {
+  const [now, show] = useOptimistic(asked);
+  const [failed, setFailed] = useState(false);
+  const [busy, start] = useTransition();
+  const site = useSyncExternalStore(never, () => window.location.origin, () => "");
+
+  const ask = () => {
+    if (busy) return;
+    setFailed(false);
+    start(async () => {
+      show("waiting");
+      // After a yes the page brings the real state. After a no the old one comes back by itself.
+      const sent = await send().catch(() => false);
+      if (!sent) start(() => setFailed(true));
+    });
+  };
+
+  const fades = bedtime ? `transition-opacity duration-300 ${bedtime.hidden ? "opacity-0" : ""}` : "";
+  const strong = `inline-flex min-h-16 items-center justify-center rounded-full px-8 text-xl font-semibold transition-transform active:scale-[0.97] ${bedtime ? "border-2 border-lamp text-day" : "bg-lamp text-ink"}`;
+  const quiet = "inline-flex min-h-13 items-center font-semibold text-day underline underline-offset-4";
+
+  return (
+    <div className={`flex flex-col gap-2 text-lg ${bedtime ? "items-center" : "items-start"}`}>
+      <p role="status" className="empty:hidden">
+        {now === "waiting" && `Your question is waiting for ${teller}.`}
+        {now === "heard" && `${teller} heard your question.`}
+      </p>
+      {/* No red here: this also shows in a dark room. */}
+      {failed && now !== "waiting" && <p role="alert">Your question didn&apos;t go. Check the internet, then ask again.</p>}
+
+      {now === "no" && (
+        <button type="button" onClick={ask} className={`${strong} ${fades}`}>
+          Ask {teller}
+        </button>
+      )}
+      {now === "heard" && (
+        <button type="button" onClick={ask} className={`${quiet} ${fades}`}>
+          Ask again
+        </button>
+      )}
+      {/* A closed page can't ring, so a person can. The address is the front door, never a private link. */}
+      {now === "waiting" && (
+        <a href={`https://wa.me/?text=${encodeURIComponent(`${nudge} ${site}/open`)}`} target="_blank" rel="noreferrer" className={`${quiet} ${fades}`}>
+          Tell {teller} on WhatsApp
+        </a>
+      )}
+      {/* The call button comes here, for every state. */}
+    </div>
+  );
+}

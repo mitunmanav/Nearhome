@@ -17,12 +17,14 @@ type Props = {
   teller: { id: string; familyId: string; language: string };
   /** A parent can also use a voice note that already exists, such as one from WhatsApp. */
   canUseFile?: boolean;
+  /** Told when the microphone goes on and off. */
+  onRecording?: (on: boolean) => void;
 };
 
 const shortestSeconds = 5;
 
 /** Record, listen, send. One big thing to do at each step. */
-export function Tell({ childName, teller, canUseFile = false }: Props) {
+export function Tell({ childName, teller, canUseFile = false, onRecording }: Props) {
   const { text, lang } = elderText(teller.language);
   const [recording, setRecording] = useState<Recording | null>(null);
   const [found, setFound] = useState(false);
@@ -50,6 +52,8 @@ export function Tell({ childName, teller, canUseFile = false }: Props) {
     [save, toRecording],
   );
   const recorder = useRecorder({ onSave: save, onDone: finish });
+  const listening = recorder.state === "asking" || recorder.state === "recording";
+  useEffect(() => onRecording?.(listening), [listening, onRecording]);
 
   useEffect(() => {
     let current = true;

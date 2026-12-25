@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { Ask, type AskProps } from "@/features/ask/ask";
 import { PlayMark } from "@/ui/play-mark";
 
 import { BedtimeEnd } from "./bedtime-end";
@@ -25,14 +26,15 @@ type Props = {
   /** The address of the voice works for an hour. This brings a new one. */
   freshUrl: () => Promise<string | null>;
   back: string;
+  ask: AskProps;
 };
 
 /** One dark screen for falling asleep to a story. No cards and no reading: those wait for the morning. */
-export function Bedtime({ title, teller, url, freshUrl, back }: Props) {
+export function Bedtime({ title, teller, url, freshUrl, back, ask }: Props) {
   const { audio, src, events, phase, seconds, length, play, pause } = useStorySound(url, freshUrl);
   const on = phase === "playing" || phase === "starting";
   const ended = phase === "ended";
-  const { level, hidden, wake } = useLight(on ? "listening" : ended || phase === "stuck" ? phase : "still", seconds);
+  const { level, hidden, wake, linger } = useLight(on ? "listening" : ended || phase === "stuck" ? phase : "still", seconds);
   useAwake(on);
   useLockScreen(phase !== "ready" && !ended, { title, teller, playing: on, play, pause });
 
@@ -71,10 +73,27 @@ export function Bedtime({ title, teller, url, freshUrl, back }: Props) {
           )}
         </div>
 
-        <p role="status" className="min-h-14 max-w-80 text-lg">
-          {/* A quick start needs no words, so these come only after a moment. */}
-          {phase === "starting" ? <span className="animate-arrive inline-block [animation-delay:1s]">The voice is on its way</span> : says[phase]}
-        </p>
+        {/* As tall as the ask button with its answer, so the line stays in its place at the end. */}
+        <div className="flex min-h-24 max-w-80 flex-col">
+          {ended ? (
+            // Asking must not light up the room, so this tap doesn't reach `wake`.
+            <div
+              onClick={(event) => {
+                event.stopPropagation();
+                linger();
+              }}
+              onKeyDown={(event) => event.stopPropagation()}
+              className="transition-opacity delay-700 duration-1000 starting:opacity-0"
+            >
+              <Ask {...ask} teller={teller} bedtime={{ hidden }} />
+            </div>
+          ) : (
+            <p role="status" className="text-lg">
+              {/* A quick start needs no words, so these come only after a moment. */}
+              {phase === "starting" ? <span className="animate-arrive inline-block [animation-delay:1s]">The voice is on its way</span> : says[phase]}
+            </p>
+          )}
+        </div>
       </main>
 
       <Link href={back} className={`inline-flex min-h-13 items-center px-4 text-day/80 underline underline-offset-4 ${button}`}>

@@ -11,7 +11,8 @@ export const light = {
 
 export const litSeconds = 5;
 const dimSeconds = 40;
-const settleSeconds = 3;
+/** How long the light takes to settle, after a tap or at the end. */
+export const settleSeconds = 3;
 const endSeconds = 60;
 const outSeconds = 20;
 /** With reduced motion the light changes in a few clear steps, and never fades. */

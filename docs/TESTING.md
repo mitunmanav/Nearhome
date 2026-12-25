@@ -8,7 +8,7 @@ On each push, `.github/workflows/check.yml` runs all of these.
 | --- | --- |
 | `npm run typecheck` | Types |
 | `npm run lint` | Style and common mistakes |
-| `npm test` | How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again |
+| `npm test` | "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again |
 | `npm run build` | The site builds |
 | `npm run test:db` | Access rules, links and limits, on a throwaway Postgres |
 
@@ -29,9 +29,10 @@ On each push, `.github/workflows/check.yml` runs all of these.
 4. Parent listens, moves the stop point, approves.
 5. Child's room: each card and word plays the right piece.
 6. Tap "Listen at bedtime", then play. Sound starts within a second, the screen dims and stays on, and the voice stops at "And then?". Try a phone call in the middle, the lock screen buttons, and the internet off and on.
-7. Open the used link on a third phone. It must refuse.
-8. Repeat with Android recording and iPhone listening, and the other way round.
-9. Watch a grandparent do step 3 without help.
+7. Tap "Ask Nani", in the light and again in the dark. On the grandparent's phone the question shows, plays with sound, and is gone after opening the page again. Then the child's screen says it was heard.
+8. Open the used link on a third phone. It must refuse.
+9. Repeat with Android recording and iPhone listening, and the other way round.
+10. Watch a grandparent do step 3 without help.
 
 Microphones work only on `localhost` and on https, so use the live site or a preview on phones.
 

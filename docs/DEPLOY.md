@@ -9,6 +9,7 @@ First-time setup is in the [main README](../README.md#set-up-your-own). This pag
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | No, browsers see it |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | No, browsers see it |
 | `SARVAM_API_KEY` | For cards | Yes. Never give it a name that starts with `NEXT_PUBLIC_` |
+| `SARVAM_VOICE_MODEL` | No. Empty means `bulbul:v4-flash` | No |
 
 New settings go into `.env.example` too, with a line that explains them and no value. On Vercel, a changed setting works only after a new deploy.
 

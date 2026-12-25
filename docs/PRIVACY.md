@@ -19,6 +19,7 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 - The recording, to turn it into text. The grandparent is told this before they agree.
 - The text of the story, for cards and English.
 - First names in the family, so that they are heard right.
+- For "And then?": one fixed sentence for each language. No names, and nothing about the family or the story.
 
 How long Sarvam keeps data is set in your own Sarvam account. Check its settings before real families use your copy.
 
@@ -26,11 +27,12 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 
 - A private link opens once, on one phone, and stops working after 7 days.
 - Only a scrambled form of its secret is stored.
+- The WhatsApp message a child can send holds only the site's plain address, never a private link.
 - Pages opened by a secret link are kept out of search engines and don't pass their address on to other sites.
 
 ## Removing things
 
-- A parent can remove any story, and a grandparent their own. The recording and the child's copy go too.
+- A parent can remove any story, and a grandparent their own. The recording, the child's copy and questions about it go too.
 - Notes of what was spent stay, even if the family is deleted, so that daily limits can't be reset. They hold the parent's account number, a story number, length, cost, tries and date. No names, and nothing that was said.
 - Removing a whole family from the app is not built yet.
 

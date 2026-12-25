@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
+import { askFor } from "@/features/ask/ask-for";
 import { callName, requireRole } from "@/features/family/queries";
 import { Deck } from "@/features/kid/deck";
 import { recordingUrl } from "@/features/story/files";
@@ -33,10 +34,12 @@ export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[
 
   const stopAt = story.stop_at_seconds ?? 0;
   const teller = people.find((p) => p.id === story.teller_id);
+  const [url, ask] = await Promise.all([recordingUrl(db, story.kid_audio_path), askFor(id, story.language)]);
   return (
     <Page home="/open" aside={<ButtonLink href="/kid" look="quiet">All stories</ButtonLink>}>
       <Deck
-        url={await recordingUrl(db, story.kid_audio_path)}
+        url={url}
+        ask={ask}
         bedtime={story.kid_audio_path ? `/kid/stories/${id}/bedtime` : undefined}
         story={{
           title: story.title ?? "A new story",

@@ -15,7 +15,7 @@ export async function bedtimeStory(id: string) {
   const { data: story } = await db
     .from("stories")
     // Only the bedtime copy. The full recording holds the ending.
-    .select("title, kid_audio_path, teller_id")
+    .select("title, language, kid_audio_path, teller_id")
     .eq("id", id)
     .not("approved_at", "is", null)
     .not("kid_audio_path", "is", null)
@@ -26,6 +26,7 @@ export async function bedtimeStory(id: string) {
   return {
     title: story.title ?? "A new story",
     teller: teller ? callName(teller) : "Your family",
+    language: story.language,
     url: await recordingUrl(db, story.kid_audio_path),
   };
 }

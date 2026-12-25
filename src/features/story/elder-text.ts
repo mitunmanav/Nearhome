@@ -26,6 +26,14 @@ const english = {
   yours: "Stories you told",
   remove: "Remove",
   removeSure: "Remove this story for everyone? It can't be brought back.",
+  question: (who: string) => `A question from ${who}`,
+  toldOn: (day: string) => `The story you told on ${day}`,
+  hear: "Hear the question",
+  heard: "I heard it",
+  endingOnCall: "Tell the ending on a call.",
+  notNoted: "That didn't go through. Check the internet, then tap again.",
+  /** The child sends this on WhatsApp. The site address comes after it. */
+  nudge: "I have a question about your story. Open this to hear it:",
 };
 
 export type ElderText = typeof english;
@@ -54,6 +62,13 @@ const hindi: ElderText = {
   yours: "आपकी सुनाई कहानियाँ",
   remove: "हटाइए",
   removeSure: "यह कहानी सबके लिए हटा दें? यह वापस नहीं आएगी।",
+  question: (who) => `${who} का एक सवाल आया है`,
+  toldOn: (day) => `${day} को सुनाई कहानी`,
+  hear: "सवाल सुनिए",
+  heard: "मैंने सुन लिया",
+  endingOnCall: "कहानी का अंत फ़ोन पर बताइएगा।",
+  notNoted: "अभी नहीं हुआ। इंटरनेट देखकर फिर से दबाइए।",
+  nudge: "आपकी कहानी के बारे में मेरा एक सवाल है। सुनने के लिए इसे खोलिए:",
 };
 
 const tamil: ElderText = {
@@ -80,6 +95,13 @@ const tamil: ElderText = {
   yours: "நீங்கள் சொன்ன கதைகள்",
   remove: "நீக்குங்கள்",
   removeSure: "இந்தக் கதையை எல்லோருக்கும் நீக்கலாமா? திரும்பப் பெற முடியாது.",
+  question: (who) => `${who}-இடமிருந்து ஒரு கேள்வி`,
+  toldOn: (day) => `${day} அன்று சொன்ன கதை`,
+  hear: "கேள்வியைக் குரலில் கேளுங்கள்",
+  heard: "கேட்டுவிட்டேன்",
+  endingOnCall: "கதையின் முடிவை போனில் சொல்லுங்கள்.",
+  notNoted: "இன்னும் போகவில்லை. இணையத்தைப் பார்த்து மீண்டும் தட்டுங்கள்.",
+  nudge: "உங்கள் கதையைப் பற்றி எனக்கு ஒரு கேள்வி இருக்கிறது. இதைத் திறந்து பாருங்கள்:",
 };
 
 const bengali: ElderText = {
@@ -106,6 +128,13 @@ const bengali: ElderText = {
   yours: "আপনার বলা গল্প",
   remove: "মুছুন",
   removeSure: "গল্পটা সবার জন্য মুছে দেবেন? আর ফেরানো যাবে না।",
+  question: (who) => `${who}-এর একটা প্রশ্ন এসেছে`,
+  toldOn: (day) => `${day} তারিখে বলা গল্প`,
+  hear: "প্রশ্নটা শুনুন",
+  heard: "শুনেছি",
+  endingOnCall: "গল্পের শেষটা ফোনে বলবেন।",
+  notNoted: "এখনও হয়নি। ইন্টারনেট দেখে আবার চাপুন।",
+  nudge: "আপনার গল্প নিয়ে আমার একটা প্রশ্ন আছে। শুনতে এটা খুলুন:",
 };
 
 const own: Record<string, ElderText> = { "hi-IN": hindi, "ta-IN": tamil, "bn-IN": bengali };
