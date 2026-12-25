@@ -21,6 +21,7 @@
   "dependencies": {
     "@fontsource-variable/baloo-2": "^5.3.1",
     "@fontsource-variable/baloo-da-2": "^5.3.1",
+    "@fontsource-variable/baloo-thambi-2": "^5.3.1",
     "@fontsource-variable/noto-sans": "^5.3.1",
     "@fontsource-variable/noto-sans-bengali": "^5.3.1",
     "@fontsource-variable/noto-sans-devanagari": "^5.3.2",

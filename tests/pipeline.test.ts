@@ -1,0 +1,140 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { LimitReached, storyCostPaise, workOnStory, type StoryStore } from "@/features/story/pipeline";
+import { sarvamClient } from "@/lib/sarvam/client";
+import type { Story } from "@/lib/supabase/types";
+
+const words = "एक कौआ था। उसे बहुत प्यास लगी थी। फिर पानी ऊपर आ गया।".split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 }));
+const plan = { title: "The thirsty crow", ending_starts_at: 2, cards: [{ from: 0, to: 0, key: 0 }, { from: 1, to: 1, key: 1 }], words: [{ word: "कौआ", romanised: "kaua", meaning: "crow" }] };
+
+const story = (change: Partial<Story> = {}) =>
+  ({ id: "s", family_id: "f", status: "uploaded", language: "hi-IN", audio_path: "f/stories/s/recording.webm", audio_type: "audio/webm", duration_seconds: 60, ...change }) as Story;
+
+function fakeStore(row: Story | null, change: Partial<StoryStore> = {}) {
+  const log: string[] = [];
+  const saved: { cards?: Parameters<StoryStore["saveCards"]>[0]; code?: string } = {};
+  const store: StoryStore = {
+    claim: async () => row,
+    release: async () => void log.push("release"),
+    names: async () => ["Meera", "Nani"],
+    readAudio: async () => new Blob(["audio"]),
+    reserve: async () => void log.push("reserve"),
+    saveJob: async (id) => void log.push(`job ${id}`),
+    saveTranscript: async () => void log.push("transcript"),
+    saveCards: async (result) => { log.push("cards"); saved.cards = result; },
+    fail: async (code) => { log.push("fail"); saved.code = code; },
+    wait: async (code) => { log.push("wait"); saved.code = code; },
+    ...change,
+  };
+  return { store, log, saved };
+}
+
+/** Stands in for Sarvam's servers. Answers follow the shapes in Sarvam's own client library. */
+function fakeSarvam({ running = 0, status = {} as Record<string, number>, transcript = words, answer = JSON.stringify(plan) } = {}) {
+  const calls: { path: string; body: Record<string, unknown> | undefined }[] = [];
+  const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    const path = url.replace("https://api.sarvam.ai", "");
+    const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+    calls.push({ path, body });
+    if (status[path]) return new Response("{}", { status: status[path] });
+    if (path === "/speech-to-text/job/v1") return Response.json({ job_id: "j1", job_state: "Accepted" });
+    if (path.endsWith("/upload-files")) return Response.json({ upload_urls: { "recording.webm": { file_url: "https://files.test/in" } } });
+    if (path.endsWith("/start")) return Response.json({ job_state: "Pending" });
+    if (path.endsWith("/status")) {
+      return Response.json(running-- > 0 ? { job_state: "Running" } : { job_state: "Completed", job_details: [{ state: "Success", outputs: [{ file_name: "0.json", file_id: "1" }] }] });
+    }
+    if (path.endsWith("/download-files")) return Response.json({ download_urls: { "0.json": { file_url: "https://files.test/out" } } });
+    if (url === "https://files.test/in") return new Response(null, { status: 201 });
+    if (url === "https://files.test/out") return Response.json({ transcript: "…", language_code: "hi-IN", words: transcript });
+    if (path === "/v2/chat/completions") return Response.json({ choices: [{ message: { content: answer } }] });
+    if (path === "/translate") return Response.json({ translated_text: `EN(${body.input})`, source_language_code: "hi-IN" });
+    throw new Error(`unexpected call ${url}`);
+  }) as typeof fetch;
+  vi.stubGlobal("fetch", fetcher);
+  return { calls, sarvam: sarvamClient("test-key", fetcher) };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+const sleep = async () => {};
+
+describe("work on a story", () => {
+  it("goes from recording to cards and holds back the ending", async () => {
+    const { store, log, saved } = fakeStore(story());
+    const { sarvam, calls } = fakeSarvam({ running: 2 });
+    await workOnStory({ store, sarvam, sleep });
+
+    expect(log).toEqual(["reserve", "job j1", "transcript", "cards"]);
+    expect(saved.cards).toMatchObject({ title: "The thirsty crow", stopAt: 7.8 });
+    expect(saved.cards?.cards.map((c) => c.text_english)).toEqual(["EN(एक कौआ था।)", "EN(उसे बहुत प्यास लगी थी।)"]);
+    expect(saved.cards?.words[0]).toMatchObject({ word: "कौआ", start_seconds: 1 });
+    expect(calls[0].body).toMatchObject({ job_parameters: { model: "saaras:v4", language_code: "hi-IN", timestamp_granularity: "word", keyterms: ["Meera", "Nani"] } });
+  });
+
+  it("does nothing while another phone is working", async () => {
+    const { store, log } = fakeStore(null);
+    await workOnStory({ store, ...fakeSarvam(), sleep });
+    expect(log).toEqual([]);
+  });
+
+  it("carries on after a restart without paying again", async () => {
+    const { store, log } = fakeStore(story({ status: "transcribing", speech_job_id: "j1" }));
+    const { sarvam, calls } = fakeSarvam();
+    await workOnStory({ store, sarvam, sleep });
+    expect(log).toEqual(["transcript", "cards"]);
+    expect(calls.some((c) => c.path === "/speech-to-text/job/v1")).toBe(false);
+  });
+
+  it("lets go in time when speech is slow", async () => {
+    let time = 0;
+    const { store, log } = fakeStore(story({ status: "transcribing", speech_job_id: "j1" }));
+    const { sarvam } = fakeSarvam({ running: 1000 });
+    await workOnStory({ store, sarvam, budgetMs: 20_000, now: () => time, sleep: async (ms) => void (time += ms) });
+    expect(log).toEqual(["release"]);
+  });
+
+  it.each([
+    ["key missing", { key: "" }, "sarvam_no_key"],
+    ["credit empty", { status: { "/speech-to-text/job/v1": 402 } }, "sarvam_no_credit"],
+  ])("waits, not fails, when %s", async (_name, setup, code) => {
+    const { store, saved, log } = fakeStore(story());
+    const fake = fakeSarvam("status" in setup ? setup : {});
+    await workOnStory({ store, sarvam: "key" in setup ? sarvamClient("") : fake.sarvam, sleep });
+    expect(log).toContain("wait");
+    expect(saved.code).toBe(code);
+  });
+
+  it("waits when the daily limit is reached, before any Sarvam call", async () => {
+    const { store, saved } = fakeStore(story(), { reserve: async () => { throw new LimitReached("limit_family"); } });
+    const { sarvam, calls } = fakeSarvam();
+    await workOnStory({ store, sarvam, sleep });
+    expect(saved.code).toBe("limit_family");
+    expect(calls).toEqual([]);
+  });
+
+  it("says so when nothing was heard", async () => {
+    const { store, saved } = fakeStore(story());
+    await workOnStory({ store, sarvam: fakeSarvam({ transcript: [] }).sarvam, sleep });
+    expect(saved.code).toBe("nothing_heard");
+  });
+
+  it("falls back to plain cards when the plan makes no sense", async () => {
+    const { store, saved } = fakeStore(story());
+    await workOnStory({ store, sarvam: fakeSarvam({ answer: "sorry, no" }).sarvam, sleep });
+    expect(saved.cards?.title).toBe("A new story");
+    expect(saved.cards?.cards).toHaveLength(3);
+  });
+
+  it("reads other languages through English but keeps their own words on cards", async () => {
+    const { store, saved } = fakeStore(story({ language: "ur-IN" }));
+    const { sarvam, calls } = fakeSarvam();
+    await workOnStory({ store, sarvam, sleep });
+    const asked = calls.find((c) => c.path === "/v2/chat/completions")?.body as { messages: { content: string }[] };
+    expect(asked.messages[1].content).toContain("EN(");
+    expect(saved.cards?.cards[0].text_original).toBe("एक कौआ था।");
+  });
+});
+
+it("estimates cost with tax", () => {
+  expect(storyCostPaise(300)).toBe(585);
+});

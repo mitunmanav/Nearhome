@@ -123,7 +123,7 @@ select t.refused(format('update public.families set name = ''x'' where id = %L',
 select t.refused(format('delete from public.families where id = %L', t.get('famA')), 'other parent deletes');
 select t.refused(format('update public.stories set title = ''x'' where family_id = %L', t.get('famA')), 'other parent edits story');
 select t.refused(format($$insert into public.stories (id, family_id, teller_id, language, audio_path, audio_type) values (gen_random_uuid(), %L, %L, 'hi-IN', 'x', 'audio/webm')$$, t.get('famB'), t.get('nani')), 'story with foreign teller');
-select t.refused(format('select public.reserve_usage(%L, ''story'', 1, 1)', t.get('famA')), 'other parent spends', 'not allowed');
+select t.refused(format('select public.reserve_usage(%L, gen_random_uuid(), ''story'', 1, 1)', t.get('famA')), 'other parent spends', 'not allowed');
 select t.refused($$insert into public.usage_events (family_id, product, units, cost_paise) values (gen_random_uuid(), 'x', 1, 0)$$, 'usage by hand', 'permission denied');
 select t.refused($$insert into public.members (family_id, role, display_name) values (gen_random_uuid(), 'parent', 'x')$$, 'member by hand', 'permission denied');
 select t.refused($$update public.members set role = 'parent'$$, 'role change', 'permission denied');
@@ -139,9 +139,13 @@ select t.check(public.peek_invite('x') is null, 'signed out may peek with a toke
 -- Limits
 reset role; set role authenticated;
 select t.login('a2', true);
-select public.reserve_usage(t.get('famA')::uuid, 'story', 5, 600) from generate_series(1, 3);
-select t.refused(format('select public.reserve_usage(%L, ''story'', 1, 1)', t.get('famA')), 'fourth story in a day', 'limit_family');
-select t.refused(format('select public.reserve_usage(%L, ''voice'', 1, 999999)', t.get('famA')), 'over the daily rupee cap', 'limit_app');
+select public.reserve_usage(t.get('famA')::uuid, '22222222-2222-2222-2222-222222222222', 'story', 5, 600) from generate_series(1, 5);
+select t.login('a1');
+select t.check((select count(*) from public.usage_events) = 1, 'retrying one story is paid once');
+select t.login('a2', true);
+select public.reserve_usage(t.get('famA')::uuid, gen_random_uuid(), 'story', 5, 600) from generate_series(1, 2);
+select t.refused(format('select public.reserve_usage(%L, gen_random_uuid(), ''story'', 1, 1)', t.get('famA')), 'fourth story in a day', 'limit_family');
+select t.refused(format('select public.reserve_usage(%L, gen_random_uuid(), ''voice'', 1, 999999)', t.get('famA')), 'over the daily rupee cap', 'limit_app');
 
 -- A new link moves a person to a new phone; the old phone loses access.
 select t.login('a1');

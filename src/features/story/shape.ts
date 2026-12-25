@@ -1,0 +1,129 @@
+import type { SpokenWord } from "@/lib/sarvam/speech";
+import type { StoryPlan } from "./plan";
+
+/**
+ * Pure steps that turn a timed transcript and a plan into cards.
+ * The plan only points at sentences. Every word on a card is the grandparent's own.
+ */
+
+export type Sentence = { text: string; words: { text: string; start: number; end: number }[]; start: number; end: number };
+
+export type CardDraft = { position: number; text_original: string; start_seconds: number; end_seconds: number };
+export type WordDraft = {
+  position: number;
+  word: string;
+  romanised: string | null;
+  meaning: string;
+  start_seconds: number | null;
+  end_seconds: number | null;
+};
+
+const longPauseSeconds = 0.9;
+const mostWords = 30;
+const endsSentence = /[.?!।॥۔]["'”’)]*$/;
+const cardLimit = 5;
+
+/** Some words come back without a time. They borrow the end of the word before them. */
+function fillTimes(words: SpokenWord[]) {
+  let last = 0;
+  return words
+    .filter((w) => w.text.trim())
+    .map((w) => {
+      const start = Math.max(w.start ?? last, last);
+      const end = Math.max(w.end ?? start, start);
+      last = end;
+      return { text: w.text.trim(), start, end };
+    });
+}
+
+export function toSentences(words: SpokenWord[]): Sentence[] {
+  const sentences: Sentence[] = [];
+  let open: Sentence["words"] = [];
+
+  const close = () => {
+    if (!open.length) return;
+    sentences.push({ text: open.map((w) => w.text).join(" "), words: open, start: open[0].start, end: open[open.length - 1].end });
+    open = [];
+  };
+
+  for (const word of fillTimes(words)) {
+    const previous = open[open.length - 1];
+    if (previous && open.length >= 4 && word.start - previous.end > longPauseSeconds) close();
+    open.push(word);
+    if (endsSentence.test(word.text) || open.length >= mostWords) close();
+  }
+  close();
+  return sentences;
+}
+
+/** Even split, used when the model is not sure. Better plain cards than none. */
+export function plainPlan(sentences: Sentence[]): StoryPlan {
+  const count = Math.min(cardLimit, sentences.length);
+  const cards = Array.from({ length: count }, (_, i) => {
+    const from = Math.floor((i * sentences.length) / count);
+    return { from, to: Math.floor(((i + 1) * sentences.length) / count) - 1, key: from };
+  });
+  return { title: "", ending_starts_at: null, cards, words: [] };
+}
+
+/** Index of the first sentence that gives the ending away, or the sentence count if none does. */
+function endingIndex(plan: StoryPlan, sentences: Sentence[]) {
+  const index = plan.ending_starts_at;
+  // An "ending" at the very start would leave nothing to hear, so it must be a mistake.
+  return index !== null && index > 0 && index < sentences.length ? index : sentences.length;
+}
+
+export function stopPoint(plan: StoryPlan, sentences: Sentence[]): number {
+  return round(sentences[endingIndex(plan, sentences) - 1].end);
+}
+
+/** Cards in order, without overlaps, and never past the ending. */
+export function toCards(plan: StoryPlan, sentences: Sentence[]): CardDraft[] {
+  const ending = endingIndex(plan, sentences);
+  const cards: CardDraft[] = [];
+  let next = 0;
+
+  for (const card of [...plan.cards].sort((a, b) => a.from - b.from)) {
+    const from = Math.max(card.from, next);
+    const to = Math.min(card.to, ending - 1);
+    if (from > to || cards.length === cardLimit) continue;
+    const key = card.key >= from && card.key <= to ? card.key : from;
+    const start = round(sentences[from].start);
+    cards.push({
+      position: cards.length + 1,
+      text_original: sentences[key].text,
+      start_seconds: start,
+      end_seconds: Math.max(round(sentences[to].end), start + 0.1),
+    });
+    next = to + 1;
+  }
+  return cards;
+}
+
+const bare = (text: string) => text.toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+
+/** Keeps only words the grandparent really said before the ending, each with its place in the recording. */
+export function toWords(plan: StoryPlan, sentences: Sentence[]): WordDraft[] {
+  const spoken = sentences.slice(0, endingIndex(plan, sentences)).flatMap((s) => s.words);
+  const seen = new Set<string>();
+  const words: WordDraft[] = [];
+
+  for (const item of plan.words) {
+    const wanted = bare(item.word);
+    const said = spoken.find((w) => bare(w.text) === wanted);
+    if (!wanted || !said || seen.has(wanted) || words.length === 3) continue;
+    seen.add(wanted);
+    const timed = said.end > said.start;
+    words.push({
+      position: words.length + 1,
+      word: item.word.trim(),
+      romanised: item.romanised.trim() || null,
+      meaning: item.meaning.trim(),
+      start_seconds: timed ? round(said.start) : null,
+      end_seconds: timed ? round(said.end) : null,
+    });
+  }
+  return words;
+}
+
+const round = (seconds: number) => Math.round(seconds * 100) / 100;

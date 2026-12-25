@@ -1,0 +1,142 @@
+/** Database shape. Keep in step with supabase/migrations. */
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type MemberRole = "parent" | "child" | "grandparent";
+export type StoryStatus = "uploading" | "uploaded" | "transcribing" | "transcribed" | "ready" | "failed";
+
+type FamilyRow = { id: string; name: string; owner_id: string; created_at: string };
+
+type MemberRow = {
+  id: string;
+  family_id: string;
+  user_id: string | null;
+  role: MemberRole;
+  display_name: string;
+  called_as: string | null;
+  language: string;
+  created_at: string;
+};
+
+type InviteRow = {
+  id: string;
+  family_id: string;
+  member_id: string;
+  expires_at: string;
+  opened_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+};
+
+type StoryRow = {
+  id: string;
+  family_id: string;
+  teller_id: string;
+  kind: "story" | "recipe";
+  status: StoryStatus;
+  language: string;
+  title: string | null;
+  audio_path: string;
+  audio_type: string;
+  duration_seconds: number | null;
+  stop_at_seconds: number | null;
+  transcript: string | null;
+  transcript_words: Json | null;
+  speech_job_id: string | null;
+  error_code: string | null;
+  busy_until: string | null;
+  approved_at: string | null;
+  approved_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type CardRow = {
+  id: string;
+  story_id: string;
+  family_id: string;
+  position: number;
+  text_original: string;
+  text_english: string | null;
+  start_seconds: number;
+  end_seconds: number;
+};
+
+type WordRow = {
+  id: string;
+  story_id: string;
+  family_id: string;
+  position: number;
+  word: string;
+  romanised: string | null;
+  meaning: string;
+  start_seconds: number | null;
+  end_seconds: number | null;
+};
+
+type Link<Name extends string, Column extends string, Target extends string> = {
+  foreignKeyName: Name;
+  columns: [Column, "family_id"];
+  isOneToOne: false;
+  referencedRelation: Target;
+  referencedColumns: ["id", "family_id"];
+};
+
+type Table<Row, Required extends keyof Row, Links extends unknown[] = []> = {
+  Row: Row;
+  Insert: Pick<Row, Required> & Partial<Row>;
+  Update: Partial<Row>;
+  Relationships: Links;
+};
+
+export type Database = {
+  __InternalSupabase: { PostgrestVersion: "17.2" };
+  public: {
+    Tables: {
+      families: Table<FamilyRow, "name" | "owner_id">;
+      members: Table<MemberRow, "family_id" | "role" | "display_name">;
+      invites: Table<InviteRow, "family_id" | "member_id", [Link<"invites_member_id_family_id_fkey", "member_id", "members">]>;
+      stories: Table<
+        StoryRow,
+        "id" | "family_id" | "teller_id" | "language" | "audio_path" | "audio_type",
+        [Link<"stories_teller_id_family_id_fkey", "teller_id", "members">]
+      >;
+      cards: Table<CardRow, "story_id" | "family_id", [Link<"cards_story_id_family_id_fkey", "story_id", "stories">]>;
+      words: Table<WordRow, "story_id" | "family_id", [Link<"words_story_id_family_id_fkey", "story_id", "stories">]>;
+    };
+    Views: Record<never, never>;
+    Functions: {
+      create_family: {
+        Args: {
+          family_name: string;
+          parent_name: string;
+          child_name: string;
+          elder_name: string;
+          elder_called_as: string;
+          elder_language: string;
+        };
+        Returns: string;
+      };
+      create_invite: { Args: { target_member: string }; Returns: string };
+      peek_invite: { Args: { token: string }; Returns: Json };
+      accept_invite: { Args: { token: string }; Returns: MemberRole };
+      claim_story: { Args: { target_story: string; for_seconds?: number }; Returns: StoryRow[] };
+      save_story_cards: {
+        Args: { target_story: string; story_title: string; stop_at: number; card_rows: Json; word_rows: Json };
+        Returns: undefined;
+      };
+      reserve_usage: {
+        Args: { target_family: string; target_item: string; product: string; units: number; cost_paise: number };
+        Returns: undefined;
+      };
+    };
+    Enums: { member_role: MemberRole; story_status: StoryStatus };
+    CompositeTypes: Record<never, never>;
+  };
+};
+
+type Tables = Database["public"]["Tables"];
+export type Member = Tables["members"]["Row"];
+export type Story = Tables["stories"]["Row"];
+export type Card = Tables["cards"]["Row"];
+export type Word = Tables["words"]["Row"];
