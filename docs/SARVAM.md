@@ -54,7 +54,13 @@ Run this once, in a terminal on Windows, Mac or Linux:
 npm run voice
 ```
 
-It asks for the Sarvam key and never shows, saves or prints it. Bulbul (`bulbul:v4-flash`, speaker `roopa_hi_narration`) then speaks the 5 sentences and 3 words in `src/features/sample/story.json` as WAV. The script joins them into `public/sample/voice.wav` and writes the real times to `src/features/sample/voice.json`. Commit both files together. It costs about a rupee, and doesn't count toward the app's daily limit. If a call fails, nothing is changed.
+It asks for the Sarvam key and never shows, saves or prints it. Sarvam's latest TTS model (speaker `roopa_hi_narration`) then speaks the 5 sentences and 3 words in `src/features/sample/story.json` as WAV. The script joins them into `public/sample/voice.wav` and writes the real times to `src/features/sample/voice.json`. Commit both files together. It doesn't count toward the app's daily limit. If a call fails, nothing is changed.
+
+**The model acts the story.** Each sentence gets a feeling from the list in `scripts/voice-parts.mjs`. The pages never show these marks. Things to know:
+
+- Sarvam's latest TTS model isn't public yet. Its name must stay out of this repository, so the script reads it from `SARVAM_SAMPLE_MODEL` in your terminal. The app doesn't need it, because the finished sound is a file.
+- It can miss a feeling or a word, so listen to the whole story before you commit. Run the script again for another try.
+- Only the sample uses it. The app keeps the model in `SARVAM_VOICE_MODEL`.
 
 **To use a real person's recording instead:** put the sound file into `public/sample`. In `voice.json`, set `file` to its address, such as `/sample/nani.m4a`, and `by` to `person`, so that the pages stop saying that a computer made the voice. Then write the start and end of each card and word in seconds. The words may lie inside the story. `stopAt` is where the story ends, before the ending is told. `npm test` checks that the file is there and no time is missing. Cut the ending out of the file, because anyone can open it.
 

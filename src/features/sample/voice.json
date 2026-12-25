@@ -1,41 +1,41 @@
 {
   "file": "/sample/voice.wav",
   "by": "computer",
-  "stopAt": 23.946,
+  "stopAt": 28.041,
   "cards": [
     {
       "start": 0,
-      "end": 4.348
+      "end": 5.858
     },
     {
-      "start": 5.048,
-      "end": 8.672
+      "start": 6.558,
+      "end": 10.978
     },
     {
-      "start": 9.372,
-      "end": 12.462
+      "start": 11.678,
+      "end": 15.565
     },
     {
-      "start": 13.162,
-      "end": 18.737
+      "start": 16.265,
+      "end": 22.738
     },
     {
-      "start": 19.437,
-      "end": 23.946
+      "start": 23.438,
+      "end": 28.041
     }
   ],
   "words": [
     {
-      "start": 25.946,
-      "end": 26.544
+      "start": 30.041,
+      "end": 30.638
     },
     {
-      "start": 27.144,
-      "end": 27.92
+      "start": 31.238,
+      "end": 32.037
     },
     {
-      "start": 28.52,
-      "end": 29.207
+      "start": 32.637,
+      "end": 33.246
     }
   ]
 }

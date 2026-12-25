@@ -6,7 +6,7 @@ import { sampleStory, sampleVoice, steps } from "@/features/sample/sample";
 import story from "@/features/sample/story.json";
 import times from "@/features/sample/voice.json";
 
-import { join, rate, samplesOf, say } from "../scripts/voice-parts.mjs";
+import { acted, join, rate, samplesOf, say } from "../scripts/voice-parts.mjs";
 
 /** A pretend answer of Bulbul: every sample has the same value, so it can be found again. */
 function sound(seconds: number, value: number, { size, extra = false, channels = 1 }: { size?: number; extra?: boolean; channels?: number } = {}) {
@@ -50,6 +50,17 @@ describe("joining the sample voice", () => {
     });
   });
 
+  it("cuts the quiet around a word, but not around a sentence", () => {
+    const quiet = Buffer.alloc(Math.round(0.7 * rate) * 2);
+    const padded = sound(1.8, 0);
+    sound(0.4, 5000).copy(padded, 44 + quiet.length, 44);
+    const { cards: [card], words: [word], file } = join([padded], [padded]);
+    expect(card.end - card.start).toBeCloseTo(1.8, 3);
+    expect(word.end - word.start).toBeCloseTo(0.5, 3);
+    expect(samplesOf(file).readInt16LE(Math.round((word.start + 0.06) * rate) * 2)).toBe(5000);
+    expect(() => join([padded], [sound(1, 0)])).toThrow("silent");
+  });
+
   it("reads a sound with extra parts, and one without a real size", () => {
     expect(samplesOf(sound(0.1, 7, { extra: true }))).toEqual(samplesOf(sound(0.1, 7)));
     expect(samplesOf(sound(0.1, 7, { size: 0xffffffff }))).toEqual(samplesOf(sound(0.1, 7)));
@@ -63,6 +74,27 @@ describe("joining the sample voice", () => {
   });
 });
 
+describe("acting the sample story", () => {
+  const sentences = story.cards.map((card) => card.original);
+
+  it("adds only marks that the model knows, and changes no word", () => {
+    const ready = acted(sentences);
+    expect(ready.map((text) => text.replace(/<(happy|sad|confused)>|\[SIGH\]/g, "").trim())).toEqual(sentences);
+    for (const text of ready) {
+      expect(text).toMatch(/^<[a-z]+>/);
+      expect(text.length).toBeLessThanOrEqual(500);
+    }
+  });
+
+  it("keeps the marks out of the text that the pages show", () => {
+    expect(JSON.stringify(story)).not.toMatch(/[<>]|\[[A-Z]+\]/);
+  });
+
+  it("stops when a sentence has no feeling yet", () => {
+    expect(() => acted([...sentences, "नया"])).toThrow("feeling");
+  });
+});
+
 describe("asking Bulbul", () => {
   const key = "secret-key-123";
   const answer = (body: unknown, status = 200) => (async () => Response.json(body, { status })) as typeof fetch;
@@ -73,11 +105,11 @@ describe("asking Bulbul", () => {
       sent = JSON.parse(String(init.body));
       return Response.json({ audios: [sound(0.1, 5).toString("base64")] });
     }) as typeof fetch;
-    expect(await say(key, { model: "bulbul:v4-flash" }, "पानी", fetcher)).toEqual(sound(0.1, 5));
-    expect(sent).toEqual({ model: "bulbul:v4-flash", text: "पानी", output_audio_codec: "wav", speech_sample_rate: 24_000 });
+    expect(await say(key, { model: "a-model" }, "पानी", fetcher)).toEqual(sound(0.1, 5));
+    expect(sent).toEqual({ model: "a-model", text: "पानी", output_audio_codec: "wav", speech_sample_rate: 24_000 });
   });
 
-  it.each([[400], [402], [403], [429], [500]])("explains error %i and never shows the key", async (status) => {
+  it.each([[400], [402], [403], [422], [429], [500]])("explains error %i and never shows the key", async (status) => {
     const error: Error = await say(key, {}, "x", answer({ error: { message: `bad ${key}` } }, status)).then(() => new Error("no error"), (e) => e);
     expect(error.message).toMatch(/Sarvam/);
     expect(error.message).not.toContain(key);

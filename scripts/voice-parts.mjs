@@ -32,6 +32,18 @@ export function samplesOf(/** @type {Buffer} */ file) {
   throw new Error("The WAV sound has no samples in it.");
 }
 
+/** The model leaves up to a second of quiet around a single word. A tap on the word would then seem to do nothing. */
+function withoutQuietEnds(/** @type {Buffer} */ samples) {
+  const heard = (/** @type {number} */ i) => Math.abs(samples.readInt16LE(i)) > 200;
+  let from = 0;
+  let to = samples.length;
+  while (from < to && !heard(from)) from += 2;
+  while (to > from && !heard(to - 2)) to -= 2;
+  if (from === to) throw new Error("The sound of a word is silent.");
+  const margin = Math.round(0.05 * rate) * 2;
+  return samples.subarray(Math.max(0, from - margin), Math.min(samples.length, to + margin));
+}
+
 const quiet = (/** @type {number} */ seconds) => Buffer.alloc(Math.round(seconds * rate) * 2);
 
 function wav(/** @type {Buffer} */ samples) {
@@ -65,18 +77,30 @@ export function join(/** @type {Buffer[]} */ cards, /** @type {Buffer[]} */ word
     length += samples.length;
     return { start: round(start), end: round(length / bytesASecond) };
   };
-  const spoken = (/** @type {Buffer[]} */ files, /** @type {number} */ gap) =>
-    files.map((file, i) => {
+  const spoken = (/** @type {Buffer[]} */ sounds, /** @type {number} */ gap) =>
+    sounds.map((sound, i) => {
       if (i) add(quiet(gap));
-      return add(samplesOf(file));
+      return add(sound);
     });
 
-  const cardTimes = spoken(cards, gaps.card);
+  const cardTimes = spoken(cards.map(samplesOf), gaps.card);
   const stopAt = cardTimes[cardTimes.length - 1].end;
   add(quiet(gaps.story));
-  const wordTimes = spoken(words, gaps.word);
+  const wordTimes = spoken(words.map((word) => withoutQuietEnds(samplesOf(word))), gaps.word);
   add(quiet(gaps.word));
   return { file: wav(Buffer.concat(parts)), stopAt, cards: cardTimes, words: wordTimes };
+}
+
+/**
+ * How each sentence of the sample story is acted: what goes before it and after it. Only Sarvam's
+ * latest TTS model knows these marks. They stay out of story.json, because the pages show that text.
+ */
+const feelings = [["<sad>", " [SIGH]"], ["<sad>", ""], ["<happy>", ""], ["<sad>", ""], ["<confused>", ""]];
+
+/** The sentences with their feelings, ready for Sarvam's latest TTS model. */
+export function acted(/** @type {string[]} */ sentences) {
+  if (sentences.length !== feelings.length) throw new Error("The story has a new number of sentences. Give each one a feeling in scripts/voice-parts.mjs.");
+  return sentences.map((sentence, i) => feelings[i][0] + sentence + feelings[i][1]);
 }
 
 const round = (/** @type {number} */ seconds) => Math.round(seconds * 1000) / 1000;
@@ -86,6 +110,7 @@ const reasons = {
   400: "Sarvam did not accept the request. The voice or the model may have changed, see scripts/sample-voice.mjs.",
   402: "The Sarvam account has no credit left.",
   403: "Sarvam did not accept this key. Copy it again from the Sarvam dashboard.",
+  422: "Sarvam has not switched this model on for this account. Ask Sarvam to enable it.",
   429: "Sarvam is busy, or this account sent too many requests. Wait a minute and run it again.",
 };
 
@@ -97,7 +122,8 @@ export async function say(/** @type {string} */ key, /** @type {Record<string, u
       method: "POST",
       headers: { "api-subscription-key": key, "Content-Type": "application/json" },
       body: JSON.stringify({ ...voice, text, output_audio_codec: "wav", speech_sample_rate: rate }),
-      signal: AbortSignal.timeout(30_000),
+      // The model is slow, so it gets more time than the app gives.
+      signal: AbortSignal.timeout(90_000),
     });
   } catch {
     // Not the error itself: it could name a header.

@@ -4,14 +4,17 @@
  */
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 
-import { join, say } from "./voice-parts.mjs";
+import { acted, join, say } from "./voice-parts.mjs";
 
 const at = (/** @type {string} */ path) => new URL(`../${path}`, import.meta.url);
 const soundPath = "public/sample/voice.wav";
 const timesPath = "src/features/sample/voice.json";
 
-/** Fixed here, because a speaker belongs to one model. A calm Hindi storyteller, a little slower than normal. */
-const voice = { model: "bulbul:v4-flash", speaker: "roopa_hi_narration", language_code: "hi-IN", pace: 0.9 };
+/**
+ * A calm Hindi storyteller, a little slower than normal. The model's name isn't public yet, so it comes
+ * from outside and must never be written in this repository.
+ */
+const voice = { model: process.env.SARVAM_SAMPLE_MODEL, speaker: "roopa_hi_narration", language_code: "hi-IN", pace: 0.9 };
 
 /** Reads one line without showing it. */
 function askSecretly(/** @type {string} */ question) {
@@ -57,11 +60,12 @@ async function replace(/** @type {string} */ path, /** @type {string | Buffer} *
 }
 
 try {
+  if (!voice.model) throw new Error("Set SARVAM_SAMPLE_MODEL to the model's name first, see docs/SARVAM.md.");
   const story = JSON.parse(await readFile(at("src/features/sample/story.json"), "utf8"));
-  const cards = story.cards.map((/** @type {{ original: string }} */ card) => card.original);
+  const cards = acted(story.cards.map((/** @type {{ original: string }} */ card) => card.original));
   const words = story.words.map((/** @type {{ word: string }} */ word) => word.word);
 
-  console.log(`This makes ${cards.length} sentences and ${words.length} words with Sarvam. It costs about one rupee.`);
+  console.log(`This makes ${cards.length} sentences and ${words.length} words with Sarvam. It can take a few minutes, and uses a little of your credit.`);
   const key = await askSecretly("Paste your Sarvam key and press Enter. It stays hidden: ");
   if (!/^[\x21-\x7e]+$/.test(key)) throw new Error("That doesn't look like a key. Nothing was changed.");
 
@@ -77,7 +81,7 @@ try {
   await mkdir(at("public/sample/"), { recursive: true });
   await replace(soundPath, file);
   await replace(timesPath, `${JSON.stringify({ file: "/sample/voice.wav", by: "computer", ...times }, null, 2)}\n`);
-  console.log(`\nDone. The story is ${Math.round(times.stopAt)} seconds long. Two files changed:\n  ${soundPath}\n  ${timesPath}\nListen on /demo, then commit both together.`);
+  console.log(`\nDone. The story is ${Math.round(times.stopAt)} seconds long. Two files changed:\n  ${soundPath}\n  ${timesPath}\nListen to all of it on /demo, because a feeling or a word can go wrong. Run this again for another try.\nThen commit both together.`);
 } catch (error) {
   console.error(`\nIt didn't work. ${error instanceof Error ? error.message : "Unknown problem."}`);
   process.exitCode = 1;
