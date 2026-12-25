@@ -46,7 +46,7 @@ export function Deck({ story, url }: { story: KidStory; url: string | null }) {
   const toggle = (name: string, from: number, to: number) => (playing === name ? stop() : void play(name, from, to));
 
   return (
-    <div className={`-mx-5 flex flex-1 flex-col transition-colors duration-500 ${atEnd ? "text-day" : ""}`}>
+    <div data-night={atEnd} className={`-mx-5 flex flex-1 flex-col transition-colors duration-500 ${atEnd ? "text-day" : ""}`}>
       <div aria-hidden="true" className={`fixed inset-0 -z-10 transition-colors duration-500 ${atEnd ? "bg-night" : "bg-day"}`} />
       <Loop done={page / last} open={atEnd} />
 
