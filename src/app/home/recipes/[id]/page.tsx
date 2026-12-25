@@ -13,7 +13,7 @@ import { WidePage } from "@/ui/wide-page";
 export const metadata: Metadata = { title: "Recipe" };
 
 export default async function RecipePage({ params }: PageProps<"/home/recipes/[id]">) {
-  const { people, child } = await requireRole("parent");
+  const { people, childName } = await requireRole("parent");
   const id = z.uuid().safeParse((await params).id).data;
   if (!id) notFound();
 
@@ -36,7 +36,7 @@ export default async function RecipePage({ params }: PageProps<"/home/recipes/[i
         recipe={recipe}
         cards={cards ?? []}
         photo={{ id, url: await recordingUrl(db, recipe.photo_path), width: recipe.photo_width ?? 3, height: recipe.photo_height ?? 4 }}
-        childName={child?.display_name ?? "your child"}
+        childName={childName}
         cookName={cook ? callName(cook) : "your family"}
       />
       <div className="mt-10 border-t-2 border-line pt-4">

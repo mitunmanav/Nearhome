@@ -3,17 +3,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { elderText, type ElderText } from "@/features/story/elder-text";
+import { oneAtATime, useSendAgain } from "@/lib/send-again";
 import { Button } from "@/ui/button";
 import { Problem } from "@/ui/layout";
 import { PlayMark } from "@/ui/play-mark";
 import { clock, plainType, soundLength } from "./format";
-import { findKept, forget, keep, type Recording } from "./kept";
+import { findKept, forget, isKept, keep, type Recording } from "./kept";
 import { sendRecording } from "./send";
 import { longestSeconds, useRecorder, type Take } from "./use-recorder";
 import { VoiceLine } from "./voice-line";
 
 type Props = {
+  /** The child, or all children of the family. */
   childName: string;
+  /** True if childName holds more than one name. */
+  several?: boolean;
   teller: { id: string; familyId: string; language: string };
   /** A parent can also use a voice note that already exists, such as one from WhatsApp. */
   canUseFile?: boolean;
@@ -21,12 +25,15 @@ type Props = {
   calls?: boolean;
   /** Told when the microphone goes on and off. */
   onRecording?: (on: boolean) => void;
+  /** During a call. A story that waits doesn't go out by itself then. */
+  hold?: boolean;
+  send?: typeof sendRecording;
 };
 
 const shortestSeconds = 5;
 
 /** Record, listen, send. One big thing to do at each step. */
-export function Tell({ childName, teller, canUseFile = false, calls = true, onRecording }: Props) {
+export function Tell({ childName, several = false, teller, canUseFile = false, calls = true, onRecording, hold = false, send = sendRecording }: Props) {
   const { text, lang } = elderText(teller.language);
   const [recording, setRecording] = useState<Recording | null>(null);
   const [found, setFound] = useState(false);
@@ -34,6 +41,8 @@ export function Tell({ childName, teller, canUseFile = false, calls = true, onRe
   const [tooShort, setTooShort] = useState(false);
   const [badFile, setBadFile] = useState(false);
   const storyId = useRef("");
+  /** True if the phone's own storage holds this recording. In private mode it may not. */
+  const stored = useRef(false);
 
   const toRecording = useCallback(
     (take: Take): Recording => ({ ...take, id: storyId.current, familyId: teller.familyId, tellerId: teller.id, language: teller.language }),
@@ -63,6 +72,7 @@ export function Tell({ childName, teller, canUseFile = false, calls = true, onRe
       .then((kept) => {
         if (!kept || !current || storyId.current) return;
         storyId.current = kept.id;
+        stored.current = true;
         setRecording(kept);
         setFound(true);
       })
@@ -75,6 +85,7 @@ export function Tell({ childName, teller, canUseFile = false, calls = true, onRe
   const begin = () => {
     if (recording) void forget(recording.id).catch(() => undefined);
     storyId.current = crypto.randomUUID();
+    stored.current = false;
     setRecording(null);
     setFound(false);
     setTooShort(false);
@@ -86,21 +97,34 @@ export function Tell({ childName, teller, canUseFile = false, calls = true, onRe
     const seconds = await soundLength(file).catch(() => 0);
     if (!seconds || seconds > longestSeconds || file.size > 25 * 1024 * 1024) return setBadFile(true);
     storyId.current = crypto.randomUUID();
+    stored.current = false;
     setBadFile(false);
     finish({ sound: file, type: plainType(file.type), seconds });
   };
 
-  const send = async () => {
+  const go = async (tapped: boolean) => {
     if (!recording) return;
-    setSending("busy");
-    try {
-      await sendRecording(recording);
-      await forget(recording.id).catch(() => undefined);
-      setSending("sent");
-    } catch {
-      setSending("failed");
-    }
+    const wanted = { ...recording, wanted: true };
+    const ran = await oneAtATime(`recording ${wanted.id}`, async () => {
+      // Another tab was faster. Sending it once more could bring back a story that was removed since.
+      if (!tapped && stored.current && !(await isKept(wanted.id).catch(() => true))) return setSending("sent");
+      setSending("busy");
+      if (tapped) {
+        setRecording(wanted);
+        stored.current = await keep(wanted).then(() => true, () => false);
+      }
+      try {
+        await send(wanted);
+        await forget(wanted.id).catch(() => undefined);
+        setSending("sent");
+      } catch {
+        setSending("failed");
+      }
+    });
+    if (!ran && tapped) setSending((now) => (now === "busy" ? now : "failed"));
   };
+  const waits = recording?.wanted === true && sending !== "sent";
+  useSendAgain(waits ? recording.id : null, hold || listening, () => void go(false));
 
   if (recorder.state === "recording") {
     return (
@@ -135,10 +159,10 @@ export function Tell({ childName, teller, canUseFile = false, calls = true, onRe
   if (recording) {
     return (
       <div lang={lang} className="animate-arrive flex flex-col gap-4">
-        {found && <h1 className="text-3xl">{text.kept}</h1>}
+        {found && <h1 className="text-3xl">{recording.wanted && sending === "busy" ? text.leaving : text.kept}</h1>}
         <Listen key={recording.id} recording={recording} text={text} />
-        {sending === "failed" && <Problem>{text.noSignal}</Problem>}
-        <Button onClick={send} disabled={sending === "busy"} className="min-h-18 text-2xl">
+        {waits && sending !== "busy" && <Problem>{text.noSignal}</Problem>}
+        <Button onClick={() => void go(true)} disabled={sending === "busy"} className="min-h-18 text-2xl">
           {sending === "busy" ? text.sending : text.send}
         </Button>
         <Button look="quiet" onClick={begin} disabled={sending === "busy"}>
@@ -150,7 +174,7 @@ export function Tell({ childName, teller, canUseFile = false, calls = true, onRe
 
   return (
     <div lang={lang}>
-      <h1 className="text-[2.4rem]">{text.asks(childName)}</h1>
+      <h1 className="text-[2.4rem]">{text.asks(childName, several)}</h1>
       <p className="mt-3 text-xl">{calls ? text.how : text.howOnly}</p>
       <button type="button" onClick={begin} disabled={recorder.state === "asking"} className="mt-10 flex w-full flex-col items-center gap-5 disabled:opacity-60">
         <span className="grid size-40 place-items-center rounded-full bg-lamp transition-transform active:scale-95">

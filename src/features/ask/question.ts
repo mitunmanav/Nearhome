@@ -38,4 +38,8 @@ export type Question = {
   day: string;
   /** How the story starts, in the grandparent's own words. A story used by voice alone has none. */
   opening: string | null;
+  /** The language the story was told in. The grandparent may have changed theirs since. */
+  language: string;
+  /** The child's own voice asking, if a parent agreed and the recording arrived. */
+  voice: string | null;
 };

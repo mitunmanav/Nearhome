@@ -9,17 +9,17 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | `families` | Name and owner |
 | `members` | Person, role (`parent`, `child`, `grandparent`), language, what the child calls them, linked sign-in. `calls_off` for a grandparent who isn't to be called |
 | `invites` | Hash of the link's secret, person, expiry, when it was opened or replaced |
-| `consents` | Who agreed to what, and when. `recording` is noted when a grandparent opens their link. `child_drawing` is a parent's yes to drawings being described, with the time it was taken back |
+| `consents` | Who agreed to what, and when. `recording` is noted when a grandparent opens their link. `child_drawing` is a parent's yes to drawings being described, with the time it was taken back. `child_voice` is the same for a child's own voice in "And then?" |
 | `stories` | Status, recording path, stop point, path of the bedtime copy, approval. With `kind` set to `recipe`: a photo's path and size instead of a recording and stop point. The kind never changes |
 | `story_transcripts` | What was said, word by word. Kept apart because it can hold the ending |
-| `cards` | Order, original text, English, start and end second. For a recipe: `part` (`ingredients` or `step`) instead of seconds, and `unclear`, the pieces that were hard to read |
+| `cards` | Order, original text, English, start and end second. For a recipe: `part` (`ingredients` or `step`) instead of seconds, and `unclear`, the pieces that were hard to read. `marked_at`: when the grandparent said that the computer heard it wrong |
 | `words` | Word, how to say it, meaning, start and end second |
-| `questions` | "And then?": which story, who asked, when, and when it was heard. No words, since the question is a fixed sentence |
+| `questions` | "And then?": which story, who asked, when, and when it was heard. `voice_path` and `voice_seconds` if the child recorded it. No words |
 | `drawings` | A picture for a story: file path, width, height, who saved it, when. At most 10 for one story |
 | `story_checks` | Two yes or no guesses about a story, and the stop point they were made for. No words |
 | `drawing_words` | What a computer saw in a drawing, in the teller's language |
 | `usage_events` | What was used, for which story, estimated cost, number of tries, and the family's owner. Stays when the family is deleted. A visitor's try is a row with product `visitor` and no family or owner, so nobody can read it |
-| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent. For the extras, a day and owner: 10 checks, 5 drawings, 3 recipes. For spoken setup: 5 a day for one parent, ₹6 for all of them |
+| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent. For the extras, a day and owner: 10 checks, 5 drawings, 3 recipes. For spoken setup: 5 a day for one parent, ₹6 for all of them. 8 people in a family. Recorded questions: 5 that wait in a family, 10 for one story |
 
 Calls leave no trace in the database.
 
@@ -30,18 +30,25 @@ Row level security is on for every table. Someone outside the family can read an
 | | Parent | Grandparent | Child |
 | --- | --- | --- | --- |
 | See family members | Yes | Yes | Yes |
-| Make links | Yes | No | No |
+| Add a child or grandparent, change names and languages | Yes | No | No |
+| Make links, switch them off, sign a phone out | Yes | No | No |
+| Delete the family | Its owner | No | No |
 | Read stories | All | All in the family | Approved ones |
 | Read cards and words | All | All in the family | Up to the stop point |
 | Read what was said | Yes | Own stories | No |
 | Open the full recording | Yes | All in the family | No |
 | Open the bedtime copy | Yes | All in the family | Approved ones |
 | Make the bedtime copy | Yes | No | No |
-| Add or change a story | Yes | Own stories | No |
+| Add or change a story | Yes | Own stories. Once it is ready: only the stop point, before approval | No |
+| Correct cards and words | Yes | No | No |
+| Say that the computer heard a card wrong | No | Own stories | No |
 | Approve | Yes | No | No |
 | Remove a story | Yes | Own stories | No |
 | See questions | Yes | Yes | Yes |
 | Ask "And then?" about an approved story | As themselves | No | As themselves |
+| Record that question in one's own voice | With a yes for every child | No | With a yes for this child |
+| Open a recorded question | Yes | While the yes stands | What this phone sent, while the yes stands |
+| Agree that a child's voice is recorded, or take it back | Yes | No | No |
 | Mark a question heard | No | About own stories | No |
 | See drawings | Yes | Yes | While the story is approved |
 | Add a drawing to an approved story | As themselves | No | As themselves |
@@ -65,12 +72,18 @@ A visitor who is not signed in can do two things: look up a private link with it
 
 **A yes for drawings** is asked in the database at each step: before money is reserved, when words are saved and when their sound is saved. If a child's phone saved the drawing, that child's yes counts. Otherwise nobody knows whose it is, and every child in the family needs one.
 
+**The text of a story is a parent's, once its cards are made.** Before, a grandparent could rewrite cards and title by hand, even of an approved story, and the child would have seen it. Now cards and words can be written only while the story isn't ready, or by a parent. Waiting for the approval would be too late, because the text could change under a parent's open page. `save_story_cards` works once, so a slow second run can't write over a correction. A correction never moves a card, so what comes after the stop point stays hidden.
+
 **One waiting question for a story.** A unique index refuses a second one, so asking twice or on two screens is harmless. Once it is heard, the family may ask again. Nobody can change or remove a question by hand. Questions go when their story or their asker is removed.
 
 **Drawings: row first, then file.** The row names one exact file, and the file rule accepts only a file that the person's own row names. So the cap of 10 rows is also the cap for files, and nobody can fill the storage by hand. A trigger counts after each new row and holds a lock for that story, so two phones take turns. Counting files in a storage rule would not be safe, because Supabase checks the rule first and writes the file later. If sending stops in between, a row without a picture stays. Only a parent sees it, and can clear it away.
 
 - Nobody can change a row or overwrite a file. [Supabase asks only for `INSERT`](https://supabase.com/docs/guides/storage/security/permissions) when a file is uploaded without `upsert`.
 - A teller may empty the folder of their own story, because they may remove the story. By hand they could therefore remove a drawing's file and keep the story. The app doesn't offer it.
+
+**A recorded question: the same, row first, then file.** The row names one exact file, and only while a parent's yes stands. A trigger counts under a lock. Between a yes that is taken back and the deletion of the files, the file rules already refuse everyone but parents.
+
+**A phone is out when `members.user_id` is empty.** Every rule looks there, so it works with the next request. The sign-in account itself stays, without a family.
 
 **The call line** is a private Realtime channel named `call:<member id>`. Two policies on `realtime.messages` ask `private.may_use_call`, for listening and for speaking. A topic that isn't exactly in this form is refused.
 
@@ -83,8 +96,15 @@ A visitor who is not signed in can do two things: look up a private link with it
 Work that needs more rights lives in the `private` schema, which the API does not expose. Thin functions in `public` call it.
 
 - `create_family`, `create_invite`, `peek_invite`, `accept_invite`
+- `add_person`: a child or a grandparent, never a parent. Two phones take turns, so the cap holds
+- `cancel_invite(target_member)`: switches off a link that nobody opened
+- `sign_out_phone(target_member)`: takes the phone and all links away. Not for a parent
+- `delete_family(target_family, typed_name)`: only for the owner, only with the right name, and only once no file of the family is left (`files_left`). It is the only way to delete a family, because deleting the row by hand would leave the files behind
+- `save_story_card`, `save_story_word`: a parent's corrections
+- `mark_card(card, heard_wrong)`: the grandparent's "This sounds wrong". It changes no text
+- `set_voice_consent(kid, agreed)`, and `voice_agreed(asker)` to ask it
 - `claim_story`: one phone at a time
-- `save_story_cards`: saves cards, words and stop point together
+- `save_story_cards`: saves cards, words and stop point together, for a story that isn't ready yet
 - `hear_question(question)`: marks a question heard, now. Only the grandparent who told the story may call it. A second call changes nothing
 - `reserve_usage(item, product_name)`: call it before every paid run. The first call checks the daily limits and notes the cost. Later calls count a try, and after 6 it refuses
 - `save_recipe_cards`: saves what was read from a recipe
@@ -111,7 +131,10 @@ One private bucket, `family`, for sound and pictures up to 25 MB. Files open thr
 - `<family id>/stories/<story id>/bedtime-<random>.wav`: the child's copy, up to the stop point
 - `<family id>/stories/<story id>/drawing-<drawing id>.webp` or `.jpg`: a drawing
 - The same name with `.mp3`: what can be seen in that drawing, as sound. Only the teller opens it in the app
+- `<family id>/stories/<story id>/question-<question id>.webm`, `.m4a` or `.ogg`: a question in the child's own voice
 - `<family id>/stories/<story id>/recipe.jpg`: the photo of a recipe. The child can open it once the recipe is approved
+
+**Emptying a folder** needs care: Supabase lists 100 entries at a time and one level only, and leaves out files that it may not remove without an error. `src/features/story/folder.ts` walks all of it and looks again afterwards. Use it, and don't list by hand.
 
 File rules look at the story row, so remove files before the story. A grandparent who removes their own story may remove every file in its folder, drawings too.
 

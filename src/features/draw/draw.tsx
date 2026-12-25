@@ -3,21 +3,22 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
 
+import { oneAtATime, useSendAgain } from "@/lib/send-again";
 import { Button } from "@/ui/button";
 import { Problem } from "@/ui/layout";
 
 import { Canvas } from "./canvas";
 import { Closing } from "./closing";
-import { findWork, forgetWork, keepWork, type Work } from "./kept";
-import { drawnPicture, photoPicture, type Picture } from "./picture";
-import { sendDrawing, type Place } from "./send";
-import { colours, eraser, isBlank, sizes, tallSheet, wideSheet } from "./strokes";
+import { findWork, forgetWork, keepWork, workKey, type Work } from "./kept";
+import { photoPicture, type Picture } from "./picture";
+import { sendDrawing, sendWork, type Place } from "./send";
+import { colours, eraser, sizes, tallSheet, wideSheet } from "./strokes";
 import { Tools, type Brush } from "./tools";
 
 const says = {
   photo: "This picture didn't open. Try another one, or take a new photo.",
   empty: "There's nothing on the paper yet.",
-  failed: "It isn't saved yet. Your drawing is safe on this phone. Check the internet, then tap again.",
+  failed: "It isn't saved yet. Your drawing is safe on this phone. When the internet is back and this page is open, it goes by itself.",
   full: "This story can't hold more drawings. A grown-up can take one out of the family book. Yours waits here.",
   closed: "This story isn't in the room right now. Your drawing waits here on this phone.",
 };
@@ -43,10 +44,12 @@ type Props = {
 
 /** Draw the ending with a finger, or use a photo of a paper drawing. Nothing leaves the phone before "Save". */
 export function Draw({ place, back, rests, send = sendDrawing, book }: Props) {
-  const key = `${place.storyId}:${place.saverId}`;
+  const key = workKey(place.storyId, place.saverId);
   // Empty until something is on the paper.
   const [work, setWork] = useState<Work | null>(null);
   const touched = useRef(false);
+  /** True if the phone's own storage holds this drawing. */
+  const stored = useRef(false);
   const [brush, setBrush] = useState<Brush>({ colour: colours[0].value, size: sizes[1].value, rubbing: false });
   const [state, setState] = useState<"open" | "reading" | "saving" | "saved">("open");
   const [problem, setProblem] = useState<keyof typeof says | null>(null);
@@ -55,7 +58,9 @@ export function Draw({ place, back, rests, send = sendDrawing, book }: Props) {
   useEffect(() => {
     let current = true;
     void findWork(key).then((kept) => {
-      if (kept && current && !touched.current) setWork(kept);
+      if (!kept || !current || touched.current) return;
+      stored.current = true;
+      setWork(kept);
     });
     return () => {
       current = false;
@@ -65,14 +70,14 @@ export function Draw({ place, back, rests, send = sendDrawing, book }: Props) {
   /** Every change makes it a new drawing, so a try that arrived halfway can't be mixed up with this one. */
   const change = (next: Partial<Work>) => {
     touched.current = true;
-    const changed = { ...(work ?? fresh()), ...next, drawingId: crypto.randomUUID() };
+    const changed = { ...(work ?? fresh()), ...next, drawingId: crypto.randomUUID(), wanted: false };
     setProblem(null);
     if (!changed.photo && !changed.strokes.length) {
       setWork(null);
-      return forgetWork(key);
+      return void forgetWork(key);
     }
     setWork(changed);
-    keepWork(key, changed);
+    void keepWork(key, changed);
   };
 
   // An empty sheet turns with the phone. Once something is on it, it keeps its shape.
@@ -95,23 +100,40 @@ export function Draw({ place, back, rests, send = sendDrawing, book }: Props) {
     setState("open");
   };
 
-  const save = async () => {
+  const save = async (tapped: boolean) => {
     if (!work || busy) return;
-    setState("saving");
-    setProblem(null);
-    try {
-      const picture = work.photo ?? (isBlank(work.strokes) ? null : await drawnPicture(sheet, work.strokes));
-      const sent = picture ? await send(work.drawingId, picture, place) : "empty";
-      if (sent === "saved") {
-        forgetWork(key);
-        return setState("saved");
+    const wanted = { ...work, sheet, wanted: true };
+    await oneAtATime(`drawing ${wanted.drawingId}`, async () => {
+      // Another tab was faster. Sending it once more could bring back a drawing that was removed since.
+      if (!tapped && stored.current) {
+        const there = await findWork(key);
+        if (there?.drawingId !== wanted.drawingId) return there ? undefined : setState("saved");
       }
-      setProblem(sent);
-    } catch {
-      setProblem("failed");
-    }
-    setState("open");
+      setState("saving");
+      setProblem(null);
+      if (tapped) {
+        setWork(wanted);
+        stored.current = await keepWork(key, wanted);
+      }
+      try {
+        const sent = await sendWork(wanted, place, send);
+        if (sent === "saved") {
+          void forgetWork(key, wanted.drawingId);
+          return setState("saved");
+        }
+        setProblem(sent);
+        // An empty paper has nowhere to go, so it doesn't wait for the internet either.
+        if (sent === "empty") {
+          setWork({ ...wanted, wanted: false });
+          void keepWork(key, { ...wanted, wanted: false });
+        }
+      } catch {
+        setProblem("failed");
+      }
+      setState("open");
+    });
   };
+  useSendAgain(work?.wanted && state !== "saved" ? work.drawingId : null, false, () => void save(false));
 
   if (state === "saved") return <Closing rests={rests} book={book} />;
 
@@ -172,7 +194,7 @@ export function Draw({ place, back, rests, send = sendDrawing, book }: Props) {
               <PhotoButton camera label={state === "reading" ? "One moment" : "Take a photo"} disabled={busy} onChange={usePhoto} />
               <PhotoButton label="Choose a photo" disabled={busy} onChange={usePhoto} />
             </div>
-            <Button className={`min-h-16 text-xl ${work ? "" : "invisible"}`} disabled={busy || !work} onClick={save}>
+            <Button className={`min-h-16 text-xl ${work ? "" : "invisible"}`} disabled={busy || !work} onClick={() => void save(true)}>
               {state === "saving" ? "Saving" : problem === "failed" ? "Try again" : "Save my drawing"}
             </Button>
           </div>

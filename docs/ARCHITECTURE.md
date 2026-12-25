@@ -19,7 +19,8 @@ One Next.js app is both the website and the small server behind it. Supabase hol
 - **Grandparents and children have no password.** A private link ties their phone to one person in the family, through a Supabase anonymous sign-in. The link is spent by a tap, not by opening the page, because chat apps open links to draw a preview.
 - **The child's account can't reach the ending.** Hiding it on the page is not enough, since the child's phone can ask the database directly. So the child gets a separate sound file that stops before the ending, and the rules refuse the full recording, the transcript and later cards.
 - **AI points, code decides.** Sarvam 105B picks sentence numbers and copies words. It never writes story text. Code then drops anything after the ending.
-- **Every step is safe to repeat.** The phone picks the story's id, so sending twice makes one story.
+- **Every step is safe to repeat.** The phone picks the story's id, so sending twice makes one story. After an upload that failed, `src/lib/send-file.ts` asks for the size of the file that is there. The error itself proves nothing, since an answer can get lost after the file arrived.
+- **What was tapped to send goes by itself.** The phone notes the tap beside the recording, drawing or photo. `src/lib/send-again.ts` tries when the page opens, when it is shown again and when the internet is back, never on a timer. One lock for each thing keeps two tabs from sending it at once.
 
 ## From recording to cards
 
@@ -48,6 +49,8 @@ stateDiagram-v2
 
 **Story check.** When a parent opens a story that is ready, the page asks `POST /api/stories/<id>/check` once for each stop point. Prism gets the words before and after the stop point, and answers two questions with a number. Only two yes or no answers are saved, in a table that only parents can read. The parent can approve without waiting. Not checked: a story used by voice alone, and languages that Sarvam's text models don't know. The page then says so.
 
+**Corrections.** On the review page a parent changes the text of a card, its English, or a word. On `/tell/stories/<id>` the grandparent reads their own cards, hears each piece, and can say that the computer heard it wrong. The app never says that the grandparent told it wrong. The recording and the times never change. Code: `card-texts.tsx` and `own-cards.tsx`.
+
 ## From a recipe photo to cooking
 
 1. The phone paints the photo anew as JPEG, 2,400 pixels at most, saves the row and the file, then calls the same `/api/stories/<id>/work`. That route looks at `kind`.
@@ -66,6 +69,7 @@ Code: `src/features/recipe`.
 3. `/tell` shows the oldest waiting question. It looks for new ones when the page is shown again, and once a minute while it is open. It asks through a server action and not a page refresh, because a refresh without internet would leave the page while a story may be waiting on it.
 4. The phone fetches the sound from `/api/voice/<language>` before the tap. Playing it to the end marks the question heard, but only on the grandparent's own phone.
 5. While the microphone is on, questions are hidden and silent.
+6. With a parent's yes the child can also ask in their own voice, but not on the bedtime screen. The phone sends row and file itself, see `send-voice.ts`. The grandparent then hears that recording. If it is missing or can't be played, the fixed sentence takes its place.
 
 ## The website call
 
@@ -102,7 +106,7 @@ When a call ends well, the family's side offers "Draw the ending". The address o
 
 - **A drawing is a list of strokes** on a sheet of 1280 by 1600, or the other way round. The screen only shows it larger or smaller, so turning the phone loses nothing, and undo leaves out the last stroke. An empty sheet turns with the phone. Once something is on it, it keeps its shape.
 - **A photo is painted anew** at 1600 pixels or less, and only the paint is saved. So place and camera details never leave the phone.
-- **Kept on the phone** in its own storage after each stroke, until it is saved. `src/lib/shelf.ts` does this for recordings and drawings.
+- **Kept on the phone** in its own storage after each stroke, until it is saved. `src/lib/shelf.ts` does this for recordings, drawings and recipe photos.
 - **Saving is safe to repeat.** The phone picks the drawing's id. First the row, then the file. If the answer got lost, the phone checks whether the picture can be opened. A changed drawing gets a new id.
 - **The book** asks for all private addresses at once. Pictures load when they come near, voices on a tap. When an address is too old, picture and voice each ask for a new one by themselves.
 - **The book plays only the bedtime copy,** for grown-ups too.
@@ -141,7 +145,7 @@ src/lib          Sarvam and Supabase clients, languages, settings
 src/ui           shared buttons, fields, layout
 supabase         tables, access rules, their tests, mails
 tests            unit tests
-scripts          makes the voice of the sample family
+scripts          makes the voice of the sample family, looks for leaked keys
 public/sample    its drawing, and its voice once it is made
 ```
 
@@ -155,11 +159,13 @@ Pages call features, features call lib. Never the other way.
 | `/start`, `/start/forgot`, `/confirm`, `/password` | Parent | Account, mail links, password |
 | `/open` | Everyone | Sends each person to their own screen |
 | `/home`, `/home/stories/<id>` | Parent | Family, links, checking a story |
+| `/home/family` | Parent | People, links, phones, what a parent agreed to, deleting the family |
 | `/recipes/new` | Grandparent, or a parent with `?for=<member id>` | Adds a recipe from a photo |
 | `/home/recipes/<id>` | Parent | Compares a recipe's cards with the photo |
 | `/recipes/<id>` | Child, or a parent | Cooking view |
 | `/j/<token>` | Grandparent, child | Opens a private link |
 | `/tell` | Grandparent, or a parent beside them | Records a story |
+| `/tell/stories/<id>` | Grandparent | What the computer wrote of their own story |
 | `/kid`, `/kid/stories/<id>` | Child, or a parent | Story room and cards |
 | `/kid/stories/<id>/bedtime` | Child, or a parent | Dark screen that plays the bedtime copy |
 | `/kid/stories/<id>/draw` | Child, or a parent | Draw the ending, or use a photo |
@@ -177,6 +183,7 @@ Pages call features, features call lib. Never the other way.
 ## Good to know
 
 - `src/proxy.ts` renews sign-ins. It is Next.js 16's name for middleware.
+- A family can have several children and grandparents. `childrenFor` in `src/features/family/names.ts` says whom a screen is about. Never look for "the child".
 - Parents sign in, and links open, from the browser and not the server. Supabase counts tries by network address, and this way people don't share one.
 - Phones can't jump to an exact second in a recorded file. `use-clip.ts` unpacks the sound first, then plays exact pieces.
 - Bedtime plays one file from start to end, so `use-story-sound.ts` streams it instead and starts at once. An address works for an hour. When it stops working, the phone asks for a new one and goes on from the same place.

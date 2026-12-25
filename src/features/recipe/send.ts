@@ -1,5 +1,6 @@
 import type { Picture } from "@/features/draw/picture";
 import { bucket } from "@/features/story/files";
+import { sendFile } from "@/lib/send-file";
 import { browserClient } from "@/lib/supabase/client";
 
 export type NewRecipe = { id: string; familyId: string; tellerId: string; language: string; photo: Picture };
@@ -23,8 +24,7 @@ export async function sendRecipe({ id, familyId, tellerId, language, photo }: Ne
   });
   if (rowError && rowError.code !== alreadyThere) throw rowError;
 
-  const { error: fileError } = await db.storage.from(bucket).upload(path, photo.file, { contentType: "image/jpeg", cacheControl: "31536000" });
-  if (fileError && !/exists|duplicate/i.test(fileError.message)) throw fileError;
+  await sendFile(db.storage.from(bucket), path, photo.file, "image/jpeg");
 
   const { error } = await db.from("stories").update({ status: "uploaded" }).eq("id", id).eq("status", "uploading");
   if (error) throw error;

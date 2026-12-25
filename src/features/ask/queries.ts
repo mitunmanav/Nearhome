@@ -1,6 +1,7 @@
 import "server-only";
 
 import { myFamily } from "@/features/family/queries";
+import { recordingUrl } from "@/features/story/files";
 import { serverClient } from "@/lib/supabase/server";
 
 import type { Question } from "./question";
@@ -20,7 +21,7 @@ export async function waitingQuestions(tellerId: string): Promise<Question[] | n
   const db = await serverClient();
   const { data, error } = await db
     .from("questions")
-    .select("id, asker_id, stories!inner(created_at, cards(text_original))")
+    .select("id, asker_id, voice_path, stories!inner(created_at, language, cards(text_original))")
     .eq("stories.teller_id", teller.id)
     .eq("stories.cards.position", 1)
     .is("heard_at", null)
@@ -29,10 +30,13 @@ export async function waitingQuestions(tellerId: string): Promise<Question[] | n
   if (error) return null;
 
   const day = new Intl.DateTimeFormat(teller.language, { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
-  return data.map((question) => ({
+  return Promise.all(data.map(async (question) => ({
     id: question.id,
     who: family.people.find((p) => p.id === question.asker_id)?.display_name ?? "",
     day: day.format(new Date(question.stories.created_at)),
     opening: question.stories.cards[0]?.text_original ?? null,
-  }));
+    language: question.stories.language,
+    // Nothing if the recording never arrived, or if a parent took the yes back: the file rules say no then.
+    voice: await recordingUrl(db, question.voice_path),
+  })));
 }

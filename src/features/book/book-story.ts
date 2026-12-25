@@ -19,7 +19,11 @@ export type BookStory = {
   drawings: BookDrawing[];
 };
 
-export type NewestDrawing = Pick<BookDrawing, "id" | "width" | "height"> & { url: string };
+export type NewestDrawing = Pick<BookDrawing, "id" | "width" | "height"> & {
+  url: string;
+  /** The child who made it, or null if nobody knows, because a parent's phone saved it for one of several. */
+  by: string | null;
+};
 
 /** What this person sees of a story's drawings, and whether its line is closed. */
 export function drawingsFor(drawings: BookDrawing[], isParent: boolean) {

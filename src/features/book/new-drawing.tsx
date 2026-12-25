@@ -28,7 +28,6 @@ const noteSeen = (id: string) => {
 const never = () => () => undefined;
 
 type Props = {
-  childName: string;
   language: string;
   newest: NewestDrawing | null;
   /** While the microphone is on, or during a call: nothing to see. */
@@ -37,7 +36,7 @@ type Props = {
 };
 
 /** "Meera made a drawing for your story", on the grandparent's screen until they open the book. */
-export function NewDrawing({ childName, language, newest, quiet, check = checkDrawing }: Props) {
+export function NewDrawing({ language, newest, quiet, check = checkDrawing }: Props) {
   const [latest, setLatest] = useState(newest);
   const seen = useSyncExternalStore(never, readSeen, () => null);
 
@@ -69,7 +68,7 @@ export function NewDrawing({ childName, language, newest, quiet, check = checkDr
     >
       <span className="flex items-center gap-4">
         <UnfinishedLine night width={4} done={1} open={false} closed="before" className="size-14 shrink-0" />
-        <span className="font-heading text-2xl leading-tight font-bold wrap-anywhere">{text.book.drew(childName)}</span>
+        <span className="font-heading text-2xl leading-tight font-bold wrap-anywhere">{latest.by ? text.book.drew(latest.by) : text.book.drewNew}</span>
       </span>
       {/* eslint-disable-next-line @next/next/no-img-element -- a private address that changes each time, already small */}
       <img src={latest.url} alt="" width={latest.width} height={latest.height} className="h-auto max-h-60 w-full rounded-2xl bg-sheet object-contain" />

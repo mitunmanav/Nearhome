@@ -32,7 +32,7 @@ export function CallsSwitch({ elderId, name, childName, off, save = setCallsOff 
           <p className="text-soft">
             Calls are off. Nothing asks {childName} to call or write to {name}. All stories stay.
           </p>
-          <Button look="quiet" className="-ml-3" onClick={() => change(false)} disabled={busy}>
+          <Button look="quiet" className="-ml-6" onClick={() => change(false)} disabled={busy}>
             Turn calls on again
           </Button>
         </>
@@ -52,7 +52,7 @@ export function CallsSwitch({ elderId, name, childName, off, save = setCallsOff 
           </div>
         </div>
       ) : (
-        <Button look="quiet" className="-ml-3" onClick={() => setOpen(true)}>
+        <Button look="quiet" className="-ml-6" onClick={() => setOpen(true)}>
           If {name} can&apos;t be called
         </Button>
       )}

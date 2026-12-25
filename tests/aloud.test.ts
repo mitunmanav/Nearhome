@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { soundPath } from "@/features/aloud/address";
-import { mayDescribe } from "@/features/aloud/consent";
+import { yesFor } from "@/features/aloud/consent";
 import { mostSpoken, tellDrawing, tidy, type AloudStore } from "@/features/aloud/describe";
 import { sarvamClient } from "@/lib/sarvam/client";
 import { LimitReached } from "@/lib/usage";
@@ -105,11 +105,11 @@ describe("whose yes counts", () => {
   ];
 
   it("takes the child who saved it, or else every child", () => {
-    expect(mayDescribe("a", people, ["a"])).toBe(true);
-    expect(mayDescribe("b", people, ["a"])).toBe(false);
-    expect(mayDescribe("p", people, ["a"])).toBe(false);
-    expect(mayDescribe(null, people, ["a", "b"])).toBe(true);
-    expect(mayDescribe(null, [people[0]], [])).toBe(false);
+    expect(yesFor("a", people, ["a"])).toBe(true);
+    expect(yesFor("b", people, ["a"])).toBe(false);
+    expect(yesFor("p", people, ["a"])).toBe(false);
+    expect(yesFor(null, people, ["a", "b"])).toBe(true);
+    expect(yesFor(null, [people[0]], [])).toBe(false);
   });
 
   it("keeps the sound beside the picture", () => {

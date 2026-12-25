@@ -24,6 +24,11 @@ export async function askEnding(storyId: string): Promise<boolean> {
   return true;
 }
 
+/** After a question went out in the child's own voice, straight from the phone. Both screens of the story show it then. */
+export async function askedAloud(storyId: string): Promise<void> {
+  if (z.uuid().safeParse(storyId).success) revalidatePath(`/kid/stories/${storyId}`, "layout");
+}
+
 /** Works only on the phone of the grandparent who told the story. */
 export async function markHeard(questionId: string): Promise<boolean> {
   if (!z.uuid().safeParse(questionId).success) return false;

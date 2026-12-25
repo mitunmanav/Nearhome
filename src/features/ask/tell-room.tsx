@@ -9,12 +9,13 @@ import { callWords } from "@/features/call/call-screen";
 import { Incoming } from "@/features/call/incoming";
 import { inCall } from "@/features/call/steps";
 import { useRoom, type Line } from "@/features/call/use-room";
+import { WaitingRecipes } from "@/features/recipe/waiting";
 import { Tell } from "@/features/record/tell";
 
 import type { Question } from "./question";
 import { Questions } from "./questions";
 
-type Props = Omit<ComponentProps<typeof Tell>, "onRecording"> & {
+type Props = Omit<ComponentProps<typeof Tell>, "onRecording" | "hold"> & {
   questions: Question[];
   /** A new drawing for one of their stories. */
   drawing: NewestDrawing | null;
@@ -31,7 +32,8 @@ export function TellRoom({ questions, drawing, ownPhone, call, openLine, ...tell
   const room = line?.room;
   useEffect(() => room?.recording(recording), [room, recording]);
 
-  const quiet = recording || (line !== null && inCall(line.view));
+  const calling = line !== null && inCall(line.view);
+  const quiet = recording || calling;
 
   return (
     <>
@@ -44,8 +46,9 @@ export function TellRoom({ questions, drawing, ownPhone, call, openLine, ...tell
         quiet={quiet}
         call={room && call ? { label: callWords(call).text.call(call.name), start: room.call } : undefined}
       />
-      {ownPhone && <NewDrawing childName={tell.childName} language={tell.teller.language} newest={drawing} quiet={quiet} />}
-      <Tell {...tell} onRecording={setRecording} />
+      {ownPhone && <NewDrawing language={tell.teller.language} newest={drawing} quiet={quiet} />}
+      {ownPhone && <WaitingRecipes tellerId={tell.teller.id} language={tell.teller.language} childName={tell.childName} hold={quiet} />}
+      <Tell {...tell} hold={calling} onRecording={setRecording} />
     </>
   );
 }

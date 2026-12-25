@@ -7,6 +7,8 @@ import { supabaseIsSet } from "@/lib/env";
 import { currentUser, serverClient } from "@/lib/supabase/server";
 import type { Member, MemberRole } from "@/lib/supabase/types";
 
+import { childrenFor } from "./names";
+
 /** The signed-in person and everyone in their family, or nothing if they have no family yet. */
 export const myFamily = cache(async () => {
   const user = supabaseIsSet ? await currentUser() : null;
@@ -19,7 +21,7 @@ export const myFamily = cache(async () => {
 
   const { data } = await db.from("members").select("*").eq("family_id", me.family_id).order("created_at");
   const people = data ?? [me];
-  return { me, people, child: people.find((p) => p.role === "child") };
+  return { me, people, ...childrenFor(me, people) };
 });
 
 /** Opens the page only for these roles. Everyone else goes to their own screen. */

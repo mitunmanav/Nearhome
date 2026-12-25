@@ -1,5 +1,6 @@
-import { browserClient } from "@/lib/supabase/client";
 import { bucket } from "@/features/story/files";
+import { sendFile } from "@/lib/send-file";
+import { browserClient } from "@/lib/supabase/client";
 import { extensionFor } from "./format";
 import type { Recording } from "./kept";
 
@@ -23,10 +24,7 @@ export async function sendRecording(recording: Recording): Promise<void> {
   });
   if (rowError && rowError.code !== alreadyThere) throw rowError;
 
-  const { error: fileError } = await db.storage
-    .from(bucket)
-    .upload(path, recording.sound, { contentType: recording.type, cacheControl: "31536000" });
-  if (fileError && !/exists|duplicate/i.test(fileError.message)) throw fileError;
+  await sendFile(db.storage.from(bucket), path, recording.sound, recording.type);
 
   const { error } = await db
     .from("stories")

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "A recipe on paper" };
 
 /** A grandparent adds their own recipe. A parent adds one for the grandparent whose recipe it is. */
 export default async function NewRecipePage({ searchParams }: PageProps<"/recipes/new">) {
-  const { me, people, child } = await requireRole("grandparent", "parent");
+  const { me, people, childName } = await requireRole("grandparent", "parent");
   const { for: wanted } = await searchParams;
   const isParent = me.role === "parent";
   const cook = isParent ? people.find((p) => p.role === "grandparent" && p.id === wanted) : me;
@@ -33,7 +33,7 @@ export default async function NewRecipePage({ searchParams }: PageProps<"/recipe
         )
       }
     >
-      <AddRecipe childName={child?.display_name ?? ""} teller={{ id: cook.id, familyId: cook.family_id, language: cook.language }} isParent={isParent} />
+      <AddRecipe childName={childName} teller={{ id: cook.id, familyId: cook.family_id, language: cook.language }} isParent={isParent} />
     </WidePage>
   );
 }

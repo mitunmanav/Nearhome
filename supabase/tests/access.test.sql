@@ -486,7 +486,11 @@ select t.login('a2', true);
 select t.refused(format($$select public.save_recipe_card(%L, 'Boil 90 minutes')$$, t.get('card2')), 'approved recipe changed by the grandparent', 'not allowed');
 select t.refused(format($$select public.save_recipe_cards(%L, 'x', '[]')$$, t.get('rec')), 'approved recipe written again', 'not allowed');
 select t.refused(format($$select public.reserve_usage(%L, 'recipe')$$, t.get('rec')), 'approved recipe paid again', 'not allowed');
+select t.refused(format($$insert into public.cards (story_id, family_id, position, part, text_original) values (%L, %L, 3, 'step', 'x')$$, t.get('rec'), t.get('famA')), 'card added by hand to an approved recipe', 'row-level security');
+select t.refused(format($$delete from public.cards where story_id = %L$$, t.get('rec')), 'card of an approved recipe removed by hand');
+reset role;
 insert into public.cards (story_id, family_id, position, part, text_original, unclear) values (t.get('rec')::uuid, t.get('famA')::uuid, 3, 'step', 'guess', '{guess}');
+set role authenticated;
 select t.login('a3', true);
 select t.check((select count(*) from public.cards where story_id = t.get('rec')::uuid) = 2, 'child never sees an unclear card');
 select t.login('a1');
@@ -559,6 +563,258 @@ reset role;
 delete from public.members where id = t.get('nana')::uuid;
 set role authenticated;
 
+-- People: only a parent adds them, only a child or a grandparent, and only up to the cap
+reset role;
+insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000a5'), ('00000000-0000-0000-0000-0000000000a6');
+insert into public.members (family_id, user_id, role, display_name)
+  values (t.get('famA')::uuid, '00000000-0000-0000-0000-0000000000a5', 'parent', 'Dev');
+select t.keep('dev', (select id::text from public.members where display_name = 'Dev'));
+create function t.add(kind public.member_role, name text, called text default null, language text default 'hi-IN', fam text default 'famA') returns uuid language sql as $$
+  select public.add_person(t.get(fam)::uuid, kind, name, called, language) $$;
+-- Everyone who isn't a parent of this family tries the same thing.
+create function t.only_parents(statement text, label text) returns void language plpgsql as $$
+begin
+  perform t.login('a2', true); perform t.refused(statement, label || ' by a grandparent', 'not allowed');
+  perform t.login('a3', true); perform t.refused(statement, label || ' by a child', 'not allowed');
+  perform t.login('b1'); perform t.refused(statement, label || ' by another parent', 'not allowed');
+  perform t.login('c1', true); perform t.refused(statement, label || ' by a stranger', 'not allowed');
+end $$;
+set role authenticated;
+select t.only_parents($$select t.add('child', 'Kabir')$$, 'person added');
+select t.login('a1');
+select t.refused($$select t.add('parent', 'Eve')$$, 'second parent added in the app', 'not allowed');
+select t.refused($$select t.add(null, 'Eve')$$, 'person without a role', 'not allowed');
+select t.refused($$select t.add('child', '   ')$$, 'person without a name', 'members_display_name_check');
+select t.refused($$select t.add('grandparent', 'Eve', 'Dadi', 'Hindi')$$, 'person with a made-up language', 'members_language_check');
+select t.refused($$insert into public.members (family_id, role, display_name) values (t.get('famA')::uuid, 'child', 'x')$$, 'parent adds a person by hand', 'permission denied');
+select t.keep('kabir', t.add('child', ' Kabir ', 'x')::text);
+select t.check((select display_name = 'Kabir' and called_as is null and language = 'en-IN' and user_id is null from public.members where id = t.get('kabir')::uuid), 'a child is added with a name only');
+select t.login('a5');
+select t.keep('dadi', t.add('grandparent', 'Savitri', 'Dadi', 'ta-IN')::text);
+select t.check((select called_as = 'Dadi' and language = 'ta-IN' from public.members where id = t.get('dadi')::uuid), 'second parent adds a grandparent');
+reset role; update private.limits set people_per_family = 6; set role authenticated;
+select t.refused($$select t.add('child', 'Eve')$$, 'person over the cap', 'too_many_people');
+reset role; update private.limits set people_per_family = 8; set role authenticated;
+
+-- Names and language: parents only, and stories that are already there keep their language
+select t.login('a2', true);
+select t.refused($$update public.members set display_name = 'x'$$, 'grandparent changes a name');
+select t.login('a3', true);
+select t.refused($$update public.members set display_name = 'x'$$, 'child changes a name');
+select t.refused($$update public.members set language = 'ta-IN', called_as = 'x'$$, 'child changes a language');
+select t.login('b1');
+select t.refused(format($$update public.members set display_name = 'x' where family_id = %L$$, t.get('famA')), 'other parent changes a name');
+select t.login('a1');
+update public.members set display_name = 'Lakshmi Rao', called_as = 'Naani', language = 'ta-IN' where id = t.get('nani')::uuid;
+select t.check((select language = 'hi-IN' and approved_at is not null from public.stories), 'an old story keeps its language and stays in the room');
+update public.members set display_name = 'Lakshmi', called_as = 'Nani', language = 'hi-IN' where id = t.get('nani')::uuid;
+
+-- A link that nobody opened can be switched off. That signs nobody out.
+select t.keep('linkKabir', public.create_invite(t.get('kabir')::uuid));
+select t.keep('linkDadi', public.create_invite(t.get('dadi')::uuid));
+select t.check(public.peek_invite(t.get('linkDadi')) -> 'child_names' = '["Meera", "Kabir"]', 'link shows every child');
+select t.only_parents(format('select public.cancel_invite(%L)', t.get('kabir')), 'link switched off');
+select t.check(public.peek_invite(t.get('linkKabir')) is not null, 'link still works after every refused try');
+select t.login('a1');
+select public.cancel_invite(t.get('kabir')::uuid);
+select public.cancel_invite(t.get('meera')::uuid);
+select t.login('a6', true);
+select t.check(public.peek_invite(t.get('linkKabir')) is null, 'link that was switched off shows nothing');
+select t.refused(format('select public.accept_invite(%L)', t.get('linkKabir')), 'link that was switched off', 'link_not_valid');
+select t.login('a3', true);
+select t.check((select count(*) from public.families) = 1, 'switching off links leaves an open phone in');
+
+-- "Sign this phone out": out at once, in the database
+select t.only_parents(format('select public.sign_out_phone(%L)', t.get('meera')), 'phone signed out');
+select t.login('a1');
+select t.refused(format('select public.sign_out_phone(%L)', t.get('dev')), 'other parent of the family signed out', 'not allowed');
+select t.refused(format('select public.sign_out_phone(%L)', t.get('anu')), 'parent signs themself out for good', 'not allowed');
+select t.refused('select public.sign_out_phone(gen_random_uuid())', 'nobody signed out', 'not allowed');
+select public.sign_out_phone(t.get('meera')::uuid);
+select t.login('a3', true);
+select t.check((select count(*) from public.families) + (select count(*) from public.members) + (select count(*) from public.stories) + (select count(*) from public.cards)
+  + (select count(*) from public.questions) + (select count(*) from public.drawings) + (select count(*) from storage.objects) = 0, 'signed-out phone of a child sees nothing');
+select t.refused($$select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'meera')$$, 'signed-out phone asks', 'row-level security');
+select t.refused($$select t.draw(6, 'meera')$$, 'signed-out phone draws', 'row-level security');
+select t.line_shut(t.get('line'), 'signed-out phone');
+select t.check(public.peek_invite(t.get('linkKid')) is null, 'old link shows nothing to the signed-out phone');
+select t.refused(format('select public.accept_invite(%L)', t.get('linkKid')), 'signed-out phone comes back with its old link', 'link_not_valid');
+select t.login('a1');
+select public.sign_out_phone(t.get('nani')::uuid);
+select t.check((select count(*) from public.stories) = 1, 'stories stay when a grandparent''s phone is signed out');
+select t.login('a2', true);
+select t.check((select count(*) from public.stories) + (select count(*) from public.story_transcripts) + (select count(*) from storage.objects) = 0, 'signed-out phone of a grandparent sees nothing');
+select t.refused($$select t.story('77777777-7777-7777-7777-777777777777', 'famA', 'nani')$$, 'signed-out phone tells a story', 'row-level security');
+select t.refused($$select t.send(t.get('folder') || '/recording.webm')$$, 'signed-out phone sends a recording', 'row-level security');
+select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story')$$, 'signed-out phone spends', 'not allowed');
+select t.line_shut(t.get('line'), 'signed-out phone of a grandparent');
+select t.login('a1');
+select t.keep('again', public.create_invite(t.get('nani')::uuid));
+select t.login('a2', true);
+select t.check(public.accept_invite(t.get('again')) = 'grandparent', 'a new link lets the phone in again');
+select t.login('a1');
+select t.keep('again', public.create_invite(t.get('meera')::uuid));
+select t.login('a3', true);
+select t.check(public.accept_invite(t.get('again')) = 'child', 'and the child''s');
+select t.login('a1');
+select t.keep('linkKabir', public.create_invite(t.get('kabir')::uuid));
+select t.login('a6', true);
+select t.check(public.accept_invite(t.get('linkKabir')) = 'child', 'second child joins');
+select t.login('a4', true);
+select t.check(public.accept_invite(t.get('linkDadi')) = 'grandparent', 'second grandparent joins');
+
+-- Card text: once the cards are made, only a parent changes them
+select t.login('a1');
+select t.keep('card1', (select id::text from public.cards where position = 1));
+select t.keep('card3', (select id::text from public.cards where position = 3));
+select t.keep('word1', (select id::text from public.words where position = 1));
+select t.only_parents(format($$select public.save_story_card(%L, 'x', 'x')$$, t.get('card1')), 'card corrected');
+select t.only_parents(format($$select public.save_story_word(%L, 'x', 'x', 'x')$$, t.get('word1')), 'word corrected');
+select t.login('a2', true);
+select t.refused($$update public.cards set text_original = 'x'$$, 'teller changes a card by hand', 'permission denied');
+select t.refused($$delete from public.cards$$, 'teller removes cards of an approved story');
+select t.refused($$delete from public.words$$, 'teller removes words of an approved story');
+select t.refused(format($$insert into public.cards (story_id, family_id, position, text_original, start_seconds, end_seconds) values ('11111111-1111-1111-1111-111111111111', %L, 4, 'x', 0, 1)$$, t.get('famA')), 'teller adds a card to an approved story', 'row-level security');
+select t.refused(format($$insert into public.words (story_id, family_id, position, word, meaning) values ('11111111-1111-1111-1111-111111111111', %L, 4, 'x', 'x')$$, t.get('famA')), 'teller adds a word to an approved story', 'row-level security');
+select t.refused($$select public.save_story_cards('11111111-1111-1111-1111-111111111111', 'The crow', 12.5, '[]', '[]')$$, 'teller writes the cards again', 'not allowed');
+select t.refused($$update public.stories set title = 'He drinks'$$, 'teller changes the title of an approved story', 'only a parent');
+select t.refused($$update public.stories set language = 'ta-IN'$$, 'teller changes the language of an approved story', 'only a parent');
+select t.login('a1');
+select t.refused($$select public.save_story_cards('11111111-1111-1111-1111-111111111111', 'x', 5, '[]', '[]')$$, 'a slow run writes over an approved story', 'not allowed');
+select t.refused(format($$select public.save_story_card(%L, '  ', 'x')$$, t.get('card1')), 'empty card', 'empty or too long');
+select t.refused(format($$select public.save_story_card(%L, repeat('x', 2001), 'x')$$, t.get('card1')), 'card that is too long', 'empty or too long');
+select t.refused(format($$select public.save_story_word(%L, 'x', null, null)$$, t.get('word1')), 'word without a meaning', 'empty or too long');
+select t.refused($$select public.save_story_card(gen_random_uuid(), 'x', 'x')$$, 'card that is not there', 'not allowed');
+select t.refused($$select private.open_story('11111111-1111-1111-1111-111111111111')$$, 'story lock by hand', 'permission denied');
+
+-- "This sounds wrong": the teller marks, a parent's look clears it, and nothing else changes
+select t.refused(format('select public.mark_card(%L, true)', t.get('card1')), 'parent marks a card', 'not allowed');
+select t.login('a3', true);
+select t.refused(format('select public.mark_card(%L, true)', t.get('card1')), 'child marks a card', 'not allowed');
+select t.login('a4', true);
+select t.refused(format('select public.mark_card(%L, true)', t.get('card1')), 'another grandparent marks a card', 'not allowed');
+select t.login('a2', true);
+select t.refused(format('select public.mark_card(%L, null)', t.get('card1')), 'mark that says nothing', 'not allowed');
+select public.mark_card(t.get('card1')::uuid, true);
+select public.mark_card(t.get('card3')::uuid, true);
+select public.mark_card(t.get('card3')::uuid, false);
+select t.check((select array_agg(position) from public.cards where marked_at is not null) = array[1]::smallint[] and (select approved_at is not null from public.stories), 'a mark can be taken back, and the story stays in the room');
+select t.login('a1');
+select public.save_story_card(t.get('card1')::uuid, ' एक काला कौआ था ', '');
+select public.save_story_card(t.get('card3')::uuid, 'पानी ऊपर आया', 'The water came up');
+select public.save_story_word(t.get('word1')::uuid, 'काला', ' ', 'black');
+select t.check((select text_original = 'एक काला कौआ था' and text_english is null and marked_at is null and start_seconds = 0 and end_seconds = 4 from public.cards where id = t.get('card1')::uuid), 'parent corrects a card, and its place stays');
+select t.check((select word = 'काला' and romanised is null and start_seconds = 1 from public.words where id = t.get('word1')::uuid), 'parent corrects a word');
+select t.login('a3', true);
+select t.check((select array_agg(position order by position) from public.cards) = array[1, 2]::smallint[], 'a corrected card after the stop point stays hidden');
+select t.check((select count(*) from public.cards where text_original = 'एक काला कौआ था') = 1, 'child sees the corrected card');
+
+-- Between "ready" and the yes, a parent may have the page open. The text can't change under it.
+select t.login('a2', true);
+select t.story('12121212-1212-1212-1212-121212121212', 'famA', 'nani');
+select t.keep('one', '[{"position":1,"text_original":"x","text_english":"x","start_seconds":0,"end_seconds":4}]');
+select public.save_story_cards('12121212-1212-1212-1212-121212121212', 'Old', 4, t.get('one')::jsonb, '[]');
+select t.check((select status = 'ready' from public.stories where title = 'Old'), 'the run that makes the cards still works for the teller''s phone');
+select t.refused($$select public.save_story_cards('12121212-1212-1212-1212-121212121212', 'New', 4, t.get('one')::jsonb, '[]')$$, 'cards written twice', 'not allowed');
+select t.refused($$update public.stories set status = 'transcribed' where title = 'Old'$$, 'teller sends a ready story back', 'only a parent');
+select t.refused($$delete from public.cards where story_id = '12121212-1212-1212-1212-121212121212'$$, 'teller removes cards of a ready story');
+delete from public.stories where id = '12121212-1212-1212-1212-121212121212';
+
+-- The child's own voice: nothing without a parent's yes, and nothing more once it is taken back
+reset role;
+create function t.voice(n int, ext text default '.webm') returns text language sql as $$
+  select t.get('folder') || '/question-bbbbbbbb-bbbb-bbbb-bbbb-' || lpad(n::text, 12, '0') || ext $$;
+create function t.say(n int, who text, path text default null, seconds numeric default 9) returns void language sql as $$
+  insert into public.questions (id, family_id, story_id, asker_id, voice_path, voice_seconds)
+    values (('bbbbbbbb-bbbb-bbbb-bbbb-' || lpad(n::text, 12, '0'))::uuid, t.get('famA')::uuid, '11111111-1111-1111-1111-111111111111', t.get(who)::uuid, coalesce(path, t.voice(n)), seconds) $$;
+create function t.hear_all() returns void language sql as $$ select public.hear_question(id) from public.questions where heard_at is null $$;
+create function t.can_open(path text) returns boolean language sql as $$ select exists (select 1 from storage.objects where name = path) $$;
+set role authenticated;
+select t.login('a2', true);
+select t.hear_all();
+select t.only_parents(format('select public.set_voice_consent(%L, true)', t.get('meera')), 'voice consent');
+select t.login('a3', true);
+select t.refused($$select t.say(1, 'meera')$$, 'own voice without a yes', 'row-level security');
+select t.refused($$select t.send(t.voice(1))$$, 'recording without a question', 'row-level security');
+select t.login('a1');
+select t.refused(format('select public.set_voice_consent(%L, true)', t.get('nani')), 'voice consent for a grandparent', 'not allowed');
+select t.refused(format('select public.set_voice_consent(%L, null)', t.get('meera')), 'voice consent that says nothing', 'not allowed');
+select public.set_voice_consent(t.get('meera')::uuid, true);
+select t.check((select given_by = auth.uid() from public.consents where kind = 'child_voice'), 'voice consent names the parent');
+select t.refused($$select t.say(1, 'anu')$$, 'parent''s phone, while one child has no yes', 'row-level security');
+select t.login('a6', true);
+select t.refused($$select t.say(1, 'kabir')$$, 'another child without a yes', 'row-level security');
+select t.refused($$select t.say(1, 'meera')$$, 'child asks as another child', 'row-level security');
+select t.login('a3', true);
+select t.refused($$select t.say(1, 'meera', t.voice(2))$$, 'recording in another question''s place', 'questions_voice_path_check');
+select t.refused($$select t.say(1, 'meera', t.get('cut2'))$$, 'recording that names the bedtime copy', 'questions_voice_path_check');
+select t.refused($$select t.say(1, 'meera', null, 17)$$, 'recording that is too long', 'questions_voice_check');
+select t.refused($$select t.say(1, 'meera', null, null)$$, 'recording without a length', 'questions_voice_check');
+select t.say(1, 'meera');
+select t.refused($$select t.say(2, 'meera')$$, 'second waiting recording for a story', 'questions_one_waiting_idx');
+select t.refused($$select t.send(t.voice(1, '.m4a'))$$, 'another file than the question names', 'row-level security');
+select t.login('a1');
+select t.refused($$select t.send(t.voice(1))$$, 'parent sends the child''s recording', 'row-level security');
+select public.set_voice_consent(t.get('meera')::uuid, false);
+select t.login('a3', true);
+select t.refused($$select t.send(t.voice(1))$$, 'recording sent after the yes was taken back', 'row-level security');
+select t.login('a1');
+select public.set_voice_consent(t.get('meera')::uuid, true);
+select t.login('a3', true);
+select t.send(t.voice(1));
+select t.refused($$select t.send(t.voice(1))$$, 'recording sent twice', 'duplicate key');
+select t.check(t.can_open(t.voice(1)), 'the phone that asked can see that it arrived');
+select t.refused($$delete from storage.objects where name = t.voice(1)$$, 'child removes a recording');
+select t.login('a6', true);
+select t.check(not t.can_open(t.voice(1)), 'another child can''t hear it');
+select t.login('b1');
+select t.check(not t.can_open(t.voice(1)), 'another family can''t hear it');
+select t.login('a2', true);
+select t.check(t.can_open(t.voice(1)), 'the grandparent hears it');
+select t.login('a1');
+select public.set_voice_consent(t.get('meera')::uuid, false);
+select t.check(t.can_open(t.voice(1)), 'a parent still reaches it, to remove it');
+select t.login('a2', true);
+select t.check(not t.can_open(t.voice(1)), 'grandparent opens nothing after the yes was taken back');
+select t.login('a3', true);
+select t.check(not t.can_open(t.voice(1)), 'nor the child''s own phone');
+select t.login('a1');
+select public.set_voice_consent(t.get('meera')::uuid, true);
+select t.login('a2', true);
+select t.hear_all();
+select t.login('a3', true);
+select t.say(2, 'meera');
+select t.login('a2', true);
+select t.hear_all();
+select t.login('a3', true);
+select t.refused($$select t.send(t.voice(2))$$, 'recording for a question that was already heard', 'row-level security');
+reset role; update private.limits set voices_per_story = 2; set role authenticated;
+select t.refused($$select t.say(3, 'meera')$$, 'too many recordings for one story', 'too_many_voices');
+reset role; update private.limits set voices_per_story = 10, voices_waiting_per_family = 0; set role authenticated;
+select t.refused($$select t.say(3, 'meera')$$, 'too many recordings that wait', 'too_many_voices');
+reset role; update private.limits set voices_waiting_per_family = 5; set role authenticated;
+select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'meera');
+select t.login('a2', true);
+select t.hear_all();
+select t.login('a1');
+select public.set_voice_consent(t.get('kabir')::uuid, true);
+select t.say(3, 'anu');
+select t.check((select count(*) from public.questions where voice_path is not null) = 3, 'parent''s phone asks aloud once every child has a yes');
+delete from storage.objects where name = t.voice(1);
+
+-- Only the owner deletes a family
+select t.refused(format('delete from public.families where id = %L', t.get('famA')), 'owner deletes the row by hand', 'permission denied');
+select t.only_parents(format($$select public.delete_family(%L, 'Rao family')$$, t.get('famA')), 'family deleted');
+select t.login('a5');
+select t.refused(format($$select public.delete_family(%L, 'Rao family')$$, t.get('famA')), 'family deleted by a parent who isn''t the owner', 'not allowed');
+
+-- Back to three people
+reset role;
+delete from public.questions where voice_path is not null;
+delete from public.consents where kind = 'child_voice';
+delete from public.members where id in (t.get('dev')::uuid, t.get('kabir')::uuid, t.get('dadi')::uuid);
+set role authenticated;
+
 -- Outsiders: other parent, stranger, nobody
 reset role;
 create function t.sees_nothing(label text) returns void language plpgsql as $$
@@ -618,6 +874,16 @@ select t.refused(format($$select public.save_recipe_cards(%L, 'x', '[]')$$, t.ge
 select t.refused(format($$select public.save_recipe_card(%L, 'x')$$, t.get('card2')), 'signed out answers a question', 'permission denied');
 select t.refused(format($$select public.save_recipe_english(%L, '[]')$$, t.get('rec')), 'signed out writes the English', 'permission denied');
 select t.refused($$select public.reserve_usage(gen_random_uuid(), 'setup')$$, 'signed out says the names', 'permission denied');
+select t.refused($$select t.add('child', 'x')$$, 'signed out adds a person', 'permission denied');
+select t.refused(format('select public.cancel_invite(%L)', t.get('nani')), 'signed out switches off a link', 'permission denied');
+select t.refused(format('select public.sign_out_phone(%L)', t.get('nani')), 'signed out signs a phone out', 'permission denied');
+select t.refused(format($$select public.delete_family(%L, 'Rao family')$$, t.get('famA')), 'signed out deletes a family', 'permission denied');
+select t.refused(format($$select public.save_story_card(%L, 'x', 'x')$$, t.get('card1')), 'signed out corrects a card', 'permission denied');
+select t.refused(format($$select public.save_story_word(%L, 'x', 'x', 'x')$$, t.get('word1')), 'signed out corrects a word', 'permission denied');
+select t.refused(format('select public.mark_card(%L, true)', t.get('card1')), 'signed out marks a card', 'permission denied');
+select t.refused(format('select public.set_voice_consent(%L, true)', t.get('meera')), 'signed out agrees to voices', 'permission denied');
+select t.refused($$select t.say(4, 'meera')$$, 'signed out asks aloud', 'permission denied');
+select t.refused($$select t.send(t.voice(4))$$, 'signed out sends a voice', 'row-level security');
 select t.line_shut(t.get('line'), 'signed out');
 select t.refused(format('select private.may_use_call(%L)', t.get('line')), 'signed out asks about a line', 'permission denied');
 select t.check(public.peek_invite('x') is null, 'signed out may peek with a token only');
@@ -744,7 +1010,9 @@ select t.check((select count(*) from public.usage_events) = 1, 'another owner ha
 -- 5207 paise now. Without the visitors' 2000 there would be room for one more.
 select t.story('88888888-8888-8888-8888-888888888888', 'famB', 'mina');
 select t.refused($$select public.reserve_usage('88888888-8888-8888-8888-888888888888', 'story')$$, 'visitors count toward the daily rupee cap', 'limit_app');
-delete from public.families where id = t.get('famB')::uuid;
+select t.refused(format($$select public.delete_family(%L, 'Rao family')$$, t.get('famB')), 'family deleted with another name', 'wrong_name');
+select public.delete_family(t.get('famB')::uuid, ' das FAMILY ');
+select t.check((select count(*) from public.families) + (select count(*) from public.members) + (select count(*) from public.stories) = 0, 'nothing is left of a removed family for its owner');
 
 -- A new link moves a person to a new phone; the old phone loses access.
 select t.login('a1');
@@ -770,7 +1038,14 @@ select t.refused($$delete from storage.objects$$, 'teller removes files of no st
 
 -- Deleting a family leaves nothing behind
 select t.login('a1');
-delete from public.families where id = t.get('famA')::uuid;
+update public.families set name = 'Rao''s family' where id = t.get('famA')::uuid;
+select t.refused(format($$select public.delete_family(%L, 'Rao’s family')$$, t.get('famA')), 'family deleted while a file is left', 'files_left');
+select t.check((select count(*) from public.members) = 3, 'everything stays while a file is left');
+delete from storage.objects;
+select public.delete_family(t.get('famA')::uuid, 'RAO’S family');
+select t.login('c1', true);
+select t.check((select count(*) from public.families) + (select count(*) from public.members) + (select count(*) from storage.objects) = 0, 'a phone of a removed family sees nothing');
+select t.refused(format('select public.accept_invite(%L)', t.get('linkNani2')), 'link of a removed family', 'link_not_valid');
 reset role;
 select t.check((select count(*) from public.stories) + (select count(*) from public.cards) + (select count(*) from public.words)
   + (select count(*) from public.story_transcripts) + (select count(*) from public.questions) + (select count(*) from public.drawings) + (select count(*) from public.story_checks) + (select count(*) from public.drawing_words) + (select count(*) from public.invites) + (select count(*) from public.consents) = 0, 'family delete is complete');

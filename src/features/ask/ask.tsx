@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
 
+import { OwnVoice } from "./own-voice";
 import type { Asked } from "./question";
+import type { sendVoice, VoicePlace } from "./send-voice";
 
 export type AskProps = {
   asked: Asked;
@@ -15,6 +17,8 @@ export type AskProps = {
   call: string;
   /** For the sample family. It says that nothing is sent, and leaves WhatsApp out. */
   pretend?: boolean;
+  /** Only if a parent agreed that the child may ask in their own voice. `done` brings the page up to date. */
+  voice?: { place: VoicePlace; done: () => Promise<void>; send?: typeof sendVoice };
 };
 
 const never = () => () => undefined;
@@ -26,10 +30,11 @@ type Props = AskProps & {
 };
 
 /** One tap asks the grandparent what happened next. It shows as sent at once, and goes back if it wasn't. */
-export function Ask({ asked, nudge, send, call, teller, bedtime, pretend }: Props) {
+export function Ask({ asked, nudge, send, call, teller, bedtime, pretend, voice }: Props) {
   const [now, show] = useOptimistic(asked);
   const [failed, setFailed] = useState(false);
   const [busy, start] = useTransition();
+  const [talking, setTalking] = useState(false);
   const site = useSyncExternalStore(never, () => window.location.origin, () => "");
 
   const ask = () => {
@@ -42,6 +47,18 @@ export function Ask({ asked, nudge, send, call, teller, bedtime, pretend }: Prop
       if (!sent) start(() => setFailed(true));
     });
   };
+
+  const askedAloud = () => {
+    setTalking(false);
+    setFailed(false);
+    start(async () => {
+      show("waiting");
+      await voice?.done().catch(() => undefined);
+    });
+  };
+
+  // Not at bedtime: talking to a phone would wake everybody up again.
+  if (talking && voice && now !== "waiting") return <OwnVoice teller={teller} place={voice.place} send={voice.send} onAsked={askedAloud} onLeave={() => setTalking(false)} />;
 
   const fades = bedtime ? `transition-opacity duration-300 ${bedtime.hidden ? "opacity-0" : ""}` : "";
   const strong = `inline-flex min-h-16 items-center justify-center rounded-full px-8 text-xl font-semibold transition-transform active:scale-[0.97] ${bedtime ? "border-2 border-lamp text-day" : "bg-lamp text-ink"}`;
@@ -64,6 +81,11 @@ export function Ask({ asked, nudge, send, call, teller, bedtime, pretend }: Prop
       {now === "heard" && (
         <button type="button" onClick={ask} className={`${quiet} ${fades}`}>
           Ask again
+        </button>
+      )}
+      {voice && !bedtime && now !== "waiting" && (
+        <button type="button" onClick={() => setTalking(true)} className={quiet}>
+          Ask in your own voice
         </button>
       )}
       {/* A closed page can't ring, so a person can. The address is the front door, never a private link. */}

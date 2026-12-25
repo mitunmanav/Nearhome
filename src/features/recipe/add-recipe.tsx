@@ -6,10 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { photoPicture, type Picture } from "@/features/draw/picture";
 import { elderText } from "@/features/story/elder-text";
 import { languages } from "@/lib/languages";
+import { oneAtATime, useSendAgain } from "@/lib/send-again";
 import { Button } from "@/ui/button";
 import { Select } from "@/ui/field";
 import { Problem } from "@/ui/layout";
 
+import { forgetRecipe, isRecipeKept, keepRecipe, keptRecipes } from "./kept";
 import { sendRecipe } from "./send";
 
 type Props = {
@@ -32,6 +34,28 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
   const [state, setState] = useState<"still" | "opening" | "noPhoto" | "sending" | "failed" | "sent">("still");
   // Kept through a failed try, so that sending again doesn't make a second recipe.
   const recipeId = useRef("");
+  /** The recipe that somebody tapped to send. From then on it may go out by itself. */
+  const [wanted, setWanted] = useState<string | null>(null);
+  /** True if the phone's own storage holds it. In private mode it may not. */
+  const stored = useRef(false);
+
+  // A photo that was tapped to send earlier, and didn't get through.
+  useEffect(() => {
+    let current = true;
+    void keptRecipes(teller.id)
+      .then(([kept]) => {
+        if (!kept || !current || recipeId.current) return;
+        recipeId.current = kept.id;
+        stored.current = true;
+        setLanguage(kept.language);
+        setPhoto({ picture: kept.photo, url: URL.createObjectURL(kept.photo.file) });
+        setWanted(kept.id);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [teller.id]);
 
   const url = photo?.url;
   const preview = useRef<HTMLDivElement>(null);
@@ -46,7 +70,10 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
     setState("opening");
     try {
       const picture = await photoPicture(file, forReading);
+      if (recipeId.current) void forgetRecipe(recipeId.current).catch(() => undefined);
       recipeId.current = crypto.randomUUID();
+      stored.current = false;
+      setWanted(null);
       setPhoto({ picture, url: URL.createObjectURL(picture.file) });
       setState("still");
     } catch {
@@ -54,17 +81,33 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
     }
   };
 
-  const go = async () => {
+  const go = async (tapped: boolean) => {
     if (!photo) return;
-    setState("sending");
-    try {
-      await send({ id: recipeId.current, familyId: teller.familyId, tellerId: teller.id, language, photo: photo.picture });
+    const recipe = { id: recipeId.current, familyId: teller.familyId, tellerId: teller.id, language, photo: photo.picture };
+    const done = () => {
+      setWanted(null);
       setState("sent");
-      if (isParent) router.push(`/home/recipes/${recipeId.current}`);
-    } catch {
-      setState("failed");
-    }
+      if (isParent) router.push(`/home/recipes/${recipe.id}`);
+    };
+    const ran = await oneAtATime(`recipe ${recipe.id}`, async () => {
+      // Another tab was faster. Sending it once more could bring back a recipe that was removed since.
+      if (!tapped && stored.current && !(await isRecipeKept(recipe.id).catch(() => true))) return done();
+      setState("sending");
+      if (tapped) {
+        setWanted(recipe.id);
+        stored.current = await keepRecipe(recipe).then(() => true, () => false);
+      }
+      try {
+        await send(recipe);
+        await forgetRecipe(recipe.id).catch(() => undefined);
+        done();
+      } catch {
+        setState("failed");
+      }
+    });
+    if (!ran && tapped) setState((now) => (now === "sending" ? now : "failed"));
   };
+  useSendAgain(wanted, false, () => void go(false));
 
   if (state === "sent") {
     return (
@@ -76,6 +119,7 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
             className="min-h-16 px-8 text-xl"
             onClick={() => {
               setPhoto(null);
+              recipeId.current = "";
               setState("still");
             }}
           >
@@ -94,7 +138,7 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
           <h1 className="text-[2.4rem]">{text.recipe.title}</h1>
           <p className="mt-3 text-xl">{text.recipe.how}</p>
         </div>
-        <Select label={text.recipe.written} value={language} onChange={(event) => setLanguage(event.target.value)} disabled={busy}>
+        <Select label={text.recipe.written} value={language} onChange={(event) => setLanguage(event.target.value)} disabled={busy || wanted !== null}>
           {languages.map((l) => (
             <option key={l.code} value={l.code}>
               {l.english === l.native ? l.english : `${l.native}, ${l.english}`}
@@ -114,8 +158,8 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
         <div ref={preview} className="animate-arrive flex flex-col gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element -- a photo that is still on this phone */}
           <img src={photo.url} alt={text.recipe.photo} width={photo.picture.width} height={photo.picture.height} className="h-auto max-h-[60dvh] w-full rounded-2xl border-2 border-line bg-sheet object-contain" />
-          {state === "failed" && <Problem>{text.recipe.failed}</Problem>}
-          <Button onClick={go} disabled={busy} className="min-h-18 text-2xl">
+          {(state === "failed" || (wanted && state === "still")) && <Problem>{text.recipe.failed}</Problem>}
+          <Button onClick={() => void go(true)} disabled={busy} className="min-h-18 text-2xl">
             {state === "sending" ? text.sending : text.recipe.send}
           </Button>
           <Pick label={text.recipe.other} busy={busy} quiet onFile={take} />

@@ -17,7 +17,8 @@
     "test": "vitest run",
     "voice": "node scripts/sample-voice.mjs",
     "test:db": "bash supabase/tests/run.sh",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "keys": "node scripts/key-scan.mjs",
+    "check": "npm run keys && npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "^5.3.1",

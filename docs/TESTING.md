@@ -6,20 +6,20 @@ On each push, `.github/workflows/check.yml` runs all of these.
 
 | Command | Covers |
 | --- | --- |
+| `npm run keys` | No secret key in the files. It prints only file and line |
 | `npm run typecheck` | Types |
 | `npm run lint` | Style and common mistakes |
-| `npm test` | "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again. Every step of a call between pretend phones, lost messages included, and the relay. Drawing: file names, photo sizes, strokes, the empty sheet, which story a call was about, and who sees what in the book. The sample voice: joining, times, failed calls, and that the key is never shown. A visitor's story: what may come in, what is paid and when, and the size of a try. The extras: what is sent, what is refused, what is asked when something was hard to read, and that no line of a recipe is ever lost |
+| `npm test` | "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again. Every step of a call between pretend phones, lost messages included, and the relay. Drawing: file names, photo sizes, strokes, the empty sheet, which story a call was about, and who sees what in the book. The sample voice: joining, times, failed calls, and that the key is never shown. A visitor's story: what may come in, what is paid and when, and the size of a try. The extras: what is sent, what is refused, what is asked when something was hard to read, and that no line of a recipe is ever lost. Sending: lost answers, half a file, when it goes by itself, never twice at once. Names of several children. Emptying a folder with more than 100 files. The scan for keys |
 | `npm run build` | The site builds |
 | `npm run test:db` | Access rules, links and limits, on a throwaway Postgres |
 
-`npm run check` runs the first three. On a clean copy, run `npx next typegen` before it.
+`npm run check` runs the first four. On a clean copy, run `npx next typegen` before it.
 
 `test:db` needs Postgres installed (`sudo apt install postgresql`), and no Docker. It starts its own server and removes it. If you set `DATABASE_URL`, point it at an empty throwaway database, never a real one.
 
 ## Not covered yet
 
 - Clicking through the site in a browser. Good next step: Playwright, with Chromium's pretend microphone (`--use-fake-device-for-media-stream --use-fake-ui-for-media-stream`), from link to child's room, on a throwaway Supabase project.
-- A scan for leaked keys.
 
 ## By hand, on real phones
 
@@ -42,6 +42,12 @@ On each push, `.github/workflows/check.yml` runs all of these.
 17. As a parent, agree to drawings being described. On the grandparent's phone, tap the button under a drawing, also on an iPhone. The voice starts, and a second tap is quick. Take the yes back, and the button is gone.
 18. In a new account, say the names instead of typing, in English and in Hindi. Deny the microphone once. Typing still works.
 19. Photograph a handwritten recipe as a grandparent. As a parent, compare every amount, answer the questions, add the English, approve. Open it in the child's room and cook one card with wet hands.
+20. Record a story, turn the internet off, tap send, close the page. Turn the internet on and open the page: it goes by itself. The same with a drawing and a recipe photo. Then record one and don't tap send: it must stay.
+21. In "People and settings" add a second child and another grandparent. Their names show on `/tell`, in the call and in the book. Change a grandparent's language: old stories stay as they were.
+22. Make a link and switch it off. It must refuse. Sign a phone out, and open the page on that phone again.
+23. As a grandparent, open a story on `/tell` and tap "This sounds wrong". As a parent, correct that card. The child sees the new text.
+24. Agree to the child's own voice. Ask with it, on Android and on an iPhone, and hear it on the grandparent's phone. Take the yes back: the button and the recording are gone.
+25. Delete a test family. In Supabase, its folder in the bucket and its rows are gone.
 
 Microphones work only on `localhost` and on https, so use the live site or a preview on phones.
 

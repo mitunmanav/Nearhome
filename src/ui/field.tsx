@@ -22,3 +22,13 @@ export function Select({ label, children, ...rest }: ComponentProps<"select"> & 
     </label>
   );
 }
+
+/** For more than one line. It grows with its text where the browser can. */
+export function TextArea({ label, ...rest }: ComponentProps<"textarea"> & { label: string }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block font-semibold">{label}</span>
+      <textarea rows={3} className={`${box} field-sizing-content py-3`} {...rest} />
+    </label>
+  );
+}

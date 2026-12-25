@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { elderText } from "@/features/story/elder-text";
 import { htmlLang } from "@/lib/languages";
@@ -13,6 +13,8 @@ import { useVoice } from "./use-voice";
 
 const checkEveryMs = 60_000;
 
+type Call = { label: string; start: () => void };
+
 type Props = {
   tellerId: string;
   language: string;
@@ -22,7 +24,7 @@ type Props = {
   /** While the microphone is on, or during a call: nothing to see, and no sound that could end up in the story. */
   quiet: boolean;
   /** Calls the child. Missing for a parent looking in. */
-  call?: { label: string; start: () => void };
+  call?: Call;
   check?: typeof checkQuestions;
   mark?: typeof markHeard;
 };
@@ -37,7 +39,9 @@ export function Questions({ tellerId, language, waiting, ownPhone, quiet, call, 
 
   const look = useCallback(async () => {
     const found = await check(tellerId).catch(() => null);
-    if (found) setLatest(found);
+    if (!found) return;
+    // The same recording comes with a new address each time. Loading it again would only cost data.
+    setLatest((old) => found.map((question) => ({ ...question, voice: old.find((q) => q.id === question.id)?.voice ?? question.voice })));
   }, [check, tellerId]);
 
   const hear = async (id: string) => {
@@ -50,11 +54,15 @@ export function Questions({ tellerId, language, waiting, ownPhone, quiet, call, 
     setFailed(true);
   };
 
-  const voice = useVoice(shown.length ? voiceAddress(language) : null, (id) => void hear(id));
-  const { stop } = voice;
+  // One voice at a time.
+  const playing = useRef<(() => void) | null>(null);
+  const takeTurn = (stop: () => void) => {
+    if (playing.current !== stop) playing.current?.();
+    playing.current = stop;
+  };
 
   useEffect(() => {
-    if (quiet) return stop();
+    if (quiet) return;
     // Not a page refresh: without internet that would leave the page, and a story may be waiting on it.
     const lookIfSeen = () => {
       if (document.visibilityState === "visible") void look();
@@ -65,62 +73,98 @@ export function Questions({ tellerId, language, waiting, ownPhone, quiet, call, 
       clearInterval(timer);
       document.removeEventListener("visibilitychange", lookIfSeen);
     };
-  }, [quiet, stop, look]);
+  }, [quiet, look]);
 
   if (!shown.length) return null;
 
   const { text, lang } = elderText(language);
-  const words = writtenQuestion(language);
   return (
     <div lang={lang} className={`mb-10 flex flex-col gap-4 ${quiet ? "invisible" : ""}`}>
-      {shown.map((question) => {
-        const done = question.id === heard?.id;
-        const playing = voice.playing === question.id;
-        return (
-          <section key={question.id} className="animate-arrive rounded-3xl bg-night p-5 text-day">
-            <h2 className="text-2xl">{text.question(question.who)}</h2>
-            <p className="mt-1 text-lg text-day/80">
-              {text.toldOn(question.day)}
-              {question.opening && (
-                <span {...htmlLang(language)} className="line-clamp-2">
-                  “{question.opening}”
-                </span>
-              )}
-            </p>
-            <p {...htmlLang(words.language)} className="mt-4 font-heading text-3xl leading-tight font-bold">
-              {words.text}
-            </p>
-
-            {voice.state === "none" ? (
-              ownPhone && (
-                <button type="button" onClick={() => void hear(question.id)} disabled={done} className="mt-5 min-h-16 w-full rounded-full bg-lamp px-6 text-xl font-semibold text-ink transition-transform active:scale-[0.97] disabled:bg-transparent disabled:text-day">
-                  {done ? `✓ ${text.heard}` : text.heard}
-                </button>
-              )
-            ) : (
-              <button type="button" onClick={() => (playing ? stop() : voice.play(question.id))} disabled={voice.state === "loading"} className="mt-5 flex w-full items-center gap-4 text-left disabled:opacity-50">
-                <span className="grid size-20 shrink-0 place-items-center rounded-full bg-lamp text-ink transition-transform active:scale-95">
-                  <PlayMark playing={playing} />
-                </span>
-                <span className="text-xl font-semibold">{playing ? text.pause : text.hear}</span>
-              </button>
-            )}
-
-            <p className="mt-5 text-xl">{text.endingOnCall}</p>
-            {call && (
-              <button type="button" onClick={call.start} className="mt-3 min-h-16 w-full rounded-full border-2 border-lamp px-6 text-xl font-semibold transition-transform active:scale-[0.97]">
-                {call.label}
-              </button>
-            )}
-            {!ownPhone && (
-              <p lang="en" className="mt-3 text-day/80">
-                This keeps waiting until it is heard on the grandparent&apos;s own phone.
-              </p>
-            )}
-          </section>
-        );
-      })}
+      {shown.map((question) => (
+        <QuestionCard
+          key={question.id}
+          question={question}
+          language={language}
+          ownPhone={ownPhone}
+          quiet={quiet}
+          call={call}
+          done={question.id === heard?.id}
+          onHeard={() => void hear(question.id)}
+          onPlay={takeTurn}
+        />
+      ))}
       {failed && <Problem>{text.notNoted}</Problem>}
     </div>
+  );
+}
+
+type CardProps = Pick<Props, "language" | "ownPhone" | "quiet" | "call"> & { question: Question; done: boolean; onHeard: () => void; onPlay: (stop: () => void) => void };
+
+function QuestionCard({ question, language, ownPhone, quiet, call, done, onHeard, onPlay }: CardProps) {
+  const { text } = elderText(language);
+  const words = writtenQuestion(language);
+  // The child's own voice first. If it can't be loaded or played here, the fixed sentence takes its place.
+  const own = useVoice(question.voice, onHeard);
+  const isOwn = own.state !== "none";
+  const fixed = useVoice(isOwn ? null : voiceAddress(language), onHeard);
+  const voice = isOwn ? own : fixed;
+  const playing = voice.playing !== null;
+  const { stop } = voice;
+
+  useEffect(() => {
+    if (quiet) stop();
+  }, [quiet, stop]);
+
+  const play = () => {
+    onPlay(stop);
+    voice.play(question.id);
+  };
+
+  return (
+    <section className="animate-arrive rounded-3xl bg-night p-5 text-day">
+      <h2 className="text-2xl">{text.question(question.who)}</h2>
+      <p className="mt-1 text-lg text-day/80">
+        {text.toldOn(question.day)}
+        {question.opening && (
+          <span {...htmlLang(question.language)} className="line-clamp-2">
+            “{question.opening}”
+          </span>
+        )}
+      </p>
+      {isOwn ? (
+        <p className="mt-4 text-xl">{text.ownVoice}</p>
+      ) : (
+        <p {...htmlLang(words.language)} className="mt-4 font-heading text-3xl leading-tight font-bold">
+          {words.text}
+        </p>
+      )}
+
+      {voice.state === "none" ? (
+        ownPhone && (
+          <button type="button" onClick={onHeard} disabled={done} className="mt-5 min-h-16 w-full rounded-full bg-lamp px-6 text-xl font-semibold text-ink transition-transform active:scale-[0.97] disabled:bg-transparent disabled:text-day">
+            {done ? `✓ ${text.heard}` : text.heard}
+          </button>
+        )
+      ) : (
+        <button type="button" onClick={playing ? stop : play} disabled={voice.state === "loading"} className="mt-5 flex w-full items-center gap-4 text-left disabled:opacity-50">
+          <span className="grid size-20 shrink-0 place-items-center rounded-full bg-lamp text-ink transition-transform active:scale-95">
+            <PlayMark playing={playing} />
+          </span>
+          <span className="text-xl font-semibold">{playing ? text.pause : text.hear}</span>
+        </button>
+      )}
+
+      <p className="mt-5 text-xl">{text.endingOnCall}</p>
+      {call && (
+        <button type="button" onClick={call.start} className="mt-3 min-h-16 w-full rounded-full border-2 border-lamp px-6 text-xl font-semibold transition-transform active:scale-[0.97]">
+          {call.label}
+        </button>
+      )}
+      {!ownPhone && (
+        <p lang="en" className="mt-3 text-day/80">
+          This keeps waiting until it is heard on the grandparent&apos;s own phone.
+        </p>
+      )}
+    </section>
   );
 }

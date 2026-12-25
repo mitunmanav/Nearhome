@@ -7,6 +7,7 @@ import { z } from "zod";
 import { serverClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
 import { bucket } from "./files";
+import { emptyFolder } from "./folder";
 
 /** Each action returns a problem to show, or nothing when it worked. The database rules decide who may do what. */
 type Result = Promise<string | undefined>;
@@ -36,7 +37,7 @@ async function change(id: string, values: Database["public"]["Tables"]["stories"
 async function readStory(id: string) {
   if (!storyId.safeParse(id).success) return null;
   const db = await serverClient();
-  const { data } = await db.from("stories").select("id, family_id, audio_path, photo_path, kid_audio_path, approved_at").eq("id", id).maybeSingle();
+  const { data } = await db.from("stories").select("id, family_id, kid_audio_path, approved_at").eq("id", id).maybeSingle();
   return data;
 }
 
@@ -119,20 +120,50 @@ export async function skipCards(id: string, seconds: number): Result {
   revalidatePath("/home", "layout");
 }
 
+const lineOf = (most: number) => z.string().trim().min(1).max(most);
+const cardText = z.object({ id: z.uuid(), text: lineOf(2000), english: z.string().trim().max(2000) });
+const wordText = z.object({ id: z.uuid(), word: lineOf(60), romanised: z.string().trim().max(60), meaning: lineOf(120) });
+
+/** What a parent corrected on a card. It also answers the grandparent's "this sounds wrong". */
+export async function saveCardText(id: string, text: string, english: string): Result {
+  const input = cardText.safeParse({ id, text, english });
+  if (!input.success) return "A card needs some words, but not a whole book.";
+  const db = await serverClient();
+  const { error } = await db.rpc("save_story_card", { card: input.data.id, new_text: input.data.text, new_english: input.data.english });
+  if (error) return tryAgain;
+  revalidatePath("/home", "layout");
+  revalidatePath("/kid", "layout");
+}
+
+export async function saveWord(id: string, word: string, romanised: string, meaning: string): Result {
+  const input = wordText.safeParse({ id, word, romanised, meaning });
+  if (!input.success) return "Write the word and what it means. Both can be short.";
+  const db = await serverClient();
+  const { error } = await db.rpc("save_story_word", { target_word: id, new_word: input.data.word, new_romanised: input.data.romanised, new_meaning: input.data.meaning });
+  if (error) return tryAgain;
+  revalidatePath("/home", "layout");
+  revalidatePath("/kid", "layout");
+}
+
+/** "This sounds wrong", from the grandparent who told the story, or taking it back. Says if it worked. */
+export async function markCard(id: string, heardWrong: boolean): Promise<boolean> {
+  if (!z.uuid().safeParse(id).success || typeof heardWrong !== "boolean") return false;
+  const db = await serverClient();
+  const { error } = await db.rpc("mark_card", { card: id, heard_wrong: heardWrong });
+  if (error) return false;
+  revalidatePath("/tell", "layout");
+  return true;
+}
+
 export async function removeStory(id: string, goTo?: string): Result {
   if (!storyId.safeParse(id).success) return tryAgain;
   const db = await serverClient();
   const story = await readStory(id);
   if (story) {
     // Files go first. Their rule looks at the story, so the other order would leave them behind.
-    // The folder is listed too, to catch drawings, their sounds and a bedtime copy that was sent but never used.
-    const files = db.storage.from(bucket);
-    const folder = folderOf(story);
-    const { data: found, error: listError } = await files.list(folder);
-    if (listError) return tryAgain;
-    const paths = [story.audio_path, story.photo_path, story.kid_audio_path, ...found.map((file) => `${folder}/${file.name}`)];
-    const { error: fileError } = await files.remove([...new Set(paths.filter((path) => path !== null))]);
-    if (fileError) return tryAgain;
+    // The whole folder goes: recording, drawings, their sounds, recorded questions, and a bedtime copy that was never used.
+    const empty = await emptyFolder(db.storage.from(bucket), folderOf(story)).catch(() => false);
+    if (!empty) return tryAgain;
     const { error } = await db.from("stories").delete().eq("id", id);
     if (error) return tryAgain;
   }

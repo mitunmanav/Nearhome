@@ -11,7 +11,7 @@ it("says everything in every language that has its own text", () => {
     const { text, lang } = elderText(code);
     expect(paths(text).sort()).toEqual(paths(english).sort());
     if (lang === "en") continue;
-    for (const part of ["aloud", "recipe"] as const) {
+    for (const part of ["aloud", "recipe", "own"] as const) {
       for (const [name, words] of Object.entries(text[part])) {
         const said = typeof words === "function" ? words("X") : words;
         // No English words left behind in another script.

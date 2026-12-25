@@ -5,7 +5,7 @@ Read [docs/STATUS.md](docs/STATUS.md) first. It says what works and what comes n
 ## Before you push
 
 ```
-npm run check      # types, style, unit tests
+npm run check      # leaked keys, types, style, unit tests
 npm run build
 npm run test:db    # if you touched supabase/
 ```

@@ -1,4 +1,6 @@
 import type { Ending } from "@/features/draw/endings";
+import { joinNames } from "@/features/family/names";
+import { elderText } from "@/features/story/elder-text";
 import type { Member } from "@/lib/supabase/types";
 
 import type { Side } from "./message";
@@ -11,7 +13,7 @@ export type CallProps = {
   me: string;
   /** The language the grandparent reads. */
   language: string;
-  /** The person this phone calls. */
+  /** The person this phone calls. A grandparent's call rings for every child, so it may be "Meera or Kabir". */
   name: string;
   /** Everyone in the family, by member id. */
   names: Record<string, string>;
@@ -30,13 +32,13 @@ export const callAddress = (elderId: string, storyId?: string) => `/call?with=${
 export function callProps(me: Person, people: Person[], elder: Person): CallProps | null {
   if (elder.role !== "grandparent" || elder.calls_off) return null;
   if (me.role === "grandparent" && me.id !== elder.id) return null;
-  const child = people.find((p) => p.role === "child");
+  const children = people.filter((p) => p.role === "child").map(nameOf);
   return {
     elderId: elder.id,
     side: me.role === "grandparent" ? "elder" : "family",
     me: me.id,
     language: elder.language,
-    name: me.role === "grandparent" ? (child ? nameOf(child) : "") : nameOf(elder),
+    name: me.role === "grandparent" ? joinNames(children, elderText(elder.language).lang, "or") : nameOf(elder),
     names: Object.fromEntries(people.map((p) => [p.id, nameOf(p)])),
   };
 }

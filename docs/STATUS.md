@@ -1,6 +1,6 @@
 # Status
 
-As of Dec 25, 2026, with the four extras: story check, drawing read aloud, spoken setup and recipes. If code and this page differ, the code is right. Fix the page.
+As of Dec 25, 2026, with the four extras (story check, drawing read aloud, spoken setup, recipes) and the small gaps (sending again, more people, links, deleting a family, card text, the child's own voice). If code and this page differ, the code is right. Fix the page.
 
 ## Built and really tested
 
@@ -42,11 +42,19 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 - **Voice of the sample family:** made by Bulbul with `npm run voice`, see [Sarvam](SARVAM.md#the-sample-voice). Played in a desktop browser. Not tried on a real phone, and no native speaker has checked it.
 - **A visitor's own story:** `/demo/try` turns up to 28 seconds into cards and keeps nothing. One real recording became cards on the live site on Dec 25, 2026, through Sarvam and the database. Its problem messages were tried only with pretend answers. Not tried: an iPhone, several languages.
 - **Story check:** the parent's review page warns if the ending may have slipped out before the stop point, or if the story may not suit a young child. It is a guess, says so, and never blocks a yes.
-- **Drawing read aloud:** a grandparent taps a drawing of their own story and hears in their language what can be seen in it. Off until a parent agrees on the family page.
+- **Drawing read aloud:** a grandparent taps a drawing of their own story and hears in their language what can be seen in it. Off until a parent agrees in the family settings.
 - **Spoken setup:** the parent says the names and the language, and the form is filled in. They check it and save it as before.
 - **Recipes:** a photo of a recipe on paper becomes cards. A parent compares them with the photo and answers what was hard to read. After a yes, a cooking view shows one card at a time in large text, with the photo beside it.
 - **What is true for all four extras:** they were tried only with pretend data and pretend Sarvam answers. Unit tests cover the steps, limits and failures. The screens were tried in a desktop browser at phone, tablet and laptop width, partly by keyboard. The rule for less motion is the app's shared one and was not switched on for these screens. Not tried: signed in, a real answer from Sarvam, real handwriting, a real camera, a real phone. Nobody knows yet how good the guesses, the descriptions or the reading of handwriting are. The access tests of their database change pass in GitHub Actions, and the change is applied to the live database.
-- **Grandparent's screens in Hindi, Tamil and Bengali:** need a native speaker's check, now with the words for drawings read aloud and recipes, and those of the family book. So do the spoken questions in all 10 Indian languages, in `src/features/ask/question.ts`. Other languages show English there.
+- **Sending that survives a lost answer:** a recording and a recipe photo count as sent only once a file of exactly the right size is there. A drawing counts once its picture can be opened.
+- **Sending again by itself:** a story, drawing or recipe that somebody tapped to send goes out when the internet is back, or when `/tell`, `/kid` or its own page is opened or shown again. What nobody tapped stays on the phone. Nothing goes out during a recording or a call, and no page can send the same thing twice at once. It can't work while the page is closed.
+- **People in the family:** `/home/family` adds children and grandparents, up to 8 people, and changes names, what the children call somebody, and the language. Stories keep the language they were told in.
+- **Links and phones:** a link that waits can be switched off, and a phone that is in can be signed out.
+- **Deleting a family:** only its owner, after typing its name. Files go first. If it stops halfway, the family is still there and a second tap goes on.
+- **Card text:** a parent corrects cards and words. The grandparent who told the story can say "This sounds wrong" on `/tell/stories/<id>`, and the parent sees which card. Once a story is ready, only a parent can change its text, also by hand.
+- **The child's own voice in "And then?":** up to 15 seconds, heard before it is sent. Off until a parent agrees. The fixed sentence stays, and steps in if the recording can't be played. Nobody turns the recording into text, so the grandparent hears it as it is.
+- **What is true for all of these small gaps:** the screens were tried in a desktop browser at phone, tablet and laptop width, against a pretend database on the same computer that knows none of the access rules. The microphone was a made-up tone. Tried there: an answer lost after the file arrived, no internet and its return, opening the page again, a story nobody tapped to send, adding people up to the cap, a new link and switching it off, signing a phone out, both corrections, asking by voice, and deleting a family with 240 files. The keyboard was tried on some of it. The rule for less motion is the app's shared one and was not switched on. **The access tests for this database change are written, but have not run anywhere yet,** because the computer it was written on has no Postgres. They run in GitHub Actions. Not tried: signed in for real, real Supabase storage, a real phone.
+- **Grandparent's screens in Hindi, Tamil and Bengali:** need a native speaker's check, now with the words for drawings read aloud, recipes, sending again, their own story's cards and a recorded question, and those of the family book. So do the spoken questions in all 10 Indian languages, in `src/features/ask/question.ts`. Other languages show English there.
 
 ## Not built
 
@@ -56,15 +64,11 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 
 **Small gaps**
 
-- Add a second child or grandparent, or change a name.
-- Switch off a link without making a new one.
-- Delete the whole family from the app, files included.
-- Correct card text, and a "sounds wrong" button.
-- The child's own voice in "And then?", with the parent's yes.
+- Remove one person, or add a second parent.
+- Turn the child's own question into text and translate it, for a grandparent who doesn't speak the child's language.
 - A new question or call shows only when the page is open or opened again. A closed page can't be told, so the caller's phone offers WhatsApp.
-- Send again by itself when the signal comes back. Today a person taps send.
 - Loading shapes on story and recording pages. Moves between screens.
-- Browser tests with a pretend microphone, and a scan for leaked keys.
+- Browser tests with a pretend microphone.
 
 ## Waiting on setup
 
@@ -82,3 +86,4 @@ The Sarvam key is set on the live site, and anonymous sign-ins are on. Steps for
 4. Draw an ending on a real phone, with a finger and with the camera, and look at the book on another phone.
 5. Go through the sample family, and try `/demo/try`, on an Android phone and an iPhone.
 6. Try each extra once for real: the check on a story whose ending is told too early, one drawing, the names said aloud, and one handwritten recipe. Compare Sarvam's answers with the shapes in `src/lib/sarvam`, first of all where Document AI says how sure it is.
+7. Try the small gaps with a real family: a second child, a recording sent with the internet off, a corrected card, one question in the child's own voice, a phone signed out. Delete a test family, and look in Supabase that its folder is gone.

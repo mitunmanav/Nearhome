@@ -23,6 +23,8 @@ type MemberRow = {
   created_at: string;
 };
 
+export type ConsentKind = "recording" | "child_voice" | "child_drawing";
+
 type InviteRow = {
   id: string;
   family_id: string;
@@ -77,6 +79,8 @@ type CardRow = {
   part: "ingredients" | "step" | null;
   /** Pieces of a recipe that were hard to read. Empty once a grown-up has looked at the paper. */
   unclear: string[];
+  /** When the grandparent said that the computer heard this wrong. Only story cards. */
+  marked_at: string | null;
 };
 
 type WordRow = {
@@ -91,8 +95,20 @@ type WordRow = {
   end_seconds: number | null;
 };
 
-/** "And then?" for one story. What it says is a fixed sentence, so no words are kept. */
-type QuestionRow = { id: string; family_id: string; story_id: string; asker_id: string; asked_at: string; heard_at: string | null };
+/**
+ * "And then?" for one story. What it says is a fixed sentence, or the child's own voice in a file
+ * that may be missing, if sending stopped halfway. No words are kept.
+ */
+type QuestionRow = {
+  id: string;
+  family_id: string;
+  story_id: string;
+  asker_id: string;
+  asked_at: string;
+  heard_at: string | null;
+  voice_path: string | null;
+  voice_seconds: number | null;
+};
 
 /** One picture in the family book. Its file can be missing, if sending stopped halfway. */
 type DrawingRow = {
@@ -116,7 +132,7 @@ type ConsentRow = {
   id: string;
   family_id: string;
   member_id: string;
-  kind: "recording" | "child_voice" | "child_drawing";
+  kind: ConsentKind;
   given_by: string | null;
   given_at: string;
   withdrawn_at: string | null;
@@ -196,11 +212,22 @@ export type Database = {
       create_invite: { Args: { target_member: string }; Returns: string };
       peek_invite: { Args: { token: string }; Returns: Json };
       accept_invite: { Args: { token: string }; Returns: MemberRole };
+      add_person: {
+        Args: { target_family: string; person_role: Exclude<MemberRole, "parent">; person_name: string; person_called_as: string | null; person_language: string };
+        Returns: string;
+      };
+      cancel_invite: { Args: { target_member: string }; Returns: undefined };
+      sign_out_phone: { Args: { target_member: string }; Returns: undefined };
+      delete_family: { Args: { target_family: string; typed_name: string }; Returns: undefined };
       claim_story: { Args: { target_story: string; for_seconds?: number }; Returns: StoryRow[] };
       save_story_cards: {
         Args: { target_story: string; story_title: string; stop_at: number; card_rows: Json; word_rows: Json };
         Returns: undefined;
       };
+      save_story_card: { Args: { card: string; new_text: string; new_english: string }; Returns: undefined };
+      save_story_word: { Args: { target_word: string; new_word: string; new_romanised: string; new_meaning: string }; Returns: undefined };
+      mark_card: { Args: { card: string; heard_wrong: boolean }; Returns: undefined };
+      set_voice_consent: { Args: { kid: string; agreed: boolean }; Returns: undefined };
       hear_question: { Args: { question: string }; Returns: undefined };
       reserve_usage: { Args: { item: string; product_name: Product }; Returns: undefined };
       save_recipe_cards: { Args: { target_story: string; story_title: string | null; card_rows: Json }; Returns: undefined };

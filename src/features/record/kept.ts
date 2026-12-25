@@ -13,12 +13,17 @@ export type Recording = {
   sound: Blob;
   type: string;
   seconds: number;
+  /** Somebody tapped "send". Only then may it go out by itself later. */
+  wanted?: boolean;
 };
 
 const recordings = shelf<Recording>("nearhome", "recordings");
 
 export const keep = recordings.put;
 export const forget = recordings.remove;
+
+/** False once another tab has sent it, or if this phone keeps nothing. */
+export const isKept = async (id: string) => (await recordings.get(id)) !== undefined;
 
 /** The last unsent recording for this person, if there is one. */
 export async function findKept(tellerId: string): Promise<Recording | null> {

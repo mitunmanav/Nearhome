@@ -41,7 +41,7 @@ The prompt for 105B is in `src/features/story/plan.ts`, and for recipes in `src/
 
 | Job | Product | Call | Limits |
 | --- | --- | --- | --- |
-| Child's own question to text | Saaras | `POST /speech-to-text` | 30 seconds |
+| Child's own question to text, with its own yes from a parent. Today the recording only goes to the grandparent, never to Sarvam | Saaras | `POST /speech-to-text` | 30 seconds |
 | Cloned voice, if time is left | Voices | `/voices/create`, `/voices/clone` | Beta. 10 to 15 second clip |
 
 The voice model's name is a setting, `SARVAM_VOICE_MODEL`. Empty means `bulbul:v4-flash`. The speaker is the model's default. The language goes in `language_code`, not `target_language_code`.

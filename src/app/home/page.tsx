@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { callAddress } from "@/features/call/call-props";
-import { AloudSwitch } from "@/features/aloud/aloud-switch";
-import { CallsSwitch } from "@/features/call/calls-switch";
 import { signOut } from "@/features/family/actions";
 import { LinkButton } from "@/features/family/link-button";
+import { linkMessage } from "@/features/family/names";
 import { callName, requireRole } from "@/features/family/queries";
 import { recipeLine, statusLine } from "@/features/story/status";
 import { findLanguage } from "@/lib/languages";
@@ -19,7 +18,7 @@ export const metadata: Metadata = { title: "Family" };
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
 export default async function Home() {
-  const { me, people, child } = await requireRole("parent");
+  const { me, people, childName, several } = await requireRole("parent");
   const db = await serverClient();
   const newest = (kind: Story["kind"]) =>
     db
@@ -29,14 +28,16 @@ export default async function Home() {
       .eq("kind", kind)
       .order("created_at", { ascending: false })
       .limit(50);
-  const [{ data: stories }, { data: recipes }, { data: agreed }] = await Promise.all([
+  const [{ data: stories }, { data: recipes }, { data: family }, { data: marked }] = await Promise.all([
     newest("story"),
     newest("recipe"),
-    db.from("consents").select("member_id").eq("family_id", me.family_id).eq("kind", "child_drawing").is("withdrawn_at", null),
+    db.from("families").select("name").eq("id", me.family_id).maybeSingle(),
+    db.from("cards").select("story_id").eq("family_id", me.family_id).not("marked_at", "is", null),
   ]);
 
   const elders = people.filter((p) => p.role === "grandparent");
-  const childName = child?.display_name ?? "your child";
+  const children = people.filter((p) => p.role === "child");
+  const isMarked = (id: string) => marked?.some((card) => card.story_id === id) ?? false;
   const tellerName = (id: string) => callName(people.find((p) => p.id === id) ?? me);
 
   return (
@@ -50,7 +51,10 @@ export default async function Home() {
         </form>
       }
     >
-      <h1 className="text-4xl">{childName}&apos;s family</h1>
+      <h1 className="text-4xl wrap-anywhere">{family?.name ?? `${childName}'s family`}</h1>
+      <ButtonLink href="/home/family" look="quiet" className="-ml-6 self-start">
+        People and settings
+      </ButtonLink>
 
       <section className="mt-8">
         <div className="mb-3 flex items-center justify-between gap-4">
@@ -68,14 +72,14 @@ export default async function Home() {
                 href={`/home/stories/${story.id}`}
                 title={story.title ?? `A story from ${tellerName(story.teller_id)}`}
                 from={tellerName(story.teller_id)}
-                line={statusLine(story)}
+                line={isMarked(story.id) ? "Look at a card" : statusLine(story)}
               />
             ))}
           </List>
         ) : (
           <Empty title="No stories yet">
             <p>
-              Send {elders[0] ? callName(elders[0]) : "a grandparent"} their link below. The first story shows up here, and you hear it before {childName} does.
+              Send {elders[0] ? callName(elders[0]) : "a grandparent"} their link below. The first story shows up here, and you hear it before {childName} {several ? "do" : "does"}.
             </p>
           </Empty>
         )}
@@ -101,12 +105,8 @@ export default async function Home() {
 
       {elders.map((elder) => (
         <Person key={elder.id} person={elder} note={`${elder.display_name}, tells stories in ${findLanguage(elder.language).english}`}>
-          <LinkButton
-            memberId={elder.id}
-            label={elder.user_id ? "Send a new link" : `Send ${callName(elder)} a link`}
-            message={`${childName} wants to hear a story from you. Tap here to tell it:`}
-            warning={elder.user_id ? `${callName(elder)}'s phone will move to the new link. The old phone stops working once it is opened. Go on?` : undefined}
-          />
+          {/* For a phone that is in, a new link is among the settings, beside signing it out. */}
+          {!elder.user_id && <LinkButton memberId={elder.id} label={`Send ${callName(elder)} a link`} message={linkMessage(elder, childName, several)} />}
           <ButtonLink href={`/tell?for=${elder.id}`} look="quiet">
             Record on this phone
           </ButtonLink>
@@ -118,23 +118,20 @@ export default async function Home() {
               Call {callName(elder)}
             </ButtonLink>
           )}
-          <CallsSwitch elderId={elder.id} name={callName(elder)} childName={childName} off={elder.calls_off} />
         </Person>
       ))}
 
-      {child && (
-        <Person person={child} note="Hears only the stories you approve">
-          <ButtonLink href="/kid" look="plain">
-            Open {childName}&apos;s room
-          </ButtonLink>
-          <LinkButton
-            memberId={child.id}
-            label={child.user_id ? "Send a new link" : "Use another phone or tablet"}
-            message={`${childName}'s story room:`}
-            warning={child.user_id ? `${childName}'s room will move to the new phone. Go on?` : undefined}
-          />
-          <AloudSwitch childId={child.id} childName={childName} on={agreed?.some((one) => one.member_id === child.id) ?? false} />
-        </Person>
+      {children.length > 0 && (
+        <section className="mt-10 border-t-2 border-line pt-6">
+          <h2 className="text-2xl wrap-anywhere">{childName}</h2>
+          <p className="mt-0.5 mb-4 text-soft">{several ? "They hear" : "Hears"} only the stories you approve.</p>
+          <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+            <ButtonLink href="/kid" look="plain">
+              Open the story room
+            </ButtonLink>
+            {children.map((child) => !child.user_id && <LinkButton key={child.id} memberId={child.id} label={several ? `Another phone for ${child.display_name}` : "Use another phone or tablet"} message={linkMessage(child, childName, several)} />)}
+          </div>
+        </section>
       )}
     </Page>
   );
@@ -167,7 +164,7 @@ function Person({ person, note, children }: { person: Member; note: string; chil
     <section className="mt-10 border-t-2 border-line pt-6">
       <h2 className="text-2xl">{callName(person)}</h2>
       <p className="mt-0.5 mb-4 text-soft">
-        {note}. {person.user_id ? "Their link is open." : ""}
+        {note}. {person.user_id ? "Their phone is in." : ""}
       </p>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">{children}</div>
     </section>

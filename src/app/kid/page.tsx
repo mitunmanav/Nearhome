@@ -4,6 +4,7 @@ import Link from "next/link";
 import { callAddress, callProps } from "@/features/call/call-props";
 import { CallWatch } from "@/features/call/incoming";
 import { endingsOf } from "@/features/draw/endings";
+import { WaitingDrawings } from "@/features/draw/waiting";
 import { callName, requireRole } from "@/features/family/queries";
 import { serverClient } from "@/lib/supabase/server";
 import type { Story } from "@/lib/supabase/types";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Story room" };
 
 /** The child's room. A parent can open it on their own phone too. */
 export default async function KidRoom() {
-  const { me, people, child } = await requireRole("child", "parent");
+  const { me, people, childName } = await requireRole("child", "parent");
   const db = await serverClient();
   const approved = (kind: Story["kind"]) =>
     db
@@ -39,7 +40,8 @@ export default async function KidRoom() {
       {lines.map((line) => (
         <CallWatch key={line.elderId} call={line} />
       ))}
-      <h1 className="mb-6 text-5xl">{child?.display_name}&apos;s stories</h1>
+      <h1 className="mb-6 text-5xl">{childName}&apos;s stories</h1>
+      <WaitingDrawings familyId={me.family_id} saverId={me.id} />
       {stories?.length ? (
         <ul className="flex flex-col gap-4">
           {stories.map((story, i) => {

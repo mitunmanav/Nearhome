@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import { mayDescribe } from "@/features/aloud/consent";
+import { agreedFor, yesFor } from "@/features/aloud/consent";
 import { callName, myFamily } from "@/features/family/queries";
 import { bucket, recordingUrl } from "@/features/story/files";
 import { serverClient, type Db } from "@/lib/supabase/server";
@@ -23,18 +23,12 @@ async function addresses(db: Db, paths: string[]) {
   return data && new Map(data.flatMap(({ path, signedUrl }) => (path && signedUrl ? [[path, signedUrl] as const] : [])));
 }
 
-/** Children whose drawings a parent allows to be described. */
-async function agreedChildren(db: Db, familyId: string) {
-  const { data } = await db.from("consents").select("member_id").eq("family_id", familyId).eq("kind", "child_drawing").is("withdrawn_at", null);
-  return (data ?? []).map((consent) => consent.member_id);
-}
-
 /** Every story in the child's room, newest first, with its drawings. The same for everyone in the family. */
 export async function bookStories(language: string): Promise<BookStory[] | null> {
   const family = await myFamily();
   if (!family) return null;
   const db = await serverClient();
-  const agreed = family.me.role === "grandparent" ? await agreedChildren(db, family.me.family_id) : [];
+  const agreed = family.me.role === "grandparent" ? await agreedFor(db, family.me.family_id, "child_drawing") : [];
   const { data, error } = await db
     .from("stories")
     // Only the bedtime copy, for grown-ups too. The book must never give an ending away.
@@ -65,7 +59,7 @@ export async function bookStories(language: string): Promise<BookStory[] | null>
         url: found?.get(file_path) ?? null,
         missing: found !== null && !found.has(file_path),
         // Only for their own stories, and in their own language.
-        aloud: story.teller_id === family.me.id && mayDescribe(saver_id, family.people, agreed),
+        aloud: story.teller_id === family.me.id && yesFor(saver_id, family.people, agreed),
       })),
     };
   });
@@ -90,7 +84,7 @@ export async function newestDrawing(): Promise<NewestDrawing | null> {
   const db = await serverClient();
   const { data, error } = await db
     .from("drawings")
-    .select("id, file_path, width, height, stories!inner(teller_id, approved_at)")
+    .select("id, file_path, width, height, saver_id, stories!inner(teller_id, approved_at)")
     .eq("stories.teller_id", family.me.id)
     .not("stories.approved_at", "is", null)
     .gte("created_at", new Date(Date.now() - newDays * 86_400_000).toISOString())
@@ -99,5 +93,8 @@ export async function newestDrawing(): Promise<NewestDrawing | null> {
     .maybeSingle();
   if (error) throw error;
   const url = await recordingUrl(db, data?.file_path ?? null);
-  return data && url ? { id: data.id, width: data.width, height: data.height, url } : null;
+  if (!data || !url) return null;
+  const children = family.people.filter((p) => p.role === "child");
+  const by = children.length === 1 ? children[0] : children.find((p) => p.id === data.saver_id);
+  return { id: data.id, width: data.width, height: data.height, url, by: by?.display_name ?? null };
 }

@@ -8,6 +8,7 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 - The parent hears each story first. It shows in the child's room only after a yes.
 - The child's phone gets a separate copy of the recording that stops before the ending. It can't open the full recording, the written story, or cards from after that point.
 - Drawings are seen by the family only. A photo of a paper drawing is painted anew on the phone, so the place and the camera's details never leave it. A drawing goes to Sarvam only if a parent agreed, see below.
+- **A question in the child's own voice** is heard by the grandparent who told the story, by parents, and by the child's own phone. The other grandparents' screens don't offer it, but the database lets every grandparent of the family open it.
 - A computer's guess about a story is seen by parents only. It holds two yes or no answers and no words of the story.
 - A recipe and its photo show in the child's room only after a parent's yes. The photo is painted anew on the phone, like a drawing.
 - Nothing is public. There is no feed, no search and no ranking.
@@ -22,8 +23,8 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 - The recording, to turn it into text. The grandparent is told this before they agree.
 - The text of the story, for cards and English. When a parent opens a story to check it, the text goes once more, to guess if the ending slipped out or if it may not suit a young child.
 - First names in the family, so that they are heard right.
-- For "And then?": one fixed sentence for each language. No names, and nothing about the family or the story.
-- **A drawing, only if a parent agreed** on the family page, and only when the grandparent taps to hear it. Just the picture is sent, without names, title or story. What is written on the drawing itself can be seen. The description then goes to be translated and spoken. A drawing saved from a parent's phone needs the yes for every child in the family.
+- For "And then?": one fixed sentence for each language. No names, and nothing about the family or the story. A question in the child's own voice does not go to Sarvam or any other company. It is only stored for the family.
+- **A drawing, only if a parent agreed** in the family settings, and only when the grandparent taps to hear it. Just the picture is sent, without names, title or story. What is written on the drawing itself can be seen. The description then goes to be translated and spoken. A drawing saved from a parent's phone needs the yes for every child in the family.
 - **A recording of names, only if the parent taps "Say the names instead".** It holds the names in it. Nearhome keeps neither the recording nor what was heard, until the parent saves the form.
 - **The photo of a recipe,** when somebody sends one. The page says so before. Its text goes on to be sorted into cards and translated. Take care with a page that holds more than the recipe.
 - From a visitor who tries their own story: the recording and its text, after a grown-up agrees. No names.
@@ -48,6 +49,8 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 
 - A private link opens once, on one phone, and stops working after 7 days.
 - Only a scrambled form of its secret is stored.
+- A parent can switch off a link that nobody opened yet, or sign out a phone that is in. From the next request on, the database gives that phone nothing. Two things can last up to an hour longer: a sound or picture that is already open on its screen, because its address works for an hour, and a call line that is already open.
+- What was kept on the phone itself, such as a recording that wasn't sent, stays on that phone.
 - WhatsApp messages about a question or a call hold only the site's plain address, never a private link.
 - Pages opened by a secret link are kept out of search engines and don't pass their address on to other sites.
 
@@ -55,14 +58,21 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 
 A parent can tap "Stop sending drawings" at any time. From then on nothing more is sent, and the database refuses it too. Descriptions that were already made are no longer offered on the page. They stay stored, and are deleted with their drawing or story. A request that is on its way at that moment can't be called back.
 
+## Taking back the yes for the child's voice
+
+A child can record a question only after a parent said yes for that child. On a parent's phone nobody knows who speaks, so every child needs a yes there. When a parent takes it back, three things happen. No new recording can be sent. No grandparent and no child can open the old ones. And the recordings from that child's phone and from parents' phones are deleted. If a file can't be deleted at that moment, the page says so and offers to try again. Otherwise it goes with its story.
+
+A recording is also deleted with its story. A story holds at most 10 of them, and at most 5 wait to be heard in a family. The app never writes down what is said in a recording, and never makes a voice from it.
+
 ## Removing things
 
-- A parent can remove any story, and a grandparent their own. The recording, the child's copy, drawings, their descriptions and questions about it go too. The same goes for a recipe, its photo and its cards.
+- A parent can remove any story, and a grandparent their own. The recording, the child's copy, drawings, their descriptions and questions about it, spoken ones too, go with it. The same goes for a recipe, its photo and its cards.
 - A parent can remove a single drawing for everyone. Its description and its sound go too.
 - Notes of what was spent stay, even if the family is deleted, so that daily limits can't be reset. They hold the parent's account number, a story number, length, cost, tries and date. No names, and nothing that was said.
-- Removing a whole family from the app is not built yet.
+- The parent who set up a family can delete all of it, under "People and settings". First every file goes, then every name, story, card, question, link and yes. What stays: the notes of what was spent, the sign-in accounts without any family (a parent's with its email address), and what is still on people's own phones. To remove an account too, whoever runs the site deletes it in Supabase. Copies in Supabase's backups, if the plan has them, and at Sarvam go by their own rules.
+- One person can't be removed alone yet. Their phone can be signed out.
 
 ## Rules for parts still to come
 
-- **Child's voice:** goes to Sarvam only if the parent says yes.
+- **Child's voice as text:** would go to Sarvam, so it needs its own yes from the parent. The yes of today does not cover it.
 - **Cloned voice:** never for a child. A grandparent must say yes, and can switch it off.

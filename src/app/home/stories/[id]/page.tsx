@@ -15,7 +15,7 @@ import { Page } from "@/ui/layout";
 export const metadata: Metadata = { title: "Story" };
 
 export default async function StoryPage({ params }: PageProps<"/home/stories/[id]">) {
-  const { people, child } = await requireRole("parent");
+  const { people, childName } = await requireRole("parent");
   const id = z.uuid().safeParse((await params).id).data;
   if (!id) notFound();
 
@@ -27,8 +27,8 @@ export default async function StoryPage({ params }: PageProps<"/home/stories/[id
       .eq("id", id)
       .eq("kind", "story")
       .maybeSingle(),
-    db.from("cards").select("position, text_original, text_english").eq("story_id", id).order("position"),
-    db.from("words").select("position, word, romanised, meaning").eq("story_id", id).order("position"),
+    db.from("cards").select("id, position, text_original, text_english, end_seconds, marked_at").eq("story_id", id).order("position"),
+    db.from("words").select("id, position, word, romanised, meaning").eq("story_id", id).order("position"),
     db.from("story_transcripts").select("text").eq("story_id", id).maybeSingle(),
     db.from("story_checks").select("stop_at_seconds, ending_told, may_not_suit").eq("story_id", id).maybeSingle(),
   ]);
@@ -48,7 +48,7 @@ export default async function StoryPage({ params }: PageProps<"/home/stories/[id
         words={words ?? []}
         transcript={transcript?.text ?? null}
         url={await recordingUrl(db, story.audio_path)}
-        childName={child?.display_name ?? "your child"}
+        childName={childName}
         check={checked}
         tellerName={teller ? callName(teller) : "your family"}
       />

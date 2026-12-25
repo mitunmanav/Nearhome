@@ -2,7 +2,9 @@ import { bucket } from "@/features/story/files";
 import { browserClient } from "@/lib/supabase/client";
 
 import { drawingPath } from "./address";
-import { kindOf, type Picture } from "./picture";
+import type { Work } from "./kept";
+import { drawnPicture, kindOf, type Picture } from "./picture";
+import { isBlank, tallSheet } from "./strokes";
 
 export type Place = { familyId: string; storyId: string; saverId: string };
 export type Sent = "saved" | "full" | "closed";
@@ -35,4 +37,10 @@ export async function sendDrawing(drawingId: string, picture: Picture, { familyI
     if (!data) throw fileError;
   }
   return "saved";
+}
+
+/** The same for what is on the paper right now: lines, or a photo. */
+export async function sendWork(work: Work, place: Place, send = sendDrawing): Promise<Sent | "empty"> {
+  const picture = work.photo ?? (isBlank(work.strokes) ? null : await drawnPicture(work.sheet ?? tallSheet, work.strokes));
+  return picture ? send(work.drawingId, picture, place) : "empty";
 }

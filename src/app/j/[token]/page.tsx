@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { z } from "zod";
 
 import { Join } from "@/features/family/join";
+import { joinNames } from "@/features/family/names";
 import { elderText } from "@/features/story/elder-text";
 import { supabaseIsSet } from "@/lib/env";
 import { serverClient } from "@/lib/supabase/server";
@@ -15,7 +16,7 @@ const invite = z.object({
   called_as: z.string().nullable(),
   role: z.enum(["child", "grandparent"]),
   language: z.string(),
-  child_name: z.string().nullable(),
+  child_names: z.array(z.string()).nullable(),
 });
 
 async function readInvite(token: string) {
@@ -49,11 +50,12 @@ export default async function OpenLink({ params }: PageProps<"/j/[token]">) {
   }
 
   const { text, lang } = elderText(person.language);
+  const children = person.child_names ?? [];
   return (
     <Page>
       <div lang={lang}>
         <p className="font-heading text-2xl font-bold text-leaf">{person.called_as ?? person.name},</p>
-        <h1 className="mt-1 text-[2.4rem]">{text.asks(person.child_name ?? "")}</h1>
+        <h1 className="mt-1 text-[2.4rem]">{text.asks(joinNames(children, lang), children.length > 1)}</h1>
         <p className="mt-4 mb-8 text-xl">{text.how}</p>
         <Join token={token} label={text.agree} busyLabel={text.opening} />
         <p className="mt-6 text-soft">{text.voiceNote}</p>

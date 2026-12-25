@@ -486,6 +486,8 @@ describe("who can call whom", () => {
     expect(callProps(child, people, nani)).toMatchObject({ elderId: id(3), side: "family", me: id(2), name: "Nani" });
     expect(callProps(parent, people, dadu)?.side).toBe("family");
     expect(callProps(nani, people, nani)).toMatchObject({ side: "elder", name: "P2" });
+    const second = { ...child, id: id(9), display_name: "P9" };
+    expect(callProps(nani, [...people, second], nani)?.name).toBe("P2 या P9");
     expect(callProps(nani, people, dadu)).toBeNull();
     expect(callProps(child, people, parent)).toBeNull();
   });

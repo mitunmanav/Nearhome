@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { htmlLang } from "@/lib/languages";
-import type { Card, Story, Word } from "@/lib/supabase/types";
+import type { Story } from "@/lib/supabase/types";
 import { Button, ButtonLink } from "@/ui/button";
 import { Problem, Waiting } from "@/ui/layout";
 import { letIn, renameStory, retryStory, setStopPoint, skipCards, takeOut } from "./actions";
 import { sendBedtimeCopy } from "./bedtime-copy";
+import { CardTexts, WordTexts, type ReviewCard, type ReviewWord } from "./card-texts";
 import type { CheckState } from "./check";
 import { isWorking, reasonFor } from "./status";
 import { StopPicker } from "./stop-picker";
@@ -17,8 +18,8 @@ import { useProgress } from "./use-progress";
 
 type Props = {
   story: Pick<Story, "id" | "family_id" | "status" | "error_code" | "approved_at" | "title" | "language" | "duration_seconds" | "stop_at_seconds">;
-  cards: Pick<Card, "position" | "text_original" | "text_english">[];
-  words: Pick<Word, "position" | "word" | "romanised" | "meaning">[];
+  cards: ReviewCard[];
+  words: ReviewWord[];
   transcript: string | null;
   url: string | null;
   childName: string;
@@ -148,40 +149,8 @@ export function Review({ story, cards, words, transcript, url, childName, teller
         </section>
       )}
 
-      {cards.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-2xl">Cards</h2>
-          <ol className="flex flex-col gap-3">
-            {cards.map((card) => (
-              <li key={card.position} className="rounded-2xl bg-sheet px-5 py-4">
-                <p>{card.text_english}</p>
-                <p lang={lang} dir={dir} className="mt-1 text-soft">
-                  {card.text_original}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {words.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-2xl">Words to learn</h2>
-          <ul className="flex flex-wrap gap-3">
-            {words.map((word) => (
-              <li key={word.position} className="rounded-2xl bg-sheet px-5 py-3">
-                <span lang={lang} className="block text-xl font-semibold">
-                  {word.word}
-                </span>
-                <span className="text-soft">
-                  {word.romanised && `${word.romanised}, `}
-                  {word.meaning}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {cards.length > 0 && <CardTexts cards={cards} language={story.language} stopAt={story.stop_at_seconds} tellerName={tellerName} />}
+      {words.length > 0 && <WordTexts words={words} language={story.language} />}
 
       {transcript && (
         <details className="border-t-2 border-line pt-4">
