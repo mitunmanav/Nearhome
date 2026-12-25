@@ -1,0 +1,82 @@
+# Status
+
+As of Dec 25, 2026, app code at commit `0783a7a`. If code and this page differ, the code is right. Fix the page.
+
+## Built and really tested
+
+Seen working on the live site, or proven by a test that runs the real thing.
+
+- **Front page:** opens, with the line that draws itself.
+- **Sample story:** swipe from first card to "And then?". No voice yet.
+- **Start and forgot password pages:** open and read well at phone width.
+- **Old mail links:** a bad or expired link gets a clear message and a way to ask for a new one.
+- **Setup check page:** reads the live settings and says what is missing.
+- **Database access rules:** another family, a stranger, a child before approval, and used or replaced links are all refused. Tested on a real Postgres, outside Supabase.
+- **Daily limits and one-time cost counting:** tested in the database.
+- **Live deploy:** each push to `main` goes live by itself.
+- **Automatic checks:** types, style, unit tests, build and database rules run on each push.
+
+## Built, not tested for real
+
+Code is there. Some parts ran with made-up data. None has been used by a real person yet.
+
+- **Sign up and sign in:** email and password, "check your mail", send again.
+- **Confirm email and new password:** no real mail has been sent yet.
+- **Family setup:** parent, one child, one grandparent, language.
+- **Private links:** make one, send on WhatsApp or copy, open with one tap.
+- **Recording:** big button, live voice line, listen, tell again, send.
+- **Recording kept on the phone:** until it is safely sent.
+- **Voice note file:** parent can use one instead of a new recording.
+- **Recording to cards:** speech to text, cards, English, 3 words, stop point. Tested only with pretend Sarvam answers.
+- **Parent check:** listen, move the stop point, rename, approve, take out, remove.
+- **Story without cards:** voice only, if Sarvam can't be used.
+- **Child's room:** approved stories, swipe cards, tap to hear the voice.
+- **Grandparent's screens in Hindi, Tamil and Bengali:** need a native speaker's check. Other languages show English there.
+
+## Not built
+
+**Main loop**
+
+- **Bedtime screen:** dark, dims slowly, starts at once, stops by itself.
+- **"And then?" message:** child taps, grandparent hears the question in their language. Today it is only a last card.
+- **Website call:** private voice call between two phones.
+- **Draw the ending:** and the line that closes into a loop.
+- **Family book:** stories and drawings in one place.
+- **Full sample family:** with voice, and a safe way for visitors to try recording.
+
+**Extras**
+
+- **Story check:** warn a parent if the ending slipped out, or a story may not suit a child.
+- **Drawing read aloud** to the grandparent.
+- **Recipe photo** to cook-along cards.
+- **Spoken setup:** parent says the names instead of typing.
+- **Cloned voice** for translated messages, only if time is left.
+
+**Small gaps**
+
+- Add a second child or grandparent, or change a name.
+- Switch off a link without making a new one.
+- Delete the whole family from the app, files included.
+- Correct card text, and a "sounds wrong" button.
+- Send again by itself when the signal comes back. Today a person taps send.
+- Loading shapes on story and recording pages. Moves between screens.
+- Browser tests with a pretend microphone, and a scan for leaked keys.
+
+## Waiting on setup
+
+- Sign-ins for private links, and the site address, in Supabase.
+- A mail service, then the two mail texts in `supabase/mail`.
+- A Sarvam key.
+
+Steps are in the [main README](../README.md#set-up-your-own). `/setup-check` shows what is left.
+
+## What comes next
+
+1. Finish setup. Then run the whole loop on two real phones: sign up, link, record, approve, listen.
+2. Send one real story through Sarvam. Compare its answers with the shapes in `src/lib/sarvam`, and fix what differs.
+3. Bedtime screen.
+4. "And then?" message.
+5. Website call.
+6. Drawing and family book.
+7. Full sample family.
+8. Extras, in the order in the [plan](PLAN.md#if-time-runs-out).

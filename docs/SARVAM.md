@@ -1,0 +1,52 @@
+# Sarvam
+
+Only the server calls Sarvam. Code is in `src/lib/sarvam`, one file for each product, with plain web requests. Every answer is checked with Zod before use.
+
+Facts below come from Sarvam's docs, read on Dec 25, 2026. No live call has been made from this app yet, so check them on the first real run.
+
+## In the app now
+
+| Job | Product | Call |
+| --- | --- | --- |
+| Story to text, with a time for each word | Saaras, `saaras:v4` | Batch job under `/speech-to-text/job/v1` |
+| Cards, 3 words, where the ending starts | 105B, `sarvam-105b` | `POST /v2/chat/completions`, strict JSON shape |
+| English text | Translate, `sarvam-translate:v1` | `POST /translate`, up to 2,000 characters |
+
+Batch job, step by step: make the job, ask for an upload address, `PUT` the file with header `x-ms-blob-type: BlockBlob`, start it, ask for status, ask for a download address, read the JSON. The start call takes no body.
+
+The prompt for 105B is in `src/features/story/plan.ts`.
+
+## Planned
+
+| Job | Product | Call | Limits |
+| --- | --- | --- | --- |
+| Speak "And then?", describe a drawing | Bulbul, `bulbul:v4-flash` | `POST /text-to-speech` | 2,500 characters |
+| Child's own question to text | Saaras | `POST /speech-to-text` | 30 seconds |
+| Story check | Prism, `sarvam-prism` | `POST /v2/systemone` | Text in, probabilities out |
+| Look at a drawing | Token Factory, `gemma4` | Chat request with the picture inside | Ask in English, then translate |
+| Read a handwritten recipe | Document AI | `POST /doc-ai/v1/job/parse`, `content_type: handwritten` | JPG, PNG or PDF. Not WebP |
+| Spoken setup | Dictate | `POST /v2/dictate` with `output_rules` | 30 seconds. JSON is not promised, so let the parent confirm |
+| Cloned voice, if time is left | Voices | `/voices/create`, `/voices/clone` | Beta. 10 to 15 second clip |
+
+Keep the voice model's name in a setting, not in code, so it can change without a release.
+
+## Languages
+
+`src/lib/languages.ts` is the one list. Codes differ between products, so never write one by hand elsewhere.
+
+- **Hears:** 22 Indian languages and English.
+- **Speaks and plans cards:** Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia and English.
+- **Others:** 105B reads an English copy, but cards keep the grandparent's own words.
+
+## When Sarvam fails
+
+- Time limits: 20 seconds for most calls, 90 for 105B, 60 for sending a recording.
+- Tries again only on 429, 500, 502 and 503, or when the network drops.
+- 402 means no credit left. The story waits.
+- Errors keep a short code only, never a key or a family's words.
+
+## Cost
+
+Before a story starts, the app notes an estimate: speech at ₹0.49 a minute, plus ₹2.50 for cards and English, plus GST. That is about ₹6 for a 5 minute story. Daily limits are in the [database](DATABASE.md#tables), since Sarvam has no spending limit of its own.
+
+Prices read on Dec 25, 2026, before GST: Translate and Bulbul ₹2 for 1,000 characters, Document AI ₹0.50 a page, Dictate ₹0.50 a minute.

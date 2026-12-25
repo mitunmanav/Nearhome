@@ -1,0 +1,62 @@
+# Design
+
+## One idea: an unfinished line
+
+The line draws itself, and stops before it closes. The gap is the ending. Only a call can fill it. When the child draws the ending, the line closes into a loop, once. That is the one big moment.
+
+You see it today in the logo, on the front page, in the voice line while recording, and above the story cards.
+
+## Screens
+
+```mermaid
+flowchart TD
+  A[Family setup] -->|private link| B[Tell a story, stop before the ending]
+  B --> C[Parent listens and approves]
+  C --> D[Bedtime]
+  D --> E[Story cards and 3 words]
+  E -->|And then?| F[Real call: the ending]
+  F --> G[Draw the ending]
+  G --> H[Family book]
+  H -->|next story| B
+```
+
+## Colours
+
+Set once in `src/app/globals.css`.
+
+| Name | Value | Used for |
+| --- | --- | --- |
+| `day` | `#F3F6FB` | Page by day |
+| `sheet` | `#FFFFFF` | Raised areas |
+| `ink` | `#211D47` | Text and lines |
+| `soft` | `#575379` | Second text |
+| `leaf` | `#1C7A5A` | Links, good news |
+| `night` | `#17143A` | Recording, bedtime, "And then?" |
+| `lamp` | `#F3B64C` | The gap in the line, the voice, and the main button |
+| `alarm` | `#B3304D` | Problems, removing |
+
+Keep lamp rare, so eyes know where to tap.
+
+## Type
+
+Baloo 2 for headings, with its Bengali and Tamil sisters. Noto Sans for text. Both are free and made for Indian scripts. A phone downloads only the scripts it shows. Body text is 17 px, and never under 16 px in a field, since iPhones zoom in on smaller ones.
+
+## Layout
+
+- Phone first, one column, readable on a laptop.
+- One main button on each screen. The grandparent's is very large.
+- Loading shapes hold the real place, so nothing jumps.
+- An empty screen says what will appear, and how to get it.
+
+## Motion
+
+- Each move has a job: the voice line shows that the phone hears you, a button presses in, cards slide with the finger.
+- Most take under a third of a second. Night and the line are slower on purpose.
+- With reduced motion set on the phone, moves are switched off.
+- No confetti, no bouncing, no sound that starts by itself.
+
+## Words
+
+- Plain and short. Say what happens when you tap.
+- Problems say what went wrong and what to do, and that the story is safe when it is.
+- Grandparents read their own language. Say it so that it fits any grandmother or grandfather, and any faith.

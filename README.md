@@ -4,7 +4,7 @@ Grandparents start a story in their own language. Kids hear it at bedtime, then 
 
 **Live:** https://nearhome-inky.vercel.app. The [sample story](https://nearhome-inky.vercel.app/demo) opens without an account.
 
-Built for the Sarvam Year-End Hackathon, Call Family More track. Work in progress: this page grows with the app.
+Built for the Sarvam Year-End Hackathon, Call Family More track. Work in progress: see [what is built and what is not](docs/STATUS.md).
 
 ## Why
 
@@ -14,7 +14,7 @@ Many children cannot speak their grandparents' language well, and calls get shor
 
 1. A parent makes an account and sends the grandparent a private link.
 2. The grandparent taps once, records a story, and stops before the ending. No app, no password.
-3. Sarvam turns the recording into picture-book cards with English, and three words to learn.
+3. Sarvam turns the recording into story cards with English, and three words to learn.
 4. The parent listens first and says yes.
 5. The child hears the real voice, and calls to find out what happened.
 
@@ -38,30 +38,17 @@ Open `/setup-check` on your site to see what is still missing.
 
 To run it on your computer, copy `.env.example` to `.env.local`, fill it in, and run `npm run dev`.
 
-## Check your changes
+## Docs
 
-```
-npm run check      # types, style and unit tests
-npm run test:db    # database access rules, on a throwaway Postgres
-```
-
-## Where things are
-
-```
-src/app         pages and routes
-src/features    family, record, story, kid: one folder for each part of the app
-src/lib         Sarvam and Supabase clients, languages
-src/ui          shared buttons, fields and layout
-supabase        tables, access rules, their tests, and mails
-tests           unit tests
-```
+- [What is built and what is not](docs/STATUS.md)
+- [Plan](docs/PLAN.md)
+- [Architecture](docs/ARCHITECTURE.md), [Database](docs/DATABASE.md), [Sarvam](docs/SARVAM.md), [Design](docs/DESIGN.md)
+- [Privacy](docs/PRIVACY.md), [Testing](docs/TESTING.md), [Deploy](docs/DEPLOY.md), [Later ideas](docs/LATER.md)
+- [How to work on the code](CONTRIBUTING.md)
 
 ## Privacy
 
-- No admin key exists in the app. The database itself decides who can see what, and only family members see a family's stories.
-- Private links work once, on one phone, and expire after 7 days.
-- A parent hears every story before the child does. Removing a story also removes its recording.
-- Recordings go to Sarvam to be turned into text.
+Only family members can open a family's stories, and a parent hears each story before the child does. Recordings go to Sarvam to be turned into text. [Read more](docs/PRIVACY.md).
 
 ## License
 
