@@ -1,6 +1,6 @@
 # Status
 
-As of Dec 25, 2026, app code at commit `0783a7a`. If code and this page differ, the code is right. Fix the page.
+As of Dec 25, 2026, with the bedtime copy and the new daily limits. If code and this page differ, the code is right. Fix the page.
 
 ## Built and really tested
 
@@ -12,7 +12,6 @@ Seen working on the live site, or proven by a test that runs the real thing.
 - **Old mail links:** a bad or expired link gets a clear message and a way to ask for a new one.
 - **Setup check page:** reads the live settings and says what is missing.
 - **Database access rules:** another family, a stranger, a child before approval, and used or replaced links are all refused. Tested on a real Postgres, outside Supabase.
-- **Daily limits and one-time cost counting:** tested in the database.
 - **Live deploy:** each push to `main` goes live by itself.
 - **Automatic checks:** types, style, unit tests, build and database rules run on each push.
 
@@ -29,6 +28,9 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 - **Voice note file:** parent can use one instead of a new recording.
 - **Recording to cards:** speech to text, cards, English, 3 words, stop point. Tested only with pretend Sarvam answers.
 - **Parent check:** listen, move the stop point, rename, approve, take out, remove.
+- **Bedtime copy:** made on the parent's phone when they approve, and stops before the ending. The WAV maker has unit tests. Not tried on a real phone, or with a 10 minute story.
+- **The ending is out of the child's reach:** rules for transcript, full recording and later cards. Tests are written, but have not run yet.
+- **Daily limits:** cost worked out in the database, limit by owner, 6 tries for each story. Tests are written, but have not run yet.
 - **Story without cards:** voice only, if Sarvam can't be used.
 - **Child's room:** approved stories, swipe cards, tap to hear the voice.
 - **Grandparent's screens in Hindi, Tamil and Bengali:** need a native speaker's check. Other languages show English there.

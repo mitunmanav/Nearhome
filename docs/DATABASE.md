@@ -10,11 +10,12 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | `members` | Person, role (`parent`, `child`, `grandparent`), language, what the child calls them, linked sign-in |
 | `invites` | Hash of the link's secret, person, expiry, when it was opened or replaced |
 | `consents` | Who agreed to what, and when. `recording` is noted when a grandparent opens their link |
-| `stories` | Status, recording path, transcript, stop point, approval |
+| `stories` | Status, recording path, stop point, path of the bedtime copy, approval |
+| `story_transcripts` | What was said, word by word. Kept apart because it can hold the ending |
 | `cards` | Order, original text, English, start and end second |
 | `words` | Word, how to say it, meaning, start and end second |
-| `usage_events` | What was used, for which story, estimated cost |
-| `private.limits` | One row: 3 stories a family a day, ₹60 a day for the whole app, 3 families for one parent |
+| `usage_events` | What was used, for which story, estimated cost, number of tries, and the family's owner. Stays when the family is deleted |
+| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, 6 tries for one item, 3 families for one parent |
 
 Still to add: questions, calls, drawings.
 
@@ -27,12 +28,19 @@ Row level security is on for every table. Someone outside the family can read an
 | See family members | Yes | Yes | Yes |
 | Make links | Yes | No | No |
 | Read stories | All | All in the family | Approved ones |
+| Read cards and words | All | All in the family | Up to the stop point |
+| Read what was said | Yes | Own stories | No |
+| Open the full recording | Yes | All in the family | No |
+| Open the bedtime copy | Yes | All in the family | Approved ones |
+| Make the bedtime copy | Yes | No | No |
 | Add or change a story | Yes | Own stories | No |
 | Approve | Yes | No | No |
 | Remove a story | Yes | Own stories | No |
 | See usage | Yes | No | No |
 
 A visitor who is not signed in can do one thing: look up a private link with its full secret, and see first names.
+
+**Approval and the bedtime copy go together.** A trigger on `stories` refuses approval without `kid_audio_path`. If the stop point moves and no new copy comes with it, the trigger clears both, so the child never hears an old cut.
 
 ## Functions
 
@@ -41,13 +49,22 @@ Work that needs more rights lives in the `private` schema, which the API does no
 - `create_family`, `create_invite`, `peek_invite`, `accept_invite`
 - `claim_story`: one phone at a time
 - `save_story_cards`: saves cards, words and stop point together
-- `reserve_usage`: checks limits and notes cost, once for each story
+- `reserve_usage(item, product_name)`: call it before every paid run. The first call checks the daily limits and notes the cost. Later calls count a try, and after 6 it refuses
+
+**The caller never says what something costs.** Any signed-in person can call these functions by hand, so `reserve_usage` finds the item, checks who is asking and works out the cost itself. For a new paid product, add a branch to its `case`, and the product's name to `types.ts`.
+
+Refusals: `limit_family`, `limit_app`, `limit_story`. The daily count goes by the family's owner, across all their families, deleted ones too.
 
 A private link works for 7 days and opens once. A new link cancels the old one, and moves the person to the new phone.
 
 ## Files
 
-One private bucket, `family`, for sound and pictures up to 25 MB. Path: `<family id>/stories/<story id>/recording.<ext>`. Files open through signed addresses that stop working after an hour.
+One private bucket, `family`, for sound and pictures up to 25 MB. Files open through signed addresses that stop working after an hour.
+
+- `<family id>/stories/<story id>/recording.<ext>`: the full recording
+- `<family id>/stories/<story id>/bedtime-<random>.wav`: the child's copy, up to the stop point
+
+File rules look at the story row, so remove files before the story. A grandparent who removes their own story may remove both files.
 
 ## Changing the database
 

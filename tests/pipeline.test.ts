@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { LimitReached, storyCostPaise, workOnStory, type StoryStore } from "@/features/story/pipeline";
+import { isLimit, LimitReached, workOnStory, type StoryStore } from "@/features/story/pipeline";
+import { reasonFor } from "@/features/story/status";
 import { sarvamClient } from "@/lib/sarvam/client";
 import type { Story } from "@/lib/supabase/types";
 
@@ -20,6 +21,7 @@ function fakeStore(row: Story | null, change: Partial<StoryStore> = {}) {
     readAudio: async () => new Blob(["audio"]),
     reserve: async () => void log.push("reserve"),
     saveJob: async (id) => void log.push(`job ${id}`),
+    readTranscript: async () => ({ text: "…", words }),
     saveTranscript: async () => void log.push("transcript"),
     saveCards: async (result) => { log.push("cards"); saved.cards = result; },
     fail: async (code) => { log.push("fail"); saved.code = code; },
@@ -77,12 +79,36 @@ describe("work on a story", () => {
     expect(log).toEqual([]);
   });
 
-  it("carries on after a restart without paying again", async () => {
+  it("carries on after a restart without paying for speech again, and counts the try", async () => {
     const { store, log } = fakeStore(story({ status: "transcribing", speech_job_id: "j1" }));
     const { sarvam, calls } = fakeSarvam();
     await workOnStory({ store, sarvam, sleep });
-    expect(log).toEqual(["transcript", "cards"]);
+    expect(log).toEqual(["transcript", "reserve", "cards"]);
     expect(calls.some((c) => c.path === "/speech-to-text/job/v1")).toBe(false);
+  });
+
+  it("makes cards from a saved transcript, and counts the try", async () => {
+    const { store, log, saved } = fakeStore(story({ status: "transcribed", speech_job_id: "j1" }));
+    const { sarvam, calls } = fakeSarvam();
+    await workOnStory({ store, sarvam, sleep });
+    expect(log).toEqual(["reserve", "cards"]);
+    expect(saved.cards?.cards).toHaveLength(2);
+    expect(calls.some((c) => c.path.startsWith("/speech-to-text"))).toBe(false);
+  });
+
+  it.each(["uploaded", "transcribing", "transcribed"] as const)("makes no cards from %s once the tries are used up", async (status) => {
+    const { store, saved } = fakeStore(story({ status, speech_job_id: "j1" }), { reserve: async () => { throw new LimitReached("limit_story"); } });
+    const { sarvam, calls } = fakeSarvam();
+    await workOnStory({ store, sarvam, sleep });
+    expect(saved).toEqual({ code: "limit_story" });
+    expect(calls.some((c) => ["/speech-to-text/job/v1", "/v2/chat/completions", "/translate"].includes(c.path))).toBe(false);
+  });
+
+  it("asks for a new start when the saved transcript is gone", async () => {
+    const { store, saved, log } = fakeStore(story({ status: "transcribed", speech_job_id: null }), { readTranscript: async () => null });
+    await workOnStory({ store, sarvam: fakeSarvam().sarvam, sleep });
+    expect(log).toEqual(["fail"]);
+    expect(saved.code).toBe("speech_failed");
   });
 
   it("lets go in time when speech is slow", async () => {
@@ -135,6 +161,10 @@ describe("work on a story", () => {
   });
 });
 
-it("estimates cost with tax", () => {
-  expect(storyCostPaise(300)).toBe(585);
+it("knows the limits, and has words for each", () => {
+  for (const code of ["limit_family", "limit_app", "limit_story"]) {
+    expect(isLimit(code)).toBe(true);
+    expect(reasonFor(code)).not.toBe(reasonFor("unexpected"));
+  }
+  expect(isLimit("not allowed")).toBe(false);
 });

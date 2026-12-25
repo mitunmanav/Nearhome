@@ -47,6 +47,10 @@ Keep the voice model's name in a setting, not in code, so it can change without 
 
 ## Cost
 
-Before a story starts, the app notes an estimate: speech at ₹0.49 a minute, plus ₹2.50 for cards and English, plus GST. That is about ₹6 for a 5 minute story. Daily limits are in the [database](DATABASE.md#tables), since Sarvam has no spending limit of its own.
+Before a story starts, the database notes an estimate: speech at ₹0.49 a minute, plus ₹2.50 for cards and English, plus GST. That is about ₹6 for a 5 minute story. The prices are in `private.story_cost_paise`.
+
+Every run that starts a speech job or makes cards asks `reserve_usage` first. The first run notes the cost. Later runs of the same story only add to its tries, up to 6, and their cost is not added to the day's total. So real spending can be higher than the noted sum when stories are tried again.
+
+Daily limits are in the [database](DATABASE.md#tables), since Sarvam has no spending limit of its own.
 
 Prices read on Dec 25, 2026, before GST: Translate and Bulbul ₹2 for 1,000 characters, Document AI ₹0.50 a page, Dictate ₹0.50 a minute.

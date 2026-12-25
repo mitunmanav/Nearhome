@@ -18,14 +18,15 @@ export default async function StoryPage({ params }: PageProps<"/home/stories/[id
   if (!id) notFound();
 
   const db = await serverClient();
-  const [{ data: story }, { data: cards }, { data: words }] = await Promise.all([
+  const [{ data: story }, { data: cards }, { data: words }, { data: transcript }] = await Promise.all([
     db
       .from("stories")
-      .select("id, status, error_code, approved_at, title, language, duration_seconds, stop_at_seconds, transcript, audio_path, teller_id")
+      .select("id, family_id, status, error_code, approved_at, title, language, duration_seconds, stop_at_seconds, audio_path, teller_id")
       .eq("id", id)
       .maybeSingle(),
     db.from("cards").select("position, text_original, text_english").eq("story_id", id).order("position"),
     db.from("words").select("position, word, romanised, meaning").eq("story_id", id).order("position"),
+    db.from("story_transcripts").select("text").eq("story_id", id).maybeSingle(),
   ]);
   if (!story) notFound();
 
@@ -36,6 +37,7 @@ export default async function StoryPage({ params }: PageProps<"/home/stories/[id
         story={story}
         cards={cards ?? []}
         words={words ?? []}
+        transcript={transcript?.text ?? null}
         url={await recordingUrl(db, story.audio_path)}
         childName={child?.display_name ?? "your child"}
         tellerName={teller ? callName(teller) : "your family"}

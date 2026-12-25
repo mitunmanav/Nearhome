@@ -1,9 +1,10 @@
 import "server-only";
 
+import type { SpokenWord } from "@/lib/sarvam/speech";
 import type { Db } from "@/lib/supabase/server";
 import type { Database, Json, Story } from "@/lib/supabase/types";
 import { bucket } from "./files";
-import { LimitReached, type StoryStore } from "./pipeline";
+import { isLimit, LimitReached, type StoryStore } from "./pipeline";
 
 
 
@@ -30,20 +31,25 @@ export function supabaseStore(db: Db, storyId: string): StoryStore {
       if (error) throw error;
       return data;
     },
-    async reserve(story, costPaise) {
-      const { error } = await db.rpc("reserve_usage", {
-        target_family: story.family_id,
-        target_item: story.id,
-        product: "story",
-        units: story.duration_seconds ?? 0,
-        cost_paise: costPaise,
-      });
-      if (error?.message === "limit_family" || error?.message === "limit_app") throw new LimitReached(error.message);
-      if (error) throw error;
+    async reserve(story) {
+      const { error } = await db.rpc("reserve_usage", { item: story.id, product_name: "story" });
+      if (!error) return;
+      const code = error.message;
+      throw isLimit(code) ? new LimitReached(code) : error;
     },
     saveJob: (jobId) => update({ speech_job_id: jobId, status: "transcribing", error_code: null }),
-    saveTranscript: (transcript) =>
-      update({ transcript: transcript.text, transcript_words: transcript.words as unknown as Json, status: "transcribed" }),
+    async readTranscript(story) {
+      const { data, error } = await db.from("story_transcripts").select("text, words").eq("story_id", story.id).maybeSingle();
+      if (error) throw error;
+      return data && { text: data.text, words: data.words as SpokenWord[] };
+    },
+    async saveTranscript(story, transcript) {
+      const { error } = await db
+        .from("story_transcripts")
+        .upsert({ story_id: story.id, family_id: story.family_id, text: transcript.text, words: transcript.words as unknown as Json });
+      if (error) throw error;
+      await update({ status: "transcribed" });
+    },
     async saveCards({ title, stopAt, cards, words }) {
       const { error } = await db.rpc("save_story_cards", {
         target_story: storyId,

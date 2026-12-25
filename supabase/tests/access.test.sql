@@ -36,6 +36,9 @@ end $$;
 create function t.get(k text) returns text language sql as $$ select value from t.kept where key = k $$;
 create function t.keep(k text, v text) returns void language sql as $$
   insert into t.kept values (k, v) on conflict (key) do update set value = excluded.value $$;
+create function t.story(story text, fam text, teller text) returns void language sql as $$
+  insert into public.stories (id, family_id, teller_id, language, audio_path, audio_type)
+    values (story::uuid, t.get(fam)::uuid, t.get(teller)::uuid, 'hi-IN', t.get(fam) || '/stories/' || story || '/recording.webm', 'audio/webm') $$;
 
 set role authenticated;
 
@@ -50,6 +53,7 @@ select t.keep('linkKid', public.create_invite(t.get('meera')::uuid));
 
 select t.login('b1');
 select t.keep('famB', public.create_family('Das family', 'Rik', 'Tuli', 'Mina', 'Thakuma', 'bn-IN')::text);
+select t.keep('mina', (select id::text from public.members where role = 'grandparent'));
 select t.refused(format('select public.create_invite(%L)', t.get('nani')), 'other parent makes link', 'not allowed');
 
 -- Links
@@ -72,34 +76,88 @@ insert into public.stories (id, family_id, teller_id, language, audio_path, audi
   values ('11111111-1111-1111-1111-111111111111', t.get('famA')::uuid, t.get('nani')::uuid, 'hi-IN',
           t.get('famA') || '/stories/11111111-1111-1111-1111-111111111111/recording.webm', 'audio/webm', now());
 select t.check((select approved_at is null from public.stories), 'story never starts approved');
+select t.keep('folder', t.get('famA') || '/stories/11111111-1111-1111-1111-111111111111');
+select t.keep('cut1', t.get('folder') || '/bedtime-aaaaaaaa-0001.wav');
+select t.keep('cut2', t.get('folder') || '/bedtime-aaaaaaaa-0002.wav');
+select t.refused(format($$insert into public.stories (id, family_id, teller_id, language, audio_path, audio_type) values (gen_random_uuid(), %L, %L, 'hi-IN', %L, 'audio/webm')$$,
+  t.get('famA'), t.get('nani'), t.get('cut1')), 'recording that poses as a bedtime copy', 'wrong place');
 insert into storage.objects (bucket_id, name) values ('family', (select audio_path from public.stories));
 select t.refused(format($$insert into storage.objects (bucket_id, name) values ('family', %L)$$, t.get('famA') || '/stray.webm'), 'stray file');
 select t.check((select count(*) from public.claim_story('11111111-1111-1111-1111-111111111111')) = 1, 'first phone claims work');
 select t.check((select count(*) from public.claim_story('11111111-1111-1111-1111-111111111111')) = 0, 'second phone waits');
 select public.save_story_cards('11111111-1111-1111-1111-111111111111', 'The crow', 12.5,
-  '[{"position":1,"text_original":"एक कौआ था","text_english":"There was a crow","start_seconds":0,"end_seconds":4}]',
-  '[{"position":1,"word":"कौआ","romanised":"kaua","meaning":"crow","start_seconds":1,"end_seconds":1.5}]');
+  '[{"position":1,"text_original":"एक कौआ था","text_english":"There was a crow","start_seconds":0,"end_seconds":4},
+    {"position":2,"text_original":"उसे प्यास लगी","text_english":"It was thirsty","start_seconds":4,"end_seconds":12.6},
+    {"position":3,"text_original":"पानी ऊपर आ गया","text_english":"The water rose","start_seconds":12,"end_seconds":20}]',
+  '[{"position":1,"word":"कौआ","romanised":"kaua","meaning":"crow","start_seconds":1,"end_seconds":1.5},
+    {"position":2,"word":"पानी","romanised":"paani","meaning":"water","start_seconds":14,"end_seconds":15},
+    {"position":3,"word":"प्यास","romanised":"pyaas","meaning":"thirst","start_seconds":null,"end_seconds":null}]');
 select t.check((select status from public.stories) = 'ready', 'cards make it ready');
+insert into public.story_transcripts (story_id, family_id, text, words)
+  values ('11111111-1111-1111-1111-111111111111', t.get('famA')::uuid, 'The whole story', '[]')
+  on conflict (story_id) do update set text = excluded.text, words = excluded.words;
+select t.check((select count(*) from public.story_transcripts) = 1, 'teller saves and reads what was said');
+select t.check((select count(*) from public.cards) = 3 and (select count(*) from public.words) = 3, 'teller sees every card and word');
 select t.refused($$update public.stories set approved_at = now()$$, 'grandparent approves', 'only a parent');
+
+-- Only a parent makes the child's copy, and only in the story's own folder
+select t.refused(format($$insert into storage.objects (bucket_id, name) values ('family', %L)$$, t.get('cut1')), 'grandparent sends a bedtime copy', 'row-level security');
+select t.refused(format('update public.stories set kid_audio_path = %L', t.get('cut1')), 'grandparent sets a bedtime copy', 'only a parent');
+select t.login('b1');
+select t.refused(format($$insert into storage.objects (bucket_id, name) values ('family', %L)$$, t.get('cut1')), 'other parent sends a bedtime copy', 'row-level security');
+select t.refused(format('update public.stories set kid_audio_path = %L', t.get('cut1')), 'other parent sets a bedtime copy');
+select t.login('a1');
+select t.refused(format($$insert into storage.objects (bucket_id, name) values ('family', %L)$$, t.get('famA') || '/stories/22222222-2222-2222-2222-222222222222/bedtime-aaaaaaaa.wav'), 'bedtime copy for no story', 'row-level security');
+select t.refused(format($$insert into storage.objects (bucket_id, name) values ('family', %L)$$, t.get('folder') || '/bedtime-aaaaaaaa/../recording.wav'), 'bedtime copy with a crooked name', 'row-level security');
+select t.refused($$update public.stories set kid_audio_path = audio_path$$, 'full recording as bedtime copy', 'wrong place');
+select t.refused($$update public.stories set approved_at = now()$$, 'approval without a bedtime copy', 'needs a bedtime copy');
+insert into storage.objects (bucket_id, name) values ('family', t.get('cut1')), ('family', t.get('cut2'));
+select t.check((select count(*) from public.story_transcripts) = 1, 'parent reads what was said');
 
 -- Child waits for approval
 select t.login('a3', true);
 select t.check((select count(*) from public.stories) = 0, 'child sees nothing before approval');
 select t.check((select count(*) from public.cards) = 0, 'child sees no cards before approval');
+select t.check((select count(*) from public.words) = 0, 'child sees no words before approval');
 select t.check((select count(*) from storage.objects) = 0, 'child hears nothing before approval');
 select t.check((select count(*) from public.invites) = 0, 'child sees no links');
 select t.login('a1');
-update public.stories set approved_at = now();
+update public.stories set approved_at = now(), kid_audio_path = t.get('cut1');
 select t.check((select approved_by = auth.uid() from public.stories), 'approval names the parent');
 select t.login('a2', true);
 select t.refused($$update public.stories set stop_at_seconds = 99$$, 'teller moves stop after approval', 'only a parent');
+select t.refused($$update public.stories set kid_audio_path = null$$, 'teller unsets the bedtime copy', 'only a parent');
 select t.login('a3', true);
 select t.check((select count(*) from public.stories) = 1, 'child sees approved story');
-select t.check((select count(*) from public.cards) = 1 and (select count(*) from public.words) = 1, 'child sees cards');
-select t.check((select count(*) from storage.objects) = 1, 'child hears approved story');
+select t.check((select array_agg(position order by position) from public.cards) = array[1, 2]::smallint[], 'child sees cards up to the stop point only');
+select t.check((select array_agg(position order by position) from public.words) = array[1, 3]::smallint[], 'child sees words up to the stop point only');
+select t.check((select array_agg(name) from storage.objects) = array[t.get('cut1')], 'child can open the bedtime copy and nothing else');
+select t.check((select count(*) from public.story_transcripts) = 0, 'child cannot read what was said');
+select t.refused(format($$insert into public.story_transcripts (story_id, family_id, text) values ('11111111-1111-1111-1111-111111111111', %L, 'x')$$, t.get('famA')), 'child writes what was said', 'row-level security');
+select t.refused($$update public.story_transcripts set text = 'x'$$, 'child changes what was said');
+select t.refused($$select transcript from public.stories$$, 'transcript on the story itself', 'does not exist');
+select t.refused(format($$insert into storage.objects (bucket_id, name) values ('family', %L)$$, t.get('folder') || '/bedtime-aaaaaaaa-0003.wav'), 'child sends a bedtime copy', 'row-level security');
+select t.refused($$delete from storage.objects$$, 'child removes files');
 select t.refused($$update public.stories set title = 'x'$$, 'child edits story');
 select t.refused($$delete from public.stories$$, 'child deletes story');
-select t.refused(format($$insert into public.stories (id, family_id, teller_id, language, audio_path, audio_type) values (gen_random_uuid(), %L, %L, 'hi-IN', 'x', 'audio/webm')$$, t.get('famA'), t.get('nani')), 'child tells as nani');
+select t.refused($$select t.story('77777777-7777-7777-7777-777777777777', 'famA', 'nani')$$, 'child tells as nani', 'row-level security');
+
+-- Moving the stop point without a new copy takes the story out of the room
+select t.login('a1');
+select t.refused($$update public.stories set kid_audio_path = null$$, 'approved story loses its copy', 'needs a bedtime copy');
+update public.stories set stop_at_seconds = 5;
+select t.check((select approved_at is null and approved_by is null and kid_audio_path is null from public.stories), 'moving the stop point clears copy and approval');
+select t.login('a3', true);
+select t.check((select count(*) from public.stories) + (select count(*) from public.cards) + (select count(*) from storage.objects) = 0, 'child loses the story until it is approved again');
+select t.login('a1');
+update public.stories set approved_at = now(), kid_audio_path = t.get('cut1');
+update public.stories set stop_at_seconds = 12.5, kid_audio_path = t.get('cut2');
+select t.check((select approved_at is not null from public.stories), 'stop point and new copy together keep the approval');
+select t.login('a3', true);
+select t.check((select array_agg(name) from storage.objects) = array[t.get('cut2')], 'child can open the new copy, not the old one');
+select t.login('a1');
+delete from storage.objects where name = t.get('cut1');
+select t.check((select count(*) from storage.objects) = 2, 'parent removes the old copy');
 
 -- Outsiders: other parent, stranger, nobody
 reset role;
@@ -110,6 +168,7 @@ begin
   perform t.check(not exists (select 1 from public.invites where family_id = t.get('famA')::uuid), label || ' invites');
   perform t.check(not exists (select 1 from public.consents where family_id = t.get('famA')::uuid), label || ' consents');
   perform t.check(not exists (select 1 from public.stories where family_id = t.get('famA')::uuid), label || ' stories');
+  perform t.check(not exists (select 1 from public.story_transcripts where family_id = t.get('famA')::uuid), label || ' transcripts');
   perform t.check(not exists (select 1 from public.cards where family_id = t.get('famA')::uuid), label || ' cards');
   perform t.check(not exists (select 1 from public.words where family_id = t.get('famA')::uuid), label || ' words');
   perform t.check(not exists (select 1 from public.usage_events where family_id = t.get('famA')::uuid), label || ' usage');
@@ -122,8 +181,11 @@ select t.login('b1');
 select t.refused(format('update public.families set name = ''x'' where id = %L', t.get('famA')), 'other parent renames');
 select t.refused(format('delete from public.families where id = %L', t.get('famA')), 'other parent deletes');
 select t.refused(format('update public.stories set title = ''x'' where family_id = %L', t.get('famA')), 'other parent edits story');
-select t.refused(format($$insert into public.stories (id, family_id, teller_id, language, audio_path, audio_type) values (gen_random_uuid(), %L, %L, 'hi-IN', 'x', 'audio/webm')$$, t.get('famB'), t.get('nani')), 'story with foreign teller');
-select t.refused(format('select public.reserve_usage(%L, gen_random_uuid(), ''story'', 1, 1)', t.get('famA')), 'other parent spends', 'not allowed');
+select t.refused($$select t.story('77777777-7777-7777-7777-777777777777', 'famB', 'nani')$$, 'story with foreign teller', 'foreign key');
+select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story')$$, 'other parent spends', 'not allowed');
+-- A story in one's own family must not open a file in another family
+select t.refused(format($$insert into public.stories (id, family_id, teller_id, language, audio_path, audio_type) values (gen_random_uuid(), %L, %L, 'bn-IN', %L, 'audio/webm')$$,
+  t.get('famB'), t.get('mina'), t.get('folder') || '/recording.webm'), 'story that points at another family''s recording', 'wrong place');
 select t.refused($$insert into public.usage_events (family_id, product, units, cost_paise) values (gen_random_uuid(), 'x', 1, 0)$$, 'usage by hand', 'permission denied');
 select t.refused($$insert into public.members (family_id, role, display_name) values (gen_random_uuid(), 'parent', 'x')$$, 'member by hand', 'permission denied');
 select t.refused($$update public.members set role = 'parent'$$, 'role change', 'permission denied');
@@ -134,18 +196,49 @@ select set_config('request.jwt.claims', '', false);
 select t.refused('select * from public.stories', 'signed out reads', 'permission denied');
 select t.refused($$select public.create_family('x','x','x','x','x','hi-IN')$$, 'signed out makes family', 'permission denied');
 select t.refused($$select public.accept_invite('x')$$, 'signed out joins', 'permission denied');
+select t.refused('select * from public.story_transcripts', 'signed out reads what was said', 'permission denied');
+select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story')$$, 'signed out spends', 'permission denied');
 select t.check(public.peek_invite('x') is null, 'signed out may peek with a token only');
 
 -- Limits
 reset role; set role authenticated;
+select t.login('a3', true);
+select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story')$$, 'child spends', 'not allowed');
 select t.login('a2', true);
-select public.reserve_usage(t.get('famA')::uuid, '22222222-2222-2222-2222-222222222222', 'story', 5, 600) from generate_series(1, 5);
+select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'voice')$$, 'unknown product', 'unknown_product');
+select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', null)$$, 'no product', 'unknown_product');
+select t.refused($$select public.reserve_usage(gen_random_uuid(), 'story')$$, 'story that is not there', 'not allowed');
+select t.refused(format('select public.reserve_usage(%L::uuid, gen_random_uuid(), ''story'', 1, 999999)', t.get('famA')), 'caller picks the cost', 'does not exist');
+select t.refused($$select private.story_cost_paise(1)$$, 'cost formula by hand', 'permission denied');
+do $$ begin
+  for i in 1..5 loop perform public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story'); end loop;
+end $$;
 select t.login('a1');
-select t.check((select count(*) from public.usage_events) = 1, 'retrying one story is paid once');
+select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story');
+select t.check((select count(*) = 1 and sum(tries) = 6 from public.usage_events), 'one story is paid once, and its tries are counted');
+select t.check((select cost_paise = 874 and units = 600 from public.usage_events), 'a story of unknown length counts as 10 minutes');
+select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story')$$, 'seventh try', 'limit_story');
+select t.refused($$update public.usage_events set tries = 1$$, 'tries by hand', 'permission denied');
 select t.login('a2', true);
-select public.reserve_usage(t.get('famA')::uuid, gen_random_uuid(), 'story', 5, 600) from generate_series(1, 2);
-select t.refused(format('select public.reserve_usage(%L, gen_random_uuid(), ''story'', 1, 1)', t.get('famA')), 'fourth story in a day', 'limit_family');
-select t.refused(format('select public.reserve_usage(%L, gen_random_uuid(), ''voice'', 1, 999999)', t.get('famA')), 'over the daily rupee cap', 'limit_app');
+select t.story('22222222-2222-2222-2222-222222222222', 'famA', 'nani');
+select t.story('33333333-3333-3333-3333-333333333333', 'famA', 'nani');
+select t.story('44444444-4444-4444-4444-444444444444', 'famA', 'nani');
+update public.stories set duration_seconds = 300 where id = '22222222-2222-2222-2222-222222222222';
+select public.reserve_usage('22222222-2222-2222-2222-222222222222', 'story');
+select public.reserve_usage('33333333-3333-3333-3333-333333333333', 'story');
+select t.refused($$select public.reserve_usage('44444444-4444-4444-4444-444444444444', 'story')$$, 'fourth story in a day', 'limit_family');
+select t.login('a1');
+select t.check((select cost_paise = 585 from public.usage_events where item_id = '22222222-2222-2222-2222-222222222222'), 'five minutes cost 585 paise');
+
+-- The whole app's limit. 874 + 585 + 874 paise are noted by now.
+reset role; update private.limits set app_paise_per_day = 3000; set role authenticated;
+select t.login('b1');
+select t.story('55555555-5555-5555-5555-555555555555', 'famB', 'mina');
+select t.refused($$select public.reserve_usage('55555555-5555-5555-5555-555555555555', 'story')$$, 'over the daily rupee cap', 'limit_app');
+reset role; update private.limits set app_paise_per_day = 6000; set role authenticated;
+select public.reserve_usage('55555555-5555-5555-5555-555555555555', 'story');
+select t.check((select count(*) from public.usage_events) = 1, 'another owner has their own daily stories');
+delete from public.families where id = t.get('famB')::uuid;
 
 -- A new link moves a person to a new phone; the old phone loses access.
 select t.login('a1');
@@ -156,10 +249,30 @@ select t.check(public.accept_invite(t.get('linkNani2')) = 'grandparent', 'new ph
 select t.login('a2', true);
 select t.check((select count(*) from public.families) = 0, 'old phone loses access');
 
+-- A teller may remove their own story, with every file in its folder and none outside it
+select t.login('c1', true);
+delete from storage.objects;
+reset role;
+select t.check((select count(*) from storage.objects) = 0, 'teller empties the folder of their own story');
+insert into storage.objects (bucket_id, name) values ('family', t.get('famA') || '/stories/99999999-9999-9999-9999-999999999999/recording.webm');
+set role authenticated;
+select t.refused($$delete from storage.objects$$, 'teller removes files of no story of theirs');
+
 -- Deleting a family leaves nothing behind
 select t.login('a1');
 delete from public.families where id = t.get('famA')::uuid;
 reset role;
 select t.check((select count(*) from public.stories) + (select count(*) from public.cards) + (select count(*) from public.words)
-  + (select count(*) from public.invites) + (select count(*) from public.consents) = 0, 'family delete is complete');
+  + (select count(*) from public.story_transcripts) + (select count(*) from public.invites) + (select count(*) from public.consents) = 0, 'family delete is complete');
+
+-- ...except the notes of what was spent, so a new family doesn't get a fresh limit
+select t.check((select count(*) = 3 and count(family_id) = 0 from public.usage_events where owner_id = '00000000-0000-0000-0000-0000000000a1'), 'usage outlives the family');
+set role authenticated;
+select t.login('a1');
+select t.check((select count(*) from public.usage_events) = 0, 'notes of a deleted family are not shown');
+select t.keep('famC', public.create_family('Rao again', 'Anu', 'Meera', 'Lakshmi', 'Nani', 'hi-IN')::text);
+select t.keep('nani2', (select id::text from public.members where role = 'grandparent'));
+select t.story('66666666-6666-6666-6666-666666666666', 'famC', 'nani2');
+select t.refused($$select public.reserve_usage('66666666-6666-6666-6666-666666666666', 'story')$$, 'fourth story after deleting the family', 'limit_family');
+reset role;
 drop schema t cascade;

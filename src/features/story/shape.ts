@@ -126,4 +126,10 @@ export function toWords(plan: StoryPlan, sentences: Sentence[]): WordDraft[] {
   return words;
 }
 
+/**
+ * True if a card or word is over by the stop point. The child sees nothing later.
+ * A very short card may end up to 0.1 seconds late from rounding. The database has the same rule.
+ */
+export const endsInTime = (end: number, stopAt: number) => Math.round((end - stopAt) * 100) <= 10;
+
 const round = (seconds: number) => Math.round(seconds * 100) / 100;

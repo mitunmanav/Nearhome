@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { plainPlan, stopPoint, toCards, toSentences, toWords } from "@/features/story/shape";
+import { endsInTime, plainPlan, stopPoint, toCards, toSentences, toWords } from "@/features/story/shape";
 
 const say = (text: string, start: number) =>
   text.split(" ").map((word, i) => ({ text: word, start: start + i * 0.5, end: start + i * 0.5 + 0.4 }));
@@ -13,6 +13,13 @@ const spoken = [
   ...say("पानी ऊपर आ गया।", 12),
 ];
 const sentences = toSentences(spoken);
+
+it("shows the child only what is over by the stop point, give or take rounding", () => {
+  expect(endsInTime(12.5, 12.5)).toBe(true);
+  expect(endsInTime(0.8, 0.7)).toBe(true);
+  expect(endsInTime(12.61, 12.5)).toBe(false);
+  expect(endsInTime(20, 12.5)).toBe(false);
+});
 
 describe("sentences", () => {
   it("splits at Indian and Latin full stops", () => {

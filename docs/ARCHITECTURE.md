@@ -16,6 +16,7 @@ One Next.js app is both the website and the small server behind it. Supabase hol
 
 - **The database decides who may see what.** The server acts as the signed-in person, so a mistake in a page can't open another family's stories. The app has no admin key. See [Database](DATABASE.md).
 - **Grandparents and children have no password.** A private link ties their phone to one person in the family, through a Supabase anonymous sign-in. The link is spent by a tap, not by opening the page, because chat apps open links to draw a preview.
+- **The child's account can't reach the ending.** Hiding it on the page is not enough, since the child's phone can ask the database directly. So the child gets a separate sound file that stops before the ending, and the rules refuse the full recording, the transcript and later cards.
 - **AI points, code decides.** Sarvam 105B picks sentence numbers and copies words. It never writes story text. Code then drops anything after the ending.
 - **Every step is safe to repeat.** The phone picks the story's id, so sending twice makes one story.
 
@@ -38,7 +39,9 @@ stateDiagram-v2
 4. Each step saves its result. If the server stops halfway, an open story page starts the work again every minute.
 5. A parent listens, moves the stop point if needed, and approves. Only then does it show in the child's room.
 
-**Waiting is not failing.** When Sarvam has no key, no credit or no time, or a daily limit is reached, the story keeps its place and `error_code` says why. `src/features/story/status.ts` turns codes into words.
+**The bedtime copy.** On approval, the parent's browser unpacks the recording, keeps start to stop point, and uploads it as WAV: mono, 16-bit, 16 kHz. Every phone plays WAV, it needs no extra library, and 10 minutes is about 19 MB. Path, stop point and approval are then saved in one step, so a lost connection changes nothing. Moving the stop point later makes a new copy and removes the old one. Code: `wav.ts`, `bedtime-copy.ts` and `letIn` in `actions.ts`, all in `src/features/story`.
+
+**Waiting is not failing.** When Sarvam has no key, no credit or no time, or a daily limit is reached, the story keeps its place and `error_code` says why. `src/features/story/status.ts` turns codes into words. One story gets 6 paid tries in all. After that it can still be used by voice.
 
 **Plan B.** If 105B's answer makes no sense, the story is split evenly into cards. If cards can't be made at all, a parent marks the stop point and uses the story by voice.
 

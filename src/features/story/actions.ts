@@ -12,7 +12,16 @@ import { bucket } from "./files";
 type Result = Promise<string | undefined>;
 
 const tryAgain = "That wasn't saved. Try again.";
+const changedElsewhere = "This story was changed on another phone. Look again, then try.";
+const tooEarly = "Pick a place at least 1 second into the story.";
 const storyId = z.uuid();
+const stopPoint = z
+  .number()
+  .min(1)
+  .max(620)
+  .transform((seconds) => Math.round(seconds * 100) / 100);
+
+const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
 const pages = ["/home", "/kid", "/tell"];
 
 async function change(id: string, values: Database["public"]["Tables"]["stories"]["Update"]): Result {
@@ -24,14 +33,59 @@ async function change(id: string, values: Database["public"]["Tables"]["stories"
   revalidatePath("/kid", "layout");
 }
 
-export async function setStopPoint(id: string, seconds: number): Result {
-  const at = z.number().min(1).max(620).safeParse(seconds);
-  if (!at.success) return "Pick a place at least 1 second into the story.";
-  return change(id, { stop_at_seconds: Math.round(at.data * 100) / 100 });
+async function readStory(id: string) {
+  if (!storyId.safeParse(id).success) return null;
+  const db = await serverClient();
+  const { data } = await db.from("stories").select("audio_path, kid_audio_path, approved_at").eq("id", id).maybeSingle();
+  return data;
 }
 
-export async function setApproved(id: string, approved: boolean): Result {
-  return change(id, { approved_at: approved ? new Date().toISOString() : null });
+/** If this fails, the file stays unused and no child can open it. It goes when the story is removed. */
+async function dropCopies(paths: (string | null)[]) {
+  const old = paths.filter((path) => path !== null);
+  if (!old.length) return;
+  const db = await serverClient();
+  await db.storage.from(bucket).remove(old);
+}
+
+/** Moves the stop point of a story that is not in the child's room. For one that is, see letIn. */
+export async function setStopPoint(id: string, seconds: number): Result {
+  const at = stopPoint.safeParse(seconds);
+  if (!at.success) return tooEarly;
+  const story = await readStory(id);
+  if (!story) return tryAgain;
+  if (story.approved_at) return changedElsewhere;
+  return change(id, { stop_at_seconds: at.data });
+}
+
+/**
+ * Puts a story in the child's room, or moves the stop point of one that is there.
+ * Stop point, bedtime copy and approval change in one step, or not at all.
+ */
+export async function letIn(id: string, seconds: number, path: string, how: "approve" | "move"): Result {
+  const at = stopPoint.safeParse(seconds);
+  if (!at.success) return tooEarly;
+  const story = await readStory(id);
+  if (!story || !path.startsWith(`${folderOf(story.audio_path)}/bedtime-`)) return tryAgain;
+
+  // Another parent may have taken it out while this page was open. Moving must not put it back.
+  const problem =
+    how === "move" && !story.approved_at
+      ? changedElsewhere
+      : await change(id, { stop_at_seconds: at.data, kid_audio_path: path, approved_at: story.approved_at ?? new Date().toISOString() });
+
+  // One of the two copies has no use now. Ask which one, because a lost answer doesn't mean a lost change.
+  const now = await readStory(id);
+  if (now) await dropCopies([path, story.kid_audio_path].filter((copy) => copy !== now.kid_audio_path));
+  return problem;
+}
+
+export async function takeOut(id: string): Result {
+  const story = await readStory(id);
+  if (!story) return tryAgain;
+  const problem = await change(id, { approved_at: null, kid_audio_path: null });
+  if (!problem) await dropCopies([story.kid_audio_path]);
+  return problem;
 }
 
 export async function renameStory(id: string, title: string): Result {
@@ -68,10 +122,16 @@ export async function skipCards(id: string, seconds: number): Result {
 export async function removeStory(id: string, goTo?: string): Result {
   if (!storyId.safeParse(id).success) return tryAgain;
   const db = await serverClient();
-  const { data: story } = await db.from("stories").select("audio_path").eq("id", id).maybeSingle();
+  const story = await readStory(id);
   if (story) {
-    // The file goes first. Its rule looks at the story, so the other order would leave the recording behind.
-    const { error: fileError } = await db.storage.from(bucket).remove([story.audio_path]);
+    // Files go first. Their rule looks at the story, so the other order would leave them behind.
+    // The folder is listed too, to catch a bedtime copy that was sent but never used.
+    const files = db.storage.from(bucket);
+    const folder = folderOf(story.audio_path);
+    const { data: found, error: listError } = await files.list(folder);
+    if (listError) return tryAgain;
+    const paths = [story.audio_path, story.kid_audio_path, ...found.map((file) => `${folder}/${file.name}`)];
+    const { error: fileError } = await files.remove([...new Set(paths.filter((path) => path !== null))]);
     if (fileError) return tryAgain;
     const { error } = await db.from("stories").delete().eq("id", id);
     if (error) return tryAgain;

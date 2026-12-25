@@ -5,6 +5,7 @@ import { z } from "zod";
 import { callName, requireRole } from "@/features/family/queries";
 import { Deck } from "@/features/kid/deck";
 import { recordingUrl } from "@/features/story/files";
+import { endsInTime } from "@/features/story/shape";
 import { serverClient } from "@/lib/supabase/server";
 import { ButtonLink } from "@/ui/button";
 import { Page } from "@/ui/layout";
@@ -18,10 +19,10 @@ export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[
 
   const db = await serverClient();
   const [{ data: story }, { data: cards }, { data: words }] = await Promise.all([
-    // The transcript is left out on purpose: it can hold the ending.
+    // Only the bedtime copy. The full recording holds the ending.
     db
       .from("stories")
-      .select("title, language, stop_at_seconds, audio_path, teller_id")
+      .select("title, language, stop_at_seconds, kid_audio_path, teller_id")
       .eq("id", id)
       .not("approved_at", "is", null)
       .maybeSingle(),
@@ -35,15 +36,16 @@ export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[
   return (
     <Page home="/open" aside={<ButtonLink href="/kid" look="quiet">All stories</ButtonLink>}>
       <Deck
-        url={await recordingUrl(db, story.audio_path)}
+        url={await recordingUrl(db, story.kid_audio_path)}
         story={{
           title: story.title ?? "A new story",
           teller: teller ? callName(teller) : "Your family",
           language: story.language,
           stopAt,
-          // A parent can move the stopping place earlier after the cards were made.
-          cards: (cards ?? []).filter((card) => card.start_seconds < stopAt),
-          words: (words ?? []).filter((word) => (word.end_seconds ?? 0) <= stopAt),
+          // A parent can move the stopping place earlier after the cards were made. The
+          // database hides later cards from the child. This hides them from a parent looking in.
+          cards: (cards ?? []).filter((card) => endsInTime(card.end_seconds, stopAt)),
+          words: (words ?? []).filter((word) => endsInTime(word.end_seconds ?? word.start_seconds ?? 0, stopAt)),
         }}
       />
     </Page>

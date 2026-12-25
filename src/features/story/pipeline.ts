@@ -1,6 +1,6 @@
 import { findLanguage } from "@/lib/languages";
 import { SarvamError, type SarvamRequest } from "@/lib/sarvam/client";
-import { readSpeechJob, startSpeechJob, type SpokenWord, type Transcript } from "@/lib/sarvam/speech";
+import { readSpeechJob, startSpeechJob, type Transcript } from "@/lib/sarvam/speech";
 import { translate } from "@/lib/sarvam/translate";
 import type { Story } from "@/lib/supabase/types";
 import { planStory, type StoryPlan } from "./plan";
@@ -17,9 +17,12 @@ export type StoryStore = {
   release(): Promise<void>;
   names(story: Story): Promise<string[]>;
   readAudio(story: Story): Promise<Blob>;
-  reserve(story: Story, costPaise: number): Promise<void>;
+  /** Asked before every paid run. The database works out the cost and counts the tries. */
+  reserve(story: Story): Promise<void>;
   saveJob(jobId: string): Promise<void>;
-  saveTranscript(transcript: Transcript): Promise<void>;
+  /** What was said, if an earlier run saved it. */
+  readTranscript(story: Story): Promise<Transcript | null>;
+  saveTranscript(story: Story, transcript: Transcript): Promise<void>;
   saveCards(result: { title: string; stopAt: number; cards: (CardDraft & { text_english: string | null })[]; words: WordDraft[] }): Promise<void>;
   fail(code: string): Promise<void>;
   /** Not a failure: the story waits, and the family sees why. */
@@ -34,16 +37,13 @@ type Tools = {
   sleep?: (ms: number) => Promise<unknown>;
 };
 
-const gst = 1.18;
-const speechPaisePerMinute = 49;
-const cardsPaise = 250;
+const limitCodes = ["limit_family", "limit_app", "limit_story"] as const;
+type LimitCode = (typeof limitCodes)[number];
 
-export function storyCostPaise(seconds: number) {
-  return Math.ceil(((seconds / 60) * speechPaisePerMinute + cardsPaise) * gst);
-}
+export const isLimit = (code: string | undefined): code is LimitCode => limitCodes.some((limit) => limit === code);
 
 export class LimitReached extends Error {
-  constructor(readonly code: "limit_family" | "limit_app") {
+  constructor(readonly code: LimitCode) {
     super(code);
     this.name = "LimitReached";
   }
@@ -56,11 +56,12 @@ export async function workOnStory({ store, sarvam, budgetMs = 240_000, now = Dat
 
   try {
     let jobId = story.speech_job_id;
-    let transcript: Transcript | null =
-      story.status === "transcribed" ? { text: story.transcript ?? "", words: (story.transcript_words ?? []) as SpokenWord[] } : null;
+    let transcript = story.status === "transcribed" ? await store.readTranscript(story) : null;
+    let reserved = false;
 
     if (story.status === "uploaded") {
-      await store.reserve(story, storyCostPaise(story.duration_seconds ?? 600));
+      await store.reserve(story);
+      reserved = true;
       jobId = await startSpeechJob(sarvam, {
         data: await store.readAudio(story),
         fileName: story.audio_path.split("/").pop() ?? "recording",
@@ -74,18 +75,21 @@ export async function workOnStory({ store, sarvam, budgetMs = 240_000, now = Dat
     }
 
     while (!transcript) {
-      const job = await readSpeechJob(sarvam, jobId ?? "");
+      if (!jobId) return await store.fail("speech_failed");
+      const job = await readSpeechJob(sarvam, jobId);
       if (job.state === "failed") return await store.fail("speech_failed");
       if (job.state === "done") {
         transcript = job.transcript;
         if (!transcript.words.some((w) => w.text.trim())) return await store.fail("nothing_heard");
-        await store.saveTranscript(transcript);
+        await store.saveTranscript(story, transcript);
       } else {
         if (now() + 4_000 > finishBy) return await store.release();
         await sleep(4_000);
       }
     }
 
+    // Cards cost money too, so a run that only makes cards also counts as a try.
+    if (!reserved) await store.reserve(story);
     await store.saveCards(await makeCards(sarvam, transcript, story.language));
   } catch (error) {
     if (error instanceof LimitReached) return await store.wait(error.code);

@@ -11,6 +11,7 @@ const reasons: Record<string, string> = {
   sarvam_bad_reply: "Sarvam's answer didn't make sense. Try again.",
   limit_family: "Your family made 3 stories with cards today. This one can go on tomorrow.",
   limit_app: "Nearhome reached its limit for today. This story can go on tomorrow.",
+  limit_story: "The cards for this story were tried too many times. You can still use it by voice alone.",
   unexpected: "Something broke on our side. Try again.",
   speech_failed: "Sarvam couldn't read this recording.",
   speech_refused: "Sarvam couldn't read this recording.",

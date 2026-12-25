@@ -38,10 +38,10 @@ type StoryRow = {
   title: string | null;
   audio_path: string;
   audio_type: string;
+  /** The child's copy. It ends at the stop point. */
+  kid_audio_path: string | null;
   duration_seconds: number | null;
   stop_at_seconds: number | null;
-  transcript: string | null;
-  transcript_words: Json | null;
   speech_job_id: string | null;
   error_code: string | null;
   busy_until: string | null;
@@ -50,6 +50,9 @@ type StoryRow = {
   created_at: string;
   updated_at: string;
 };
+
+/** What was said, word by word. It can hold the ending, so the child can't read it. */
+type TranscriptRow = { story_id: string; family_id: string; text: string; words: Json; created_at: string };
 
 type CardRow = {
   id: string;
@@ -101,6 +104,11 @@ export type Database = {
         "id" | "family_id" | "teller_id" | "language" | "audio_path" | "audio_type",
         [Link<"stories_teller_id_family_id_fkey", "teller_id", "members">]
       >;
+      story_transcripts: Table<
+        TranscriptRow,
+        "story_id" | "family_id" | "text" | "words",
+        [Link<"story_transcripts_story_id_family_id_fkey", "story_id", "stories">]
+      >;
       cards: Table<CardRow, "story_id" | "family_id", [Link<"cards_story_id_family_id_fkey", "story_id", "stories">]>;
       words: Table<WordRow, "story_id" | "family_id", [Link<"words_story_id_family_id_fkey", "story_id", "stories">]>;
     };
@@ -125,10 +133,7 @@ export type Database = {
         Args: { target_story: string; story_title: string; stop_at: number; card_rows: Json; word_rows: Json };
         Returns: undefined;
       };
-      reserve_usage: {
-        Args: { target_family: string; target_item: string; product: string; units: number; cost_paise: number };
-        Returns: undefined;
-      };
+      reserve_usage: { Args: { item: string; product_name: "story" }; Returns: undefined };
     };
     Enums: { member_role: MemberRole; story_status: StoryStatus };
     CompositeTypes: Record<never, never>;
