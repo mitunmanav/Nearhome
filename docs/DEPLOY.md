@@ -60,5 +60,6 @@ A new relay password can need up to 2 minutes, so the first call after a quiet t
 | Calls ring but don't connect | "Relay for calls" in `/setup-check`, then Vercel's logs. Look for `relay_failed` |
 | "The call line isn't open" | The newest database change must be applied. Calls must not be switched off for this grandparent |
 | "Trying your own story isn't open" on `/demo/try` | `SARVAM_API_KEY`, credit at Sarvam, and the newest database change. In Vercel's logs, look for `visitor_try_not_reserved` or `visitor_try_failed` |
+| "Trying a recipe isn't open" on `/demo/recipe` | The same. Look for `visitor_recipe_not_reserved` or `visitor_recipe_failed` |
 | "Visitors have used up today's tries" | Nothing is wrong. The pot is `visitor_paise_per_day` in `private.limits` |
 | Cards never finish | Vercel's logs. Look for `story_work_failed` |

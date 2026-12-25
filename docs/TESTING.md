@@ -39,6 +39,7 @@ On each push, `.github/workflows/check.yml` runs all of these.
 13. Repeat with Android recording and iPhone listening, and the other way round.
 14. Watch a grandparent do step 3 without help.
 15. Open `/demo` as a stranger, on a phone and on a laptop, and go through every step. Then `/demo/try` with a real voice, on Android and on an iPhone. Each card plays the right piece, and it stops before the ending.
+    Open `/demo/ring` on a laptop, scan the code with a phone, and call. Then again with the phone on mobile data. Then `/demo/recipe` with a real handwritten page: every amount on the cards must be the one on the paper.
 16. Record a story that tells its ending, and set the stop point after it. The review page warns. Move the stop point earlier, and it checks again. As a child, nothing of this shows.
 17. As a parent, agree to drawings being described. On the grandparent's phone, tap the button under a drawing, also on an iPhone. The voice starts, and a second tap is quick. Take the yes back, and the button is gone.
 18. In a new account, say the names instead of typing, in English and in Hindi. Deny the microphone once. Typing still works.

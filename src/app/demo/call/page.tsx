@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 
 import { SampleFrame } from "@/features/sample/frame";
@@ -28,6 +29,12 @@ export default function SampleCallPage() {
             Draw the ending
           </ButtonLink>
           <p className="mt-3 text-day/80">Your drawing stays in this browser.</p>
+          <p className="mt-5 text-lg short:mt-3 short:text-base">
+            Have a second phone or computer near you?{" "}
+            <Link href="/demo/ring" className="font-semibold text-lamp underline underline-offset-4">
+              Try a real call between the two
+            </Link>
+          </p>
         </div>
       </div>
     </SampleFrame>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ForReal } from "@/features/sample/for-real";
 import { SampleFrame } from "@/features/sample/frame";
 import { CrowPicture } from "@/features/sample/pictures";
 import { child, sampleStory, steps, teller } from "@/features/sample/sample";
@@ -73,6 +74,7 @@ export default function Sample() {
             </li>
           ))}
         </ol>
+        <ForReal />
       </div>
       <SiteFooter />
     </SampleFrame>

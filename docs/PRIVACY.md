@@ -40,15 +40,17 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 - **A drawing, only if a parent agreed** in the family settings, and only when the grandparent taps to hear it. Just the picture is sent, without names, title or story. What is written on the drawing itself can be seen. The description then goes to be translated and spoken. A drawing saved from a parent's phone needs the yes for every child in the family.
 - **A recording of names, only if the parent taps "Say the names instead".** It holds the names in it. Nearhome keeps neither the recording nor what was heard, until the parent saves the form.
 - **The photo of a recipe,** when somebody sends one. The page says so before. Its text goes on to be sorted into cards and translated. Take care with a page that holds more than the recipe.
-- From a visitor who tries their own story: the recording and its text, after a grown-up agrees. No names.
+- From a visitor who tries their own story or recipe: the recording or the photo, and its text, after a grown-up agrees. No names.
 
 How long Sarvam keeps data is set in your own Sarvam account. Check its settings before real families use your copy. For photos of recipes, Sarvam's own docs disagree: one page says 8 days, another 45. Removing a recipe in Nearhome does not remove Sarvam's copy earlier.
 
 ## Visitors without an account
 
-- **Sample family:** made-up people. "And then?" and the call are pretend: nothing is sent, nobody is rung and the microphone stays off.
+- **Sample family:** made-up people. "And then?" and the call in the walk-through are pretend: nothing is sent, nobody is rung and the microphone stays off.
 - **A visitor's drawing** stays in their browser. It never goes to a server, and they can take it out of the sample book.
 - **A visitor's own story:** goes through our server to Sarvam, and comes back as cards. Nearhome writes no sound, text or cards to a database, a file or a log. It is gone when the page is closed.
+- **A visitor's recipe:** the photo goes the same way as a visitor's story, and nothing of it is kept either.
+- **A visitor's call:** goes straight from one phone to the other, as in a family. The two phones find each other on a line with a random name, which stands after the `#` of the link and so never reaches a web server. Supabase carries that line. Nobody's name is asked.
 - **What stays:** one note in the database that somebody tried, with the time and cost, and one in the browser that today's try is used. Neither says who it was or what was said.
 
 ## Calls

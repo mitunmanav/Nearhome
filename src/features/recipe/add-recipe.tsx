@@ -26,7 +26,7 @@ type Props = {
 };
 
 /** Handwriting needs more detail than a drawing. Document AI takes JPEG, not WebP. */
-const forReading = { longest: 2400, types: ["image/jpeg"] };
+export const forReading = { longest: 2400, types: ["image/jpeg"] };
 
 /** One photo of a recipe on paper. A grandparent reads this in their language, a parent in English. */
 export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Props) {
@@ -179,7 +179,7 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
   );
 }
 
-function Pick({ label, camera = false, quiet = false, busy, onFile }: { label: string; camera?: boolean; quiet?: boolean; busy: boolean; onFile: (file: File) => void }) {
+export function Pick({ label, camera = false, quiet = false, busy, onFile }: { label: string; camera?: boolean; quiet?: boolean; busy: boolean; onFile: (file: File) => void }) {
   const look = quiet ? "text-leaf underline underline-offset-4" : camera ? "min-h-18 bg-lamp text-2xl hover:bg-lamp-deep" : "min-h-16 border-2 border-ink text-xl hover:bg-ink/5";
   return (
     <label

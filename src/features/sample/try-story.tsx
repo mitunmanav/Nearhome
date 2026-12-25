@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Deck, type KidStory } from "@/features/kid/deck";
 import { clock } from "@/features/record/format";
@@ -14,6 +14,7 @@ import { Button, ButtonLink } from "@/ui/button";
 import { Field, Select } from "@/ui/field";
 import { Problem } from "@/ui/layout";
 
+import { noteTry, useTriedToday } from "./once-a-day";
 import { longestTrySeconds, tryReply, type TryProblem } from "./try-limits";
 
 const says: Record<TryProblem | "offline" | "short", string> = {
@@ -32,22 +33,7 @@ const worthAnother: (keyof typeof says)[] = ["busy", "offline"];
 const shortestSeconds = 5;
 const usualName = "Nani";
 
-/** One try a day in each browser. Only a polite limit: the real one is the visitors' pot in the database. */
 const triedKey = "nearhome-tried";
-const today = () => new Date().toDateString();
-const triedToday = () => {
-  try {
-    return localStorage.getItem(triedKey) === today();
-  } catch {
-    return false;
-  }
-};
-const noteTry = () => {
-  try {
-    localStorage.setItem(triedKey, today());
-  } catch {}
-};
-const never = () => () => undefined;
 const nothing = () => undefined;
 
 /** A visitor tells half a story and sees its cards. Recording and cards live in this page only. */
@@ -59,7 +45,7 @@ export function TryStory() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<keyof typeof says | null>(null);
   const [made, setMade] = useState<{ story: KidStory; url: string } | null>(null);
-  const tried = useSyncExternalStore(never, triedToday, () => false);
+  const tried = useTriedToday(triedKey);
 
   const done = useCallback((next: Take) => {
     if (next.seconds < shortestSeconds) return setProblem("short");
@@ -84,7 +70,7 @@ export function TryStory() {
       const response = await fetch(`/api/try?language=${language}`, { method: "POST", headers: { "content-type": take.type }, body: take.sound });
       const reply = tryReply.parse(await response.json());
       if (reply.ok) {
-        noteTry();
+        noteTry(triedKey);
         address.current = URL.createObjectURL(take.sound);
         setMade({ story: { ...reply.story, teller: name.trim() || usualName, language }, url: address.current });
       } else setProblem(reply.problem);

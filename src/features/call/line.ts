@@ -10,10 +10,15 @@ const openAgainMs = 30_000;
 /** Closing takes a moment. A new line with the same name has to wait for it, or it is closed too. */
 const closing = new Map<string, Promise<unknown>>();
 
+/** The line of one family's grandparent. */
+export const supabaseLine: OpenLine = (elderId, on) => privateLine(lineName(elderId), on);
+
+/** For two visitors without an account. Who knows the random id is in, as with a private link. */
+export const tryLine: OpenLine = (id, on) => privateLine(`try:${id}`, on);
+
 /** A private Supabase Realtime channel. The database decides who may join. */
-export const supabaseLine: OpenLine = (elderId, on) => {
+const privateLine: OpenLine = (name, on) => {
   const db = browserClient();
-  const name = lineName(elderId);
   let over = false;
   let channel: ReturnType<typeof db.channel> | null = null;
   let retry: ReturnType<typeof setTimeout> | undefined;

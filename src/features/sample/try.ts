@@ -65,7 +65,7 @@ export function firstLetters(words: SpokenWord[], most: number) {
 }
 
 /** Never pays twice for the same translation, and never lets a visitor wait for minutes. */
-function thrifty(request: SarvamRequest): SarvamRequest {
+export function thrifty(request: SarvamRequest): SarvamRequest {
   const known = new Map<string, Promise<unknown>>();
   return <T>(path: string, ...[reply, options = {}]: [Parameters<typeof request<T>>[1], Parameters<typeof request<T>>[2]?]) => {
     const ask = () => request(path, reply, { ...options, timeoutMs: Math.min(options.timeoutMs ?? 20_000, 40_000), tries: 2 });

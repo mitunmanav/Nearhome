@@ -934,6 +934,27 @@ select t.check((select count(*) = 10 and sum(cost_paise) = 2000 and count(family
 update private.limits set visitor_paise_per_day = 4000, app_paise_per_day = 2199;
 set role anon;
 select t.refused('select public.reserve_visitor_try()', 'visitor over the daily rupee cap', 'limit_app');
+select t.refused('select public.reserve_visitor_recipe()', 'visitor''s recipe over the daily rupee cap', 'limit_app');
+reset role; update private.limits set app_paise_per_day = 6000, visitor_paise_per_day = 2470;
+set role anon;
+select t.refused('select public.reserve_visitor_recipe()', 'visitor''s recipe that is one paisa too much', 'limit_visitors');
+reset role; update private.limits set visitor_paise_per_day = 2471;
+set role anon;
+select public.reserve_visitor_recipe();
+select t.refused('select private.note_visitor(0, 1)', 'visitor names a cost', 'permission denied');
+reset role;
+select t.check((select count(*) = 1 from public.usage_events where product = 'visitor' and cost_paise = 471 and units = 1 and family_id is null and owner_id is null), 'a recipe is noted with its own cost');
+delete from public.usage_events where product = 'visitor' and cost_paise = 471;
+
+-- Two visitors may talk on a line with a random name, and on no other
+set role anon;
+select t.line_open('try:0b5c7c0e-6d1f-4a55-9d3b-2f8f0c1d2e3f', 'visitor on a try line');
+select t.line_shut(odd, 'visitor on a crooked line') from unnest(array['try:', 'try:x', 'try:*', 'try:%', 'Try:0b5c7c0e-6d1f-4a55-9d3b-2f8f0c1d2e3f', 'try:0b5c7c0e-6d1f-4a55-9d3b-2f8f0c1d2e3f:x', E'try:0b5c7c0e-6d1f-4a55-9d3b-2f8f0c1d2e3f\n', ' try:0b5c7c0e-6d1f-4a55-9d3b-2f8f0c1d2e3f', 'call:0b5c7c0e-6d1f-4a55-9d3b-2f8f0c1d2e3f', t.get('line')]) as odd;
+set role authenticated;
+select t.login('b1');
+select t.line_open('try:0b5c7c0e-6d1f-4a55-9d3b-2f8f0c1d2e3f', 'parent of another family on a try line');
+select t.line_shut(t.get('line'), 'and still not on this family''s line');
+set role anon;
 reset role; update private.limits set app_paise_per_day = 6000, visitor_paise_per_day = 2000;
 set role authenticated;
 select t.login('a1');

@@ -60,7 +60,7 @@ export function CallScreen({ room, view, call, back }: Props) {
   const nudge = elderText(call.side === "family" ? call.language : "en-IN").text.callNudge;
   const whatsapp = (
     <a
-      href={`https://wa.me/?text=${encodeURIComponent(`${nudge} ${site}/call`)}`}
+      href={`https://wa.me/?text=${encodeURIComponent(call.invitation ?? `${nudge} ${site}/call`)}`}
       target="_blank"
       rel="noreferrer"
       className={pill}
@@ -201,7 +201,7 @@ export function CallScreen({ room, view, call, back }: Props) {
         more = <p>{text.overMore}</p>;
         buttons = (
           <>
-            {call.side === "family" && <DrawEnding endings={call.endings ?? []} text={text} />}
+            {call.side === "family" && <DrawEnding endings={call.endings ?? []} at={call.drawAt} text={text} />}
             {back}
           </>
         );
@@ -236,7 +236,7 @@ export function CallScreen({ room, view, call, back }: Props) {
     middle = <Hoop dark lamp className={`${hoop} low:hidden`} />;
     buttons = (
       <>
-        <DrawEnding endings={call.endings ?? []} text={text} />
+        <DrawEnding endings={call.endings ?? []} at={call.drawAt} text={text} />
         {dial}
         {back}
       </>
@@ -259,10 +259,10 @@ export function CallScreen({ room, view, call, back }: Props) {
 }
 
 /** One button if the story is known. Otherwise the newest stories, because only the child knows which one it was. */
-function DrawEnding({ endings, text }: { endings: Ending[]; text: CallText }) {
+function DrawEnding({ endings, at, text }: { endings: Ending[]; at?: string; text: CallText }) {
   if (endings.length === 1) {
     return (
-      <ButtonLink href={drawAddress(endings[0].id)} className="min-h-18 w-full text-2xl">
+      <ButtonLink href={at ?? drawAddress(endings[0].id)} className="min-h-18 w-full text-2xl">
         {text.draw}
       </ButtonLink>
     );

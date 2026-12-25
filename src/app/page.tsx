@@ -1,6 +1,7 @@
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
 
+import { ForReal } from "@/features/sample/for-real";
 import { clothLook, type Cloth } from "@/ui/art/cloth";
 import { Hoop } from "@/ui/art/hoop";
 import { EveningTall, EveningWide, MeeraPicture, NaniPicture, TogetherPicture } from "@/ui/art/scenes";
@@ -64,6 +65,9 @@ export default function Welcome() {
             Only Nani knows how it ends. So Meera calls her.
           </Patch>
         </ul>
+        <div className="mt-10">
+          <ForReal />
+        </div>
         <p className="mt-8 max-w-[75ch] text-soft">Only your family can open your family&apos;s stories. A parent hears each one first.</p>
         <SiteFooter />
       </section>

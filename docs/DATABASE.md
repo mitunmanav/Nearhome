@@ -65,7 +65,7 @@ Row level security is on for every table. Someone outside the family can read an
 | Add, change or remove it | Yes | No | No |
 | See usage | Yes | No | No |
 
-A visitor who is not signed in can do two things: look up a private link with its full secret and see first names, and note a try of their own story.
+A visitor who is not signed in can do three things: look up a private link with its full secret and see first names, note a try of their own story or recipe, and use a call line named `try:<random id>`.
 
 **Approval and the bedtime copy go together.** A trigger on `stories` refuses approval without `kid_audio_path`. If the stop point moves and no new copy comes with it, the trigger clears both, so the child never hears an old cut.
 
@@ -115,6 +115,8 @@ Work that needs more rights lives in the `private` schema, which the API does no
 - `save_recipe_english`: adds English to cards whose text hasn't changed since
 - `set_drawing_consent(kid, agreed)`, and `may_describe(drawing)` to ask it
 - `reserve_visitor_try()`: call it before a visitor's story is paid. It checks the visitors' pot and the app's limit, and notes ₹2, the most that one try can cost. So visitors have 10 tries a day together. Anyone may call it, signed in or not
+
+- `reserve_visitor_recipe()`: the same for a visitor's recipe, with its own cost of ₹4.71, from the same pot
 
 **Anyone can empty the visitors' pot.** The function is open, so a stranger can call it by hand 10 times, and visitors can't try their own story until the next day. We accept that. It costs no money, because only our server can call Sarvam. It adds 10 rows at most. It can't touch a family's stories, daily stories or data, and at least ₹40 a day stay for families. The sample family keeps working.
 

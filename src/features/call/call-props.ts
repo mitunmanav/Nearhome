@@ -17,6 +17,10 @@ export type CallProps = {
   name: string;
   /** Everyone in the family, by member id. */
   names: Record<string, string>;
+  /** What goes on WhatsApp in place of "I'm calling you" and the address of the call. */
+  invitation?: string;
+  /** Where the drawing screen is, if not at the story. */
+  drawAt?: string;
   /** The grandparent's phone number, for a normal call. Only for the family's side. */
   phone?: string;
   /** No phone of the grandparent has opened Nearhome, so a website call would reach nobody. */

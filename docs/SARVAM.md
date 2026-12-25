@@ -89,7 +89,7 @@ It asks for the Sarvam key and never shows, saves or prints it. Sarvam's latest 
 | Event | Means |
 | --- | --- |
 | `cards_split_evenly` | 105B's plan wasn't used: `bad_reply` or `no_cards` |
-| `visitor_try_sarvam` | A visitor's try ended in a Sarvam problem |
+| `visitor_try_sarvam`, `visitor_recipe_sarvam` | A visitor's try ended in a Sarvam problem |
 | `story_check_failed`, `drawing_words_failed`, `setup_names_failed` | An extra failed, or reached a limit |
 | `recipe_split_by_line` | 105B's plan for a recipe wasn't used |
 | `recipe_confidence_missing` | Document AI didn't say how sure it was |
@@ -99,6 +99,8 @@ It asks for the Sarvam key and never shows, saves or prints it. Sarvam's latest 
 Before a story starts, the database notes an estimate: speech at ₹0.49 a minute, plus ₹2.50 for cards and English, plus GST. That is about ₹6 for a 5 minute story. The prices are in `private.story_cost_paise`.
 
 Every run that starts a speech job or makes cards asks `reserve_usage` first. The first run notes the cost. Later runs of the same story only add to its tries, up to 6, and their cost is not added to the day's total. So real spending can be higher than the noted sum when stories are tried again.
+
+**A visitor's recipe** is noted by `reserve_visitor_recipe` as ₹4.71, the same as a family's, because it goes through the same steps and sizes.
 
 **The extras** each note the most that one normal run can cost, GST included:
 

@@ -13,7 +13,10 @@ import { Button } from "@/ui/button";
 import type { freshPhoto } from "./actions";
 import { RecipePhoto, type PhotoOf } from "./photo";
 
-export type CookCard = Pick<Card, "position" | "part" | "text_original" | "text_english">;
+export type CookCard = Pick<Card, "position" | "part" | "text_original" | "text_english"> & {
+  /** What was hard to read. In a family it was asked and settled before anyone cooks. */
+  unclear?: string[];
+};
 
 type Props = { title: string; cookName: string; language: string; cards: CookCard[]; photo: PhotoOf; fresh?: typeof freshPhoto };
 
@@ -44,6 +47,11 @@ export function Cook({ title, cookName, language, cards, photo, fresh }: Props) 
               {card.part === "ingredients" ? "What you need" : "What to do"}, card {at + 1} of {cards.length}
             </p>
             <Words card={card} language={language} large />
+            {!!card.unclear?.length && (
+              <p className="mt-4 rounded-2xl bg-sky p-4 wrap-anywhere">
+                Hard to read, so look at the paper: {card.unclear.map((piece) => `“${piece}”`).join(", ")}
+              </p>
+            )}
           </div>
         </section>
 
