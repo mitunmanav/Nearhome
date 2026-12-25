@@ -7,7 +7,7 @@ import { browserClient } from "@/lib/supabase/client";
 import { Button } from "@/ui/button";
 import { Field } from "@/ui/field";
 import { Problem } from "@/ui/layout";
-import { problemText } from "./auth-problems";
+import { passwordRule, problemText } from "./auth-problems";
 
 export function PasswordForm() {
   const router = useRouter();
@@ -28,7 +28,7 @@ export function PasswordForm() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <h1 className="text-4xl">Your new password</h1>
-      <Field label="New password" name="password" type="password" minLength={8} autoComplete="new-password" hint="At least 8 letters or numbers" required />
+      <Field label="New password" name="password" type="password" minLength={8} autoComplete="new-password" hint={passwordRule} required />
       {problem && <Problem>{problem}</Problem>}
       <Button type="submit" disabled={busy}>
         {busy ? "Saving" : "Save password"}

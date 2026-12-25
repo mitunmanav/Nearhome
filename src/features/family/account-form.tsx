@@ -7,7 +7,7 @@ import { browserClient } from "@/lib/supabase/client";
 import { Button, ButtonLink } from "@/ui/button";
 import { Field } from "@/ui/field";
 import { Problem } from "@/ui/layout";
-import { problemText } from "./auth-problems";
+import { passwordRule, problemText } from "./auth-problems";
 import { CheckMail } from "./check-mail";
 import { returnAddress } from "./mail-link";
 
@@ -66,7 +66,7 @@ export function AccountForm({ startWith }: { startWith: "create" | "sign-in" }) 
         type="password"
         minLength={creating ? 8 : undefined}
         autoComplete={creating ? "new-password" : "current-password"}
-        hint={creating ? "At least 8 letters or numbers" : undefined}
+        hint={creating ? passwordRule : undefined}
         required
       />
       {problem && <Problem>{problem}</Problem>}

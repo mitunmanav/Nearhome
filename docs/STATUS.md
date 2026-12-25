@@ -8,6 +8,7 @@ Seen working on the live site, or proven by a test that runs the real thing.
 
 - **Front page:** opens, with the line that draws itself.
 - **Start and forgot password pages:** open and read well at phone width.
+- **Sign up:** a real account, made on the live site on Dec 25. The mail came through Resend, and its button confirmed the account and signed in.
 - **Old mail links:** a bad or expired link gets a clear message and a way to ask for a new one.
 - **Setup check page:** reads the live settings and says what is missing.
 - **Database access rules:** another family, a stranger, a child before approval, and used or replaced links are all refused. The ending stays out of the child's reach. Daily limits, "And then?", call lines, drawings, visitors' tries, the four extras and the small gaps hold too. Tested on a real Postgres in GitHub Actions, outside Supabase. No real person has used them yet.
@@ -18,8 +19,8 @@ Seen working on the live site, or proven by a test that runs the real thing.
 
 Code is there. Some parts ran with made-up data. None has been used by a real person yet.
 
-- **Sign up and sign in:** email and password, "check your mail", send again.
-- **Confirm email and new password:** no real mail has been sent yet.
+- **Sign in again and send the mail again:** with email and password.
+- **New password:** its mail is connected, but none has been sent yet.
 - **Family setup:** parent, one child, one grandparent, language.
 - **Private links:** make one, send on WhatsApp or copy, open with one tap.
 - **Recording:** big button, live voice line, listen, tell again, send.
@@ -72,7 +73,6 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 
 ## Waiting on setup
 
-- A mail service, then the two mail texts in `supabase/mail`.
 - The two Realtime steps for calls, and a relay account at Metered. Without the relay, some calls on mobile data won't connect.
 
 The Sarvam key is set on the live site, and anonymous sign-ins are on. Steps for the rest are in the [main README](../README.md#set-up-your-own). `/setup-check` shows what is left.
