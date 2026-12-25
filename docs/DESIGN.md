@@ -8,6 +8,8 @@ The line draws itself, and stops before it closes. The gap is the ending. Only a
 
 Kids mode reads as one story thread, never a menu of features: story, bedtime, "And then?", the call, the drawing, the family book. The front page shows these as five patches in that order, and only the call and the drawing get large pictures, because they are the two big moments. In the sample family, each thing a visitor can try for real sits in the step it belongs to: their own story with bedtime, a real call with the call, a recipe with the family book. In the child's room the newest story carries its one next step, from what is saved: ask the grandparent, then draw the ending, then see it in the family book. A call is not saved for a story, so it is never a step there.
 
+"For grown-ups" is the second mode. It gets one line on the front page and one under the steps of the sample family, each linking to `/demo/grown-ups`, so the children's story keeps the page.
+
 You see the line today in the logo, on the front page, in the voice line while recording, around the picture of every story, and in the family book. There a story with a drawing has a closed line. The piece that closes it is lamp yellow, because the ending was the missing piece.
 
 ## The look: a grandmother's quilt

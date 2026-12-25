@@ -79,6 +79,13 @@ export default function Sample() {
             </li>
           ))}
         </ol>
+        {/* After the children's thread, the second mode in one line. */}
+        <p className="text-lg">
+          <span className="font-heading font-bold">Grown-ups get a story too.</span> {teller} leaves her busy daughter a few seconds, and the rest comes on a call.{" "}
+          <Link href="/demo/grown-ups" className="inline-flex min-h-12 items-center font-semibold text-leaf underline underline-offset-4">
+            See how
+          </Link>
+        </p>
       </div>
       <SiteFooter />
     </SampleFrame>

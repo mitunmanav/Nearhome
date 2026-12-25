@@ -1,4 +1,5 @@
 import type { Viewport } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { clothLook, type Cloth } from "@/ui/art/cloth";
@@ -77,7 +78,14 @@ export default function Welcome() {
             Walk through a sample story
           </ButtonLink>
         </p>
-        <p className="mt-8 max-w-[75ch] text-soft">Only your family can open your family&apos;s stories. A parent hears each one first.</p>
+        {/* The second mode stays one line, so the story keeps the page. */}
+        <p className="mt-8 max-w-[60ch] text-lg">
+          <span className="font-heading font-bold">Grown-ups too.</span> Nani can leave her busy daughter a few seconds that stop before the best part.{" "}
+          <Link href="/demo/grown-ups" className="font-semibold text-leaf underline underline-offset-4">
+            See how
+          </Link>
+        </p>
+        <p className="mt-6 max-w-[75ch] text-soft">Only your family can open your family&apos;s stories. A parent hears each one first.</p>
         <SiteFooter />
       </section>
     </div>
