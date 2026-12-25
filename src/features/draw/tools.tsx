@@ -8,7 +8,7 @@ import { colours, sizes } from "./strokes";
 
 export type Brush = { colour: string; size: number; rubbing: boolean };
 
-const spot = "grid size-[min(3rem,13vw)] shrink-0 place-items-center rounded-full border-2 transition-transform active:scale-95";
+const spot = "grid size-[min(3rem,13.75vw)] shrink-0 place-items-center rounded-full border-2 transition-transform active:scale-95";
 const ring = (on: boolean) => (on ? "border-ink" : "border-transparent");
 
 type Props = { brush: Brush; onBrush: (change: Partial<Brush>) => void; started: boolean; canUndo: boolean; onUndo: () => void; onClear: () => void };

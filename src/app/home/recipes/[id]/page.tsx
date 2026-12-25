@@ -8,7 +8,7 @@ import { recordingUrl } from "@/features/story/files";
 import { RemoveButton } from "@/features/story/remove-button";
 import { serverClient } from "@/lib/supabase/server";
 import { ButtonLink } from "@/ui/button";
-import { WidePage } from "@/ui/wide-page";
+import { Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "Recipe" };
 
@@ -31,7 +31,7 @@ export default async function RecipePage({ params }: PageProps<"/home/recipes/[i
 
   const cook = people.find((p) => p.id === recipe.teller_id);
   return (
-    <WidePage home="/home" aside={<ButtonLink href="/home" look="quiet">Back to family</ButtonLink>}>
+    <Page wide home="/home" aside={<ButtonLink href="/home" look="quiet">Back to family</ButtonLink>}>
       <RecipeReview
         recipe={recipe}
         cards={cards ?? []}
@@ -42,6 +42,6 @@ export default async function RecipePage({ params }: PageProps<"/home/recipes/[i
       <div className="mt-10 border-t-2 border-line pt-4">
         <RemoveButton storyId={id} label="Remove this recipe" sure="Remove this recipe and its photo for everyone? It can't be brought back." goTo="/home" />
       </div>
-    </WidePage>
+    </Page>
   );
 }

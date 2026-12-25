@@ -54,7 +54,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note }
       <div aria-hidden="true" className="fixed inset-0 -z-10 bg-night" />
       <audio ref={audio} src={src} preload="auto" {...events} />
 
-      <main className="flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-8">
+      <main className="flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-8 short:grid short:max-w-3xl short:grid-cols-[auto_minmax(0,1fr)] short:content-center short:gap-x-10 short:gap-y-3">
         {/* Both texts share one place, so nothing moves when the story ends. */}
         <div className="grid items-end *:col-start-1 *:row-start-1">
           <div className={ended ? "invisible" : ""}>
@@ -65,8 +65,8 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note }
           <div role="status">{ended && <BedtimeEnd teller={teller} rests={!ask} />}</div>
         </div>
 
-        <div className="relative grid place-items-center">
-          <UnfinishedLine night width={3} done={ended ? 1 : lineDone(seconds, length)} open={ended} className="size-[min(18rem,45dvh)]" />
+        <div className="relative grid place-items-center short:col-start-1 short:row-span-2 short:row-start-1">
+          <UnfinishedLine night width={3} done={ended ? 1 : lineDone(seconds, length)} open={ended} className="size-[min(18rem,45dvh)] md:size-[min(24rem,45dvh)] short:size-[min(18rem,60dvh)]" />
           {!ended && (
             <button
               type="button"
@@ -80,7 +80,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note }
         </div>
 
         {/* As tall as the buttons with their longest answer, so the line stays in its place at the end. */}
-        <div className="flex min-h-38 max-w-80 flex-col">
+        <div className="flex min-h-38 max-w-80 flex-col short:min-h-0 short:justify-self-center">
           {ended ? (
             // Asking must not light up the room, so this tap doesn't reach `wake`.
             <div

@@ -68,97 +68,106 @@ export function Review({ story, cards, words, transcript, url, childName, teller
     run(() => (isReady ? setStopPoint(story.id, seconds) : skipCards(story.id, seconds)));
   };
 
+  const hasText = cards.length > 0 || words.length > 0 || transcript !== null;
+
   return (
-    <div className="flex flex-col gap-8">
-      <header>
-        <h1 className="text-4xl">{story.title ?? `A story from ${tellerName}`}</h1>
-        {isReady && (
-          <Button
-            look="quiet"
-            className="-ml-3"
-            disabled={busy}
-            onClick={() => {
-              const title = window.prompt("Name this story", story.title ?? "");
-              if (title) run(() => renameStory(story.id, title));
-            }}
-          >
-            Change name
-          </Button>
-        )}
-      </header>
-
-      <StopPicker
-        url={url}
-        seconds={story.duration_seconds ?? 0}
-        stopAt={story.stop_at_seconds}
-        busy={busy || working}
-        onPick={pick}
-      />
-
-      {working && (
-        <section aria-live="polite">
-          <h2 className="mb-3 text-2xl">Making the cards</h2>
-          <Waiting label="Making the cards" className="h-28" />
-          <p className="mt-3 text-soft">You can close this page. The work goes on without it.</p>
-        </section>
-      )}
-
-      {reason && (
-        <section className="rounded-3xl border-2 border-line p-5">
-          <p className="font-semibold">{reason}</p>
-          <p className="mt-1 text-soft">You can also use this story without cards. Mark above where bedtime stops.</p>
-          <Button look="plain" className="mt-4" disabled={busy} onClick={() => run(() => retryStory(story.id))}>
-            Try the cards again
-          </Button>
-        </section>
-      )}
-
-      {copying && (
-        <section aria-live="polite" className="rounded-3xl border-2 border-line p-5">
-          <p className="font-semibold">Making {childName}&apos;s copy, without the ending.</p>
-          <p className="mt-1 text-soft">Keep this page open. A long story can take a minute.</p>
-        </section>
-      )}
-
-      {problem && <Problem>{problem}</Problem>}
-
-      {isReady && story.stop_at_seconds !== null && <StoryCheck storyId={story.id} stopAt={story.stop_at_seconds} check={check} childName={childName} />}
-
-      {isReady && (
-        <section className={`rounded-3xl p-5 ${story.approved_at ? "bg-leaf text-sheet" : "bg-sheet"}`}>
-          <h2 className="text-2xl">{story.approved_at ? `In ${childName}'s room` : `Ready for ${childName}?`}</h2>
-          <p className="mt-1 mb-4">
-            {story.approved_at ? "It plays at bedtime and stops before the ending." : `${childName} can't see this story until you say yes.`}
-          </p>
-          {story.approved_at ? (
-            <div className="flex flex-wrap gap-2">
-              <ButtonLink href={`/kid/stories/${story.id}`}>See it as {childName}</ButtonLink>
-              <Button look="quiet" className="text-sheet hover:text-day" disabled={busy} onClick={() => run(() => takeOut(story.id))}>
-                Take it out
-              </Button>
-            </div>
-          ) : (
+    // On a laptop the voice and the yes stand beside what the computer wrote.
+    <div className={`grid items-start gap-x-14 gap-y-8 ${hasText ? "lg:grid-cols-2" : "max-w-2xl"}`}>
+      <div className="flex min-w-0 flex-col gap-8">
+        <header>
+          <h1 className="text-4xl wrap-anywhere">{story.title ?? `A story from ${tellerName}`}</h1>
+          {isReady && (
             <Button
-              className="w-full"
-              disabled={busy || !url || !story.stop_at_seconds}
-              onClick={() => story.stop_at_seconds && bringIn(story.stop_at_seconds, "approve")}
+              look="quiet"
+              className="-ml-6"
+              disabled={busy}
+              onClick={() => {
+                const title = window.prompt("Name this story", story.title ?? "");
+                if (title) run(() => renameStory(story.id, title));
+              }}
             >
-              {copying ? "One moment" : `Yes, ${childName} can hear it`}
+              Change name
             </Button>
           )}
-        </section>
-      )}
+        </header>
 
-      {cards.length > 0 && <CardTexts cards={cards} language={story.language} stopAt={story.stop_at_seconds} tellerName={tellerName} />}
-      {words.length > 0 && <WordTexts words={words} language={story.language} />}
+        <StopPicker
+          url={url}
+          seconds={story.duration_seconds ?? 0}
+          stopAt={story.stop_at_seconds}
+          busy={busy || working}
+          onPick={pick}
+        />
 
-      {transcript && (
-        <details className="border-t-2 border-line pt-4">
-          <summary className="min-h-11 cursor-pointer font-semibold">Everything {tellerName} said</summary>
-          <p lang={lang} dir={dir} className="mt-2 text-soft">
-            {transcript}
-          </p>
-        </details>
+        {working && (
+          <section aria-live="polite">
+            <h2 className="mb-3 text-2xl">Making the cards</h2>
+            <Waiting label="Making the cards" className="h-28" />
+            <p className="mt-3 text-soft">You can close this page. The work goes on without it.</p>
+          </section>
+        )}
+
+        {reason && (
+          <section className="rounded-3xl border-2 border-line p-5">
+            <p className="font-semibold">{reason}</p>
+            <p className="mt-1 text-soft">You can also use this story without cards. Mark above where bedtime stops.</p>
+            <Button look="plain" className="mt-4" disabled={busy} onClick={() => run(() => retryStory(story.id))}>
+              Try the cards again
+            </Button>
+          </section>
+        )}
+
+        {copying && (
+          <section aria-live="polite" className="rounded-3xl border-2 border-line p-5">
+            <p className="font-semibold">Making {childName}&apos;s copy, without the ending.</p>
+            <p className="mt-1 text-soft">Keep this page open. A long story can take a minute.</p>
+          </section>
+        )}
+
+        {problem && <Problem>{problem}</Problem>}
+
+        {isReady && story.stop_at_seconds !== null && <StoryCheck storyId={story.id} stopAt={story.stop_at_seconds} check={check} childName={childName} />}
+
+        {isReady && (
+          <section className={`rounded-3xl p-5 ${story.approved_at ? "bg-leaf text-sheet" : "bg-sheet"}`}>
+            <h2 className="text-2xl">{story.approved_at ? `In ${childName}'s room` : `Ready for ${childName}?`}</h2>
+            <p className="mt-1 mb-4">
+              {story.approved_at ? "It plays at bedtime and stops before the ending." : `${childName} can't see this story until you say yes.`}
+            </p>
+            {story.approved_at ? (
+              <div className="flex flex-wrap gap-2">
+                <ButtonLink href={`/kid/stories/${story.id}`}>See it as {childName}</ButtonLink>
+                <Button look="quiet" className="text-sheet hover:text-day" disabled={busy} onClick={() => run(() => takeOut(story.id))}>
+                  Take it out
+                </Button>
+              </div>
+            ) : (
+              <Button
+                className="w-full"
+                disabled={busy || !url || !story.stop_at_seconds}
+                onClick={() => story.stop_at_seconds && bringIn(story.stop_at_seconds, "approve")}
+              >
+                {copying ? "One moment" : `Yes, ${childName} can hear it`}
+              </Button>
+            )}
+          </section>
+        )}
+      </div>
+
+      {hasText && (
+        <div className="flex min-w-0 flex-col gap-8">
+          {cards.length > 0 && <CardTexts cards={cards} language={story.language} stopAt={story.stop_at_seconds} tellerName={tellerName} />}
+          {words.length > 0 && <WordTexts words={words} language={story.language} />}
+
+          {transcript && (
+            <details className="border-t-2 border-line pt-4">
+              <summary className="min-h-11 cursor-pointer font-semibold">Everything {tellerName} said</summary>
+              <p lang={lang} dir={dir} className="mt-2 text-soft">
+                {transcript}
+              </p>
+            </details>
+          )}
+        </div>
       )}
     </div>
   );

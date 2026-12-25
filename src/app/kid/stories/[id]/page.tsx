@@ -38,7 +38,7 @@ export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[
   const teller = people.find((p) => p.id === story.teller_id);
   const [url, ask] = await Promise.all([recordingUrl(db, story.kid_audio_path), askFor(id, teller)]);
   return (
-    <Page home="/open" aside={<ButtonLink href="/kid" look="quiet">All stories</ButtonLink>}>
+    <Page wide home="/open" aside={<ButtonLink href="/kid" look="quiet">All stories</ButtonLink>}>
       <Deck
         url={url}
         ask={ask}

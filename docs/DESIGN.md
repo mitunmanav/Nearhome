@@ -43,10 +43,17 @@ Baloo 2 for headings, with its Bengali and Tamil sisters. Noto Sans for text. Bo
 
 ## Layout
 
-- Phone first, one column, readable on a laptop.
-- The sample family also uses a wide screen: its steps stand beside the content on a laptop and above it on a phone or tablet. Text and pictures sit side by side where there is room.
-- Recipe screens use `src/ui/wide-page.tsx`: photo and cards stand side by side from tablet width on, and one above the other on a phone.
-- Family settings and the grandparent's cards use it too, in two columns from tablet width on. Settings have their own page, so that the family page stays about stories.
+- Every screen is made for a phone, a tablet and a laptop. None of them is a stretched version of another.
+- `Page` in `src/ui/layout.tsx` is the frame. By itself it is one narrow column, for a form or one single thing to do. With `wide` it uses the whole screen, and the content decides what stands side by side.
+- **Front page and sign-up:** the words beside the unfinished line. On a phone the line stands between the words and the buttons.
+- **Family page:** stories on the left, people on the right, from tablet width on. Settings have their own page, so that this one stays about stories.
+- **Checking a story:** on a laptop the voice and the yes stand beside what the computer wrote.
+- **Story room:** tiles in two columns on a tablet and three on a laptop. The newest story is the big one.
+- **Story cards:** the line stands above the page, and beside it on a wide screen. The arrow keys turn the page at once, and only a finger or a button slides it.
+- **Family book:** two columns once the book itself has the room.
+- **Recipes, family settings and the grandparent's cards:** two columns from tablet width on.
+- **Sample family:** its steps stand beside the content on a laptop, and above it on a phone or tablet.
+- **A phone on its side** is wide but low. The `short` variant in `src/app/globals.css` is for it: smaller text, and the buttons stay in sight.
 - One main button on each screen. The grandparent's is very large.
 - Loading shapes hold the real place, so nothing jumps.
 - An empty screen says what will appear, and how to get it.

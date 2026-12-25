@@ -41,7 +41,7 @@ export default async function StoryPage({ params }: PageProps<"/home/stories/[id
       : { is: transcript && findLanguage(story.language).thinks ? "needed" : "impossible" };
   const teller = people.find((p) => p.id === story.teller_id);
   return (
-    <Page home="/home" aside={<ButtonLink href="/home" look="quiet">All stories</ButtonLink>}>
+    <Page wide home="/home" aside={<ButtonLink href="/home" look="quiet">All stories</ButtonLink>}>
       <Review
         story={story}
         cards={cards ?? []}

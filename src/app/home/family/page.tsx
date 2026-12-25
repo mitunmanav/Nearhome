@@ -13,7 +13,7 @@ import { findLanguage } from "@/lib/languages";
 import { serverClient } from "@/lib/supabase/server";
 import type { Member } from "@/lib/supabase/types";
 import { ButtonLink } from "@/ui/button";
-import { WidePage } from "@/ui/wide-page";
+import { Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "Family settings" };
 
@@ -39,7 +39,7 @@ export default async function FamilySettings() {
   const facts = (person: Member) => ({ id: person.id, name: person.display_name, calledAs: person.called_as ?? "", language: person.language });
 
   return (
-    <WidePage home="/home" aside={<ButtonLink href="/home" look="quiet">Back to stories</ButtonLink>}>
+    <Page wide home="/home" aside={<ButtonLink href="/home" look="quiet">Back to stories</ButtonLink>}>
       <h1 className="text-4xl wrap-anywhere">{name}</h1>
       <RenameFamily key={name} name={name} />
 
@@ -73,7 +73,7 @@ export default async function FamilySettings() {
         <PersonFormButton label="Change your name" role="parent" person={facts(me)} />
         {family?.owner_id === me.user_id && <DeleteFamily name={name} />}
       </section>
-    </WidePage>
+    </Page>
   );
 }
 

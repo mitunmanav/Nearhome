@@ -7,7 +7,7 @@ import { Cook } from "@/features/recipe/cook";
 import { recordingUrl } from "@/features/story/files";
 import { serverClient } from "@/lib/supabase/server";
 import { ButtonLink } from "@/ui/button";
-import { WidePage } from "@/ui/wide-page";
+import { Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "Cook together" };
 
@@ -32,7 +32,7 @@ export default async function CookPage({ params }: PageProps<"/recipes/[id]">) {
 
   const cook = people.find((p) => p.id === recipe.teller_id);
   return (
-    <WidePage home="/open" aside={<ButtonLink href="/kid" look="quiet">All stories</ButtonLink>}>
+    <Page wide home="/open" aside={<ButtonLink href="/kid" look="quiet">All stories</ButtonLink>}>
       <Cook
         title={recipe.title ?? "A family recipe"}
         cookName={cook ? callName(cook) : "Our family"}
@@ -40,6 +40,6 @@ export default async function CookPage({ params }: PageProps<"/recipes/[id]">) {
         cards={cards}
         photo={{ id, url: await recordingUrl(db, recipe.photo_path), width: recipe.photo_width ?? 3, height: recipe.photo_height ?? 4 }}
       />
-    </WidePage>
+    </Page>
   );
 }

@@ -5,7 +5,7 @@ import { requireRole } from "@/features/family/queries";
 import { AddRecipe } from "@/features/recipe/add-recipe";
 import { elderText } from "@/features/story/elder-text";
 import { ButtonLink } from "@/ui/button";
-import { WidePage } from "@/ui/wide-page";
+import { Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "A recipe on paper" };
 
@@ -19,7 +19,8 @@ export default async function NewRecipePage({ searchParams }: PageProps<"/recipe
 
   const { text, lang } = elderText(me.language);
   return (
-    <WidePage
+    <Page
+      wide
       home="/open"
       aside={
         isParent ? (
@@ -34,6 +35,6 @@ export default async function NewRecipePage({ searchParams }: PageProps<"/recipe
       }
     >
       <AddRecipe childName={childName} teller={{ id: cook.id, familyId: cook.family_id, language: cook.language }} isParent={isParent} />
-    </WidePage>
+    </Page>
   );
 }

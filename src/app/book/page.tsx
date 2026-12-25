@@ -20,6 +20,7 @@ export default async function BookPage() {
   const { text, lang } = elderText(language);
   return (
     <Page
+      wide
       home="/open"
       aside={
         <ButtonLink href={backTo[me.role]} look="quiet" lang={lang}>

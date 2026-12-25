@@ -8,7 +8,7 @@ import { recordingUrl } from "@/features/story/files";
 import { OwnCards } from "@/features/story/own-cards";
 import { serverClient } from "@/lib/supabase/server";
 import { ButtonLink } from "@/ui/button";
-import { WidePage } from "@/ui/wide-page";
+import { Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "Your story" };
 
@@ -27,12 +27,12 @@ export default async function OwnStory({ params }: PageProps<"/tell/stories/[id]
 
   const { text, lang } = elderText(me.language);
   return (
-    <WidePage home="/open" aside={<ButtonLink href="/tell" look="quiet" lang={lang}>{text.call.back}</ButtonLink>}>
+    <Page wide home="/open" aside={<ButtonLink href="/tell" look="quiet" lang={lang}>{text.call.back}</ButtonLink>}>
       <div lang={lang}>
         <h1 className="text-4xl">{text.own.title}</h1>
         <p className="mt-3 max-w-[60ch] text-xl">{text.own.how}</p>
         <OwnCards cards={cards ?? []} storyLanguage={story.language} language={me.language} url={await recordingUrl(db, story.audio_path)} />
       </div>
-    </WidePage>
+    </Page>
   );
 }

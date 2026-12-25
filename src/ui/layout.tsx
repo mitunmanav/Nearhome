@@ -13,13 +13,17 @@ export function Wordmark({ href = "/" }: { href?: string }) {
   );
 }
 
-/** One column that suits a phone first, and stays readable on a laptop. */
-export function Page({ children, aside, home }: { children: ReactNode; aside?: ReactNode; home?: string }) {
+/**
+ * The frame of a screen. One narrow column by itself, for a form or one single thing to do.
+ * `wide` is for everything else: it uses a tablet and a laptop, and its content decides what stands side by side.
+ */
+export function Page({ children, aside, home, wide = false }: { children: ReactNode; aside?: ReactNode; home?: string; wide?: boolean }) {
   return (
-    <div className="group/page mx-auto flex min-h-dvh w-full max-w-xl flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
-      <header className="mb-6 flex items-center justify-between gap-4 transition-colors duration-500 group-has-data-[night=true]/page:text-day group-has-data-[night=true]/page:[&_a]:text-day">
+    <div className={`group/page mx-auto flex min-h-dvh w-full flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] short:pt-2 short:pb-4 ${wide ? "max-w-6xl md:px-10" : "max-w-xl"}`}>
+      <header className="mb-6 short:mb-2 flex items-center justify-between gap-4 transition-colors duration-500 group-has-data-[night=true]/page:text-day group-has-data-[night=true]/page:[&_a]:text-day">
         <Wordmark href={home} />
-        {aside}
+        {/* Words without a box line up with the edge below them. */}
+        <div className="-mr-5 md:-mr-6">{aside}</div>
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
     </div>

@@ -36,23 +36,24 @@ export default async function KidRoom() {
   const teller = (id: string) => elders.find((p) => p.id === id);
 
   return (
-    <Page home="/open" aside={me.role === "parent" && <ButtonLink href="/home" look="quiet">Back to family</ButtonLink>}>
+    <Page wide home="/open" aside={me.role === "parent" && <ButtonLink href="/home" look="quiet">Back to family</ButtonLink>}>
       {lines.map((line) => (
         <CallWatch key={line.elderId} call={line} />
       ))}
-      <h1 className="mb-6 text-5xl">{childName}&apos;s stories</h1>
+      <h1 className="mb-6 text-5xl wrap-anywhere lg:text-6xl">{childName}&apos;s stories</h1>
       <WaitingDrawings familyId={me.family_id} saverId={me.id} />
       {stories?.length ? (
-        <ul className="flex flex-col gap-4">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {stories.map((story, i) => {
             const person = teller(story.teller_id);
             return (
-              <li key={story.id}>
+              // The newest one is the big one.
+              <li key={story.id} className={i === 0 ? "sm:col-span-2" : ""}>
                 <Link
                   href={`/kid/stories/${story.id}`}
-                  className={`block rounded-3xl p-6 no-underline transition-transform active:scale-[0.98] ${i === 0 ? "bg-night pt-20 text-day" : "bg-sheet text-ink"}`}
+                  className={`flex h-full flex-col justify-end rounded-3xl p-6 no-underline transition-transform active:scale-[0.98] ${i === 0 ? "bg-night pt-20 text-day md:p-8 md:pt-32 short:pt-12" : "bg-sheet text-ink"}`}
                 >
-                  <span className="block font-heading text-3xl leading-tight font-bold">{story.title ?? "A new story"}</span>
+                  <span className={`block font-heading text-3xl leading-tight font-bold wrap-anywhere ${i === 0 ? "lg:text-5xl" : ""}`}>{story.title ?? "A new story"}</span>
                   <span className={`mt-1 block text-lg ${i === 0 ? "text-lamp" : "text-soft"}`}>{person ? callName(person) : "Family"} tells it</span>
                 </Link>
               </li>
@@ -67,12 +68,12 @@ export default async function KidRoom() {
       {recipes && recipes.length > 0 && (
         <section className="mt-10">
           <h2 className="mb-4 text-3xl">Cook together</h2>
-          <ul className="flex flex-col gap-3">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
             {recipes.map((recipe) => {
               const person = teller(recipe.teller_id);
               return (
                 <li key={recipe.id}>
-                  <Link href={`/recipes/${recipe.id}`} className="block rounded-3xl bg-sheet p-6 text-ink no-underline transition-transform active:scale-[0.98]">
+                  <Link href={`/recipes/${recipe.id}`} className="block h-full rounded-3xl bg-sheet p-6 text-ink no-underline transition-transform active:scale-[0.98]">
                     <span className="block font-heading text-2xl leading-tight font-bold wrap-anywhere">{recipe.title ?? "A family recipe"}</span>
                     <span className="mt-1 block text-lg text-soft">{person ? callName(person) : "Our family"}&apos;s recipe</span>
                   </Link>
