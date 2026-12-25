@@ -14,7 +14,8 @@ const idea = "A grandmother tells a story into her phone. In another home a chil
 
 /**
  * Three pictures of one evening. A phone shows both of them in one round hoop. An upright tablet has
- * the evening above the words. On a wide screen the words stand in its sky.
+ * the evening above the words. On a wide screen the words stand in its sky, and the room below them
+ * grows with the picture, so the buttons never cover her.
  */
 export default function Welcome() {
   return (
@@ -28,10 +29,10 @@ export default function Welcome() {
         </header>
 
         <EveningTall className="hidden h-[min(46svh,36rem)] w-full md:block lg:hidden short:hidden" />
-        <EveningWide className="absolute inset-x-0 bottom-0 -z-10 hidden h-[70%] w-full lg:block short:hidden" />
+        <EveningWide className="absolute inset-x-0 bottom-0 -z-10 hidden h-[70%] w-full overflow-visible lg:block short:hidden" />
 
-        <main className="mx-auto grid w-full max-w-[82rem] gap-x-12 px-5 pt-5 pb-9 md:grid-cols-2 md:bg-ink/15 md:px-10 md:py-12 lg:block lg:bg-transparent lg:px-14 lg:pt-8 short:grid short:grid-cols-[minmax(0,1fr)_auto] short:bg-transparent short:py-3">
-          <h1 className="max-w-[12ch] text-[clamp(2.3rem,11.5vw,3.2rem)] leading-[1.02] tracking-[-0.02em] md:text-6xl lg:text-[4rem] xl:text-[5rem] short:text-[2.6rem]">Stories that stop before the ending</h1>
+        <main className="mx-auto grid w-full max-w-[82rem] gap-x-12 px-5 pt-5 pb-9 md:grid-cols-2 md:bg-ink/15 md:px-10 md:py-12 lg:block lg:bg-transparent lg:px-14 lg:pt-8 lg:pb-[20vw] short:grid short:grid-cols-[minmax(0,1fr)_auto] short:bg-transparent short:py-3">
+          <h1 className="max-w-[12ch] text-[clamp(2.3rem,11.5vw,3.2rem)] leading-[1.02] tracking-[-0.02em] md:text-6xl lg:text-[clamp(3.4rem,8.5svh,4rem)] xl:text-[clamp(3.4rem,8.5svh,5rem)] short:text-[2.6rem]">Stories that stop before the ending</h1>
           <div className="contents md:block lg:max-w-[27rem] short:contents">
             <p className="mt-3 max-w-[36ch] text-lg text-day/90 md:mt-0 lg:mt-5 lg:text-xl short:col-start-1 short:mt-2 short:text-base">
               Grandparents tell a story in their own language. Kids hear it at bedtime, then call to learn how it ends.
