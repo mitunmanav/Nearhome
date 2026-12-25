@@ -585,6 +585,137 @@ select t.check((select count(*) from public.stories) = 1, 'the story stays when 
 select t.login('a1');
 update public.members set calls_off = false where id = t.get('nani')::uuid;
 select t.line_open(t.get('line'), 'parent, calls on again');
+
+-- For grown-ups: teasers, call plans and good times stay between parents and that grandparent
+reset role;
+create function t.tease_path(n int, fam text default 'famA') returns text language sql as $$
+  select t.get(fam) || '/teasers/cccccccc-cccc-cccc-cccc-' || lpad(n::text, 12, '0') || '.webm' $$;
+create function t.teaser(n int, who text, fam text default 'famA', seconds numeric default 12) returns void language sql as $$
+  insert into public.teasers (id, family_id, teller_id, audio_path, audio_type, duration_seconds)
+    values (('cccccccc-cccc-cccc-cccc-' || lpad(n::text, 12, '0'))::uuid, t.get(fam)::uuid, t.get(who)::uuid, t.tease_path(n, fam), 'audio/webm', seconds) $$;
+create function t.plan(n int, who text, elder text, at timestamptz default now() + interval '1 day', teaser int default null, fam text default 'famA') returns void language sql as $$
+  insert into public.call_plans (id, family_id, elder_id, caller_id, call_at, teaser_id)
+    values (('abababab-abab-abab-abab-' || lpad(n::text, 12, '0'))::uuid, t.get(fam)::uuid, t.get(elder)::uuid, t.get(who)::uuid, at,
+            case when teaser is null then null else ('cccccccc-cccc-cccc-cccc-' || lpad(teaser::text, 12, '0'))::uuid end) $$;
+create function t.grown_ups() returns bigint language sql as $$
+  select (select count(*) from public.teasers) + (select count(*) from public.call_plans) + (select count(*) from public.good_times)
+    + (select count(*) from storage.objects where name like '%/teasers/%') $$;
+set role authenticated;
+
+select t.login('a2', true);
+select t.teaser(1, 'nani');
+select t.send(t.tease_path(1));
+select t.refused($$select t.teaser(1, 'nani')$$, 'same teaser twice', 'duplicate key');
+select t.check((select count(*) from public.teasers) = 1, 'teller reads their own teaser');
+select t.check((select count(*) from storage.objects where name = t.tease_path(1)) = 1, 'teller opens their own teaser');
+select t.check((select heard_at is null from public.teasers), 'a teaser starts unheard');
+select t.refused($$select t.teaser(2, 'nana')$$, 'teaser in another grandparent''s name', 'row-level security');
+select t.refused($$select t.teaser(2, 'nani', 'famA', 30)$$, 'teaser over 20 seconds', 'teasers_duration_seconds_check');
+select t.refused(format($$insert into public.teasers (id, family_id, teller_id, audio_path, audio_type, duration_seconds) values ('cccccccc-cccc-cccc-cccc-000000000002', %L, %L, %L, 'audio/webm', 5)$$,
+  t.get('famA'), t.get('nani'), t.get('folder') || '/recording.webm'), 'teaser that points at a story''s recording', 'teasers_audio_path_check');
+select t.refused($$select t.send(t.tease_path(2))$$, 'teaser file without its row', 'row-level security');
+select t.refused($$select t.send(t.get('famA') || '/teasers/other.webm')$$, 'file in the teasers folder that no row names', 'row-level security');
+select t.refused('update public.teasers set heard_at = now()', 'teller marks their own teaser heard');
+select t.refused(format('update public.teasers set teller_id = %L', t.get('nana')), 'teaser moved to another teller', 'permission denied');
+insert into public.good_times (member_id, family_id, parts, time_zone) values (t.get('nani')::uuid, t.get('famA')::uuid, '{evening}', 'Asia/Kolkata');
+insert into public.good_times (member_id, family_id, parts, time_zone) values (t.get('nani')::uuid, t.get('famA')::uuid, '{morning,evening}', 'Europe/London')
+  on conflict (member_id) do update set member_id = excluded.member_id, family_id = excluded.family_id, parts = excluded.parts, time_zone = excluded.time_zone;
+select t.check((select parts = '{morning,evening}' and time_zone = 'Europe/London' from public.good_times), 'grandparent picks good times again');
+select t.refused(format($$insert into public.good_times (member_id, family_id, parts) values (%L, %L, '{evening}')$$, t.get('nana'), t.get('famA')), 'good times for another grandparent', 'row-level security');
+select t.refused(format($$update public.good_times set member_id = %L$$, t.get('meera')), 'good times moved to a child', 'row-level security');
+select t.refused($$update public.good_times set parts = '{night}'$$, 'a part of the day that isn''t one', 'good_times_parts_check');
+select t.refused($$update public.good_times set time_zone = 'x; y'$$, 'crooked time zone', 'good_times_time_zone_check');
+select t.refused($$select t.plan(1, 'nani', 'nani')$$, 'grandparent makes a call plan', 'row-level security');
+
+select t.login('a4', true);
+select t.check(t.grown_ups() = 0, 'another grandparent reads no teaser, plan, good time or teaser file');
+select t.refused('update public.teasers set heard_at = now()', 'another grandparent marks a teaser heard');
+select t.refused('delete from public.teasers', 'another grandparent removes a teaser');
+select t.refused(format('delete from storage.objects where name = %L', t.tease_path(1)), 'another grandparent removes a teaser''s file');
+select t.refused($$update public.good_times set parts = '{}'$$, 'another grandparent changes good times');
+
+select t.login('a3', true);
+select t.check(t.grown_ups() = 0, 'child reads no teaser, plan, good time or teaser file');
+select t.refused($$select t.teaser(3, 'meera')$$, 'child adds a teaser', 'row-level security');
+select t.refused('update public.teasers set heard_at = now()', 'child marks a teaser heard');
+select t.refused('delete from public.teasers', 'child removes a teaser');
+select t.refused(format('delete from storage.objects where name = %L', t.tease_path(1)), 'child removes a teaser''s file');
+select t.refused($$select t.plan(3, 'meera', 'nani')$$, 'child makes a call plan', 'row-level security');
+select t.refused(format($$insert into public.good_times (member_id, family_id, parts) values (%L, %L, '{}')$$, t.get('nani'), t.get('famA')), 'child sets good times', 'row-level security');
+
+select t.login('a1');
+select t.check((select count(*) from public.teasers) = 1, 'parent reads the teaser');
+select t.check((select count(*) from storage.objects where name = t.tease_path(1)) = 1, 'parent opens the teaser');
+select t.refused($$select t.teaser(3, 'anu')$$, 'parent adds a teaser', 'row-level security');
+update public.teasers set heard_at = now();
+select t.check((select heard_at is not null from public.teasers), 'parent marks the teaser heard');
+select t.check((select parts = '{morning,evening}' from public.good_times), 'parent reads good times');
+update public.good_times set parts = '{evening}';
+select t.check((select parts = '{evening}' from public.good_times), 'parent changes good times');
+select t.plan(1, 'anu', 'nani', now() + interval '1 day', 1);
+select t.refused($$select t.plan(2, 'anu', 'nani', now() + interval '30 days')$$, 'call plan a month ahead', 'row-level security');
+select t.refused($$select t.plan(2, 'anu', 'nani', now() - interval '1 day')$$, 'call plan for yesterday', 'row-level security');
+select t.refused($$select t.plan(2, 'anu', 'nana', now() + interval '1 day', 1)$$, 'call plan with another grandparent''s teaser', 'row-level security');
+select t.refused($$select t.plan(2, 'anu', 'meera')$$, 'call plan with a child', 'row-level security');
+select t.refused($$select t.plan(2, 'meera', 'nani')$$, 'call plan in a child''s name', 'row-level security');
+update public.call_plans set cancelled_at = now() where id = 'abababab-abab-abab-abab-000000000001';
+select t.check((select cancelled_at is not null from public.call_plans), 'parent cancels a call plan');
+select t.refused('update public.call_plans set call_at = now()', 'call plan moved by hand', 'permission denied');
+select t.refused('delete from public.call_plans', 'call plan removed by hand', 'permission denied');
+select t.plan(2, 'anu', 'nani');
+
+select t.login('a2', true);
+select t.check((select count(*) from public.call_plans) = 2, 'grandparent reads their call plans');
+select t.refused('update public.call_plans set cancelled_at = now()', 'grandparent cancels a call plan');
+select t.login('a4', true);
+select t.check((select count(*) from public.call_plans) = 0, 'another grandparent reads no call plan');
+
+-- Calls off: no teaser and no plan
+select t.login('a1');
+update public.members set calls_off = true where id = t.get('nani')::uuid;
+select t.refused($$select t.plan(3, 'anu', 'nani')$$, 'call plan while calls are off', 'row-level security');
+select t.login('a2', true);
+select t.refused($$select t.teaser(3, 'nani')$$, 'teaser while calls are off', 'row-level security');
+select t.login('a1');
+update public.members set calls_off = false where id = t.get('nani')::uuid;
+
+-- At most 5 teasers a day. The teller removes their own, file first. A parent removes any.
+select t.login('a2', true);
+select t.teaser(n, 'nani') from generate_series(2, 5) as n;
+select t.refused($$select t.teaser(6, 'nani')$$, 'sixth teaser of the day', 'too_many_teasers');
+delete from public.teasers where id <> 'cccccccc-cccc-cccc-cccc-000000000001';
+select t.check((select count(*) from public.teasers) = 1, 'teller removes their own teasers');
+select t.teaser(7, 'nani');
+select t.send(t.tease_path(7));
+delete from storage.objects where name = t.tease_path(7);
+delete from public.teasers where id = 'cccccccc-cccc-cccc-cccc-000000000007';
+reset role;
+select t.check((select count(*) from storage.objects where name = t.tease_path(7)) = 0, 'teller removes the file of their own teaser');
+set role authenticated;
+select t.teaser(8, 'nani');
+select t.login('a1');
+delete from public.teasers where id = 'cccccccc-cccc-cccc-cccc-000000000008';
+delete from storage.objects where name = t.tease_path(1);
+select t.check((select count(*) from public.teasers) = 1 and (select count(*) from storage.objects where name like '%/teasers/%') = 0, 'parent removes a teaser and a teaser''s file');
+
+-- Outsiders
+select t.login('b1');
+select t.check(t.grown_ups() = 0, 'other parent reads nothing of grown-ups');
+select t.refused('update public.teasers set heard_at = null', 'other parent marks a teaser');
+select t.refused('delete from public.teasers', 'other parent removes a teaser');
+select t.refused('update public.call_plans set cancelled_at = now()', 'other parent cancels a call plan');
+select t.refused($$update public.good_times set parts = '{}'$$, 'other parent changes good times');
+select t.refused($$select t.plan(3, 'rik', 'nani')$$, 'other parent plans a call with this family''s grandparent');
+select t.refused($$select t.plan(3, 'rik', 'mina', now() + interval '1 day', 1, 'famB')$$, 'call plan that names another family''s teaser');
+select t.login('c1', true);
+select t.check(t.grown_ups() = 0, 'stranger reads nothing of grown-ups');
+select t.refused($$select t.teaser(3, 'nani')$$, 'stranger adds a teaser', 'row-level security');
+set role anon;
+select t.refused('select * from public.teasers', 'visitor reads teasers', 'permission denied');
+select t.refused('select * from public.call_plans', 'visitor reads call plans', 'permission denied');
+select t.refused('select * from public.good_times', 'visitor reads good times', 'permission denied');
+set role authenticated;
+
 reset role;
 delete from public.members where id = t.get('nana')::uuid;
 set role authenticated;
@@ -670,6 +801,8 @@ select public.sign_out_phone(t.get('nani')::uuid);
 select t.check((select count(*) from public.stories) = 1, 'stories stay when a grandparent''s phone is signed out');
 select t.login('a2', true);
 select t.check((select count(*) from public.stories) + (select count(*) from public.story_transcripts) + (select count(*) from storage.objects) = 0, 'signed-out phone of a grandparent sees nothing');
+select t.check(t.grown_ups() = 0, 'signed-out phone of a grandparent sees no teaser, plan or good time');
+select t.refused($$select t.teaser(9, 'nani')$$, 'signed-out phone sends a teaser', 'row-level security');
 select t.refused($$select t.story('77777777-7777-7777-7777-777777777777', 'famA', 'nani')$$, 'signed-out phone tells a story', 'row-level security');
 select t.refused($$select t.send(t.get('folder') || '/recording.webm')$$, 'signed-out phone sends a recording', 'row-level security');
 select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story')$$, 'signed-out phone spends', 'not allowed');
@@ -858,6 +991,9 @@ begin
   perform t.check(not exists (select 1 from public.drawings where family_id = t.get('famA')::uuid), label || ' drawings');
   perform t.check(not exists (select 1 from public.story_checks where family_id = t.get('famA')::uuid), label || ' checks');
   perform t.check(not exists (select 1 from public.drawing_words where family_id = t.get('famA')::uuid), label || ' drawing words');
+  perform t.check(not exists (select 1 from public.teasers where family_id = t.get('famA')::uuid), label || ' teasers');
+  perform t.check(not exists (select 1 from public.call_plans where family_id = t.get('famA')::uuid), label || ' call plans');
+  perform t.check(not exists (select 1 from public.good_times where family_id = t.get('famA')::uuid), label || ' good times');
   perform t.check(not exists (select 1 from storage.objects), label || ' files');
 end $$;
 set role authenticated;
@@ -1069,6 +1205,8 @@ select t.refused(format('select public.accept_invite(%L)', t.get('linkNani')), '
 select t.check(public.accept_invite(t.get('linkNani2')) = 'grandparent', 'new phone joins');
 select t.login('a2', true);
 select t.check((select count(*) from public.families) = 0, 'old phone loses access');
+select t.check(t.grown_ups() = 0, 'old phone of a used link loses teasers, plans and good times');
+select t.refused($$select t.teaser(9, 'nani')$$, 'old phone of a used link sends a teaser', 'row-level security');
 
 -- A teller may remove their own story, with every file in its folder and none outside it
 select t.login('c1', true);
@@ -1095,7 +1233,8 @@ select t.check((select count(*) from public.families) + (select count(*) from pu
 select t.refused(format('select public.accept_invite(%L)', t.get('linkNani2')), 'link of a removed family', 'link_not_valid');
 reset role;
 select t.check((select count(*) from public.stories) + (select count(*) from public.cards) + (select count(*) from public.words)
-  + (select count(*) from public.story_transcripts) + (select count(*) from public.questions) + (select count(*) from public.drawings) + (select count(*) from public.story_checks) + (select count(*) from public.drawing_words) + (select count(*) from public.invites) + (select count(*) from public.consents) + (select count(*) from public.elder_phones) = 0, 'family delete is complete');
+  + (select count(*) from public.story_transcripts) + (select count(*) from public.questions) + (select count(*) from public.drawings) + (select count(*) from public.story_checks) + (select count(*) from public.drawing_words) + (select count(*) from public.invites) + (select count(*) from public.consents) + (select count(*) from public.elder_phones)
+  + (select count(*) from public.teasers) + (select count(*) from public.call_plans) + (select count(*) from public.good_times) = 0, 'family delete is complete');
 
 -- ...except the notes of what was spent, so a new family doesn't get a fresh limit
 select t.check((select count(*) = 3 and count(family_id) = 0 from public.usage_events where owner_id = '00000000-0000-0000-0000-0000000000a1'), 'usage outlives the family');

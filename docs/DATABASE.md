@@ -20,7 +20,10 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | `story_checks` | Two yes or no guesses about a story, and the stop point they were made for. No words |
 | `drawing_words` | What a computer saw in a drawing, in the teller's language |
 | `usage_events` | What was used, for which story, estimated cost, number of tries, and the family's owner. Stays when the family is deleted. A visitor's try is a row with product `visitor` and no family or owner, so nobody can read it |
-| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent. For the extras, a day and owner: 10 checks, 5 drawings, 3 recipes. For spoken setup: 5 a day for one parent, ₹6 for all of them. 8 people in a family. Recorded questions: 5 that wait in a family, 10 for one story |
+| `teasers` | "For grown-ups": up to 20 seconds of a grandparent's voice for the parents. Teller, file path, length, when it was sent and when a parent heard it. No words |
+| `call_plans` | A parent's promise to call a grandparent at one moment (`timestamptz`), maybe for a teaser, and when it was cancelled |
+| `good_times` | Parts of a grandparent's day when they are usually free (`morning`, `afternoon`, `evening`), and their time zone |
+| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent. For the extras, a day and owner: 10 checks, 5 drawings, 3 recipes. For spoken setup: 5 a day for one parent, ₹6 for all of them. 8 people in a family. Recorded questions: 5 that wait in a family, 10 for one story. Teasers: 5 a day for one grandparent |
 
 Calls leave no trace in the database.
 
@@ -63,6 +66,13 @@ Row level security is on for every table. Someone outside the family can read an
 | Switch calls off or on | Yes | No | No |
 | Read a grandparent's phone number | Yes | No | Yes |
 | Add, change or remove it | Yes | No | No |
+| Hear a teaser | Yes | Their own | No |
+| Send a teaser | No | As themselves, while calls are on | No |
+| Mark a teaser heard | Yes | No | No |
+| Remove a teaser | Yes | Their own | No |
+| See call plans and good times | Yes | Their own | No |
+| Make or cancel a call plan | Yes, while calls are on | No | No |
+| Set good times | Yes | Their own | No |
 | See usage | Yes | No | No |
 
 A visitor who is not signed in can do three things: look up a private link with its full secret and see first names, note a try of their own story or recipe, and use a call line named `try:<random id>`.
@@ -85,6 +95,8 @@ A visitor who is not signed in can do three things: look up a private link with 
 - A teller may empty the folder of their own story, because they may remove the story. By hand they could therefore remove a drawing's file and keep the story. The app doesn't offer it.
 
 **A recorded question: the same, row first, then file.** The row names one exact file, and only while a parent's yes stands. A trigger counts under a lock. Between a yes that is taken back and the deletion of the files, the file rules already refuse everyone but parents.
+
+**Teasers: row first, then file, like a drawing.** The row names one exact file under `<family>/teasers/`, and only its teller can send that file. Children have no policy at all on the three new tables. Unlike story files, a grandparent can't open what lies under `teasers/`, except their own. A trigger counts 5 a day for one teller, by the day in India, under a lock. A removed teaser no longer counts, but its file goes with it, so the storage can't fill. Nobody can change a teaser but its `heard_at`, or a plan but its `cancelled_at`. A plan must be for the next two weeks, for a grandparent of the family who may be called, and a teaser named in it must be theirs. Deleting a family takes all three with it, and `emptyFolder` already walks `teasers/`.
 
 **A phone is out when `members.user_id` is empty.** Every rule looks there, so it works with the next request. The sign-in account itself stays, without a family.
 
@@ -138,6 +150,7 @@ One private bucket, `family`, for sound and pictures up to 25 MB. Files open thr
 - The same name with `.mp3`: what can be seen in that drawing, as sound. Only the teller opens it in the app
 - `<family id>/stories/<story id>/question-<question id>.webm`, `.m4a` or `.ogg`: a question in the child's own voice
 - `<family id>/stories/<story id>/recipe.jpg`: the photo of a recipe. The child can open it once the recipe is approved
+- `<family id>/teasers/<teaser id>.<ext>`: a teaser. Parents and its teller open it. The teller or a parent removes it, file first
 
 **Emptying a folder** needs care: Supabase lists 100 entries at a time and one level only, and leaves out files that it may not remove without an error. `src/features/story/folder.ts` walks all of it and looks again afterwards. Use it, and don't list by hand.
 
