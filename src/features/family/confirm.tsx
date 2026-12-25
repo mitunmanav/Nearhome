@@ -56,7 +56,7 @@ export function Confirm({ kind, token }: { kind: MailKind; token: string | null 
     return (
       <div className="flex flex-col gap-5">
         <div>
-          <h1 className="text-4xl">Your email is confirmed</h1>
+          <h1 className="text-4xl md:text-5xl">Your email is confirmed</h1>
           <p className="mt-2 text-soft">Now sign in with your email and password.</p>
         </div>
         <ButtonLink href="/start?have=account">Sign in</ButtonLink>
@@ -84,7 +84,7 @@ export function Confirm({ kind, token }: { kind: MailKind; token: string | null 
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-4xl">{forPassword ? "Pick a new password" : "One last tap"}</h1>
+        <h1 className="text-4xl md:text-5xl">{forPassword ? "Pick a new password" : "One last tap"}</h1>
         <p className="mt-2 text-soft">{forPassword ? "Tap to go on. This link works once." : "Tap to confirm that this email is yours."}</p>
       </div>
       {problem && <Problem>{problem}</Problem>}

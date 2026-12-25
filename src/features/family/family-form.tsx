@@ -37,7 +37,7 @@ export function FamilyForm({ say }: { say?: React.ComponentProps<typeof SayNames
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
       <div>
-        <h1 className="text-4xl">Who is in your family?</h1>
+        <h1 className="text-4xl md:text-5xl">Who is in your family?</h1>
         <p className="mt-2 text-soft">Three people to begin with. First names are enough.</p>
       </div>
       <SayNames onNames={fill} ask={say} />

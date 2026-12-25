@@ -43,7 +43,7 @@ export function PersonForm({ role, person, onDone, actions = real }: Props) {
   };
 
   return (
-    <form onSubmit={submit} className="animate-arrive mt-2 flex w-full max-w-md flex-col gap-4 rounded-3xl bg-sheet p-5">
+    <form onSubmit={submit} className="animate-arrive mt-2 flex w-full max-w-md flex-col gap-4 rounded-3xl bg-sky p-5">
       {/* It opens because somebody just asked for it. */}
       <Field autoFocus label={role === "parent" ? "Your name" : elder ? "Grandparent's name" : "Child's name"} value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" maxLength={40} required />
       {elder && (
@@ -85,7 +85,7 @@ export function PersonFormButton({ label, ...form }: Omit<Props, "onDone"> & { l
   };
   return (
     <div className="w-full">
-      <Button ref={button} look="quiet" className="-ml-6" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button ref={button} look="quiet" className="-ml-3" aria-expanded={open} onClick={() => setOpen(!open)}>
         {label}
       </Button>
       {open && <PersonForm {...form} onDone={close} />}

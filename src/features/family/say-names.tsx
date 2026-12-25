@@ -77,7 +77,7 @@ export function SayNames({ onNames, ask = askServer }: Props) {
   }
 
   return (
-    <section className="rounded-3xl bg-sheet p-5">
+    <section className="rounded-3xl bg-sky p-5">
       <Button look="plain" onClick={() => void recorder.start()} disabled={state === "busy" || recorder.state === "asking"}>
         {state === "busy" ? "One moment" : state === "still" ? "Say the names instead" : "Say them again"}
       </Button>

@@ -27,12 +27,12 @@ export function AloudSwitch({ childId, childName, on, save = setDrawingConsent }
       {on ? (
         <>
           <p className="text-soft">Grandparents can hear what {childName} drew. A computer describes the drawing when they tap.</p>
-          <Button look="quiet" className="-ml-6" onClick={() => change(false)} disabled={busy}>
+          <Button look="quiet" className="-ml-3" onClick={() => change(false)} disabled={busy}>
             Stop sending drawings
           </Button>
         </>
       ) : open ? (
-        <div className="animate-arrive max-w-[60ch] rounded-3xl bg-sheet p-5">
+        <div className="animate-arrive max-w-[60ch] rounded-3xl bg-sky p-5">
           <h3 className="text-xl">Read {childName}&apos;s drawings aloud</h3>
           <p className="mt-2">
             A grandparent who doesn&apos;t see well can tap a drawing and hear what is in it. For that, the picture goes to a company called Sarvam, where a computer describes it. Its voice is a computer&apos;s too.
@@ -50,7 +50,7 @@ export function AloudSwitch({ childId, childName, on, save = setDrawingConsent }
           </div>
         </div>
       ) : (
-        <Button look="quiet" className="-ml-6" onClick={() => setOpen(true)}>
+        <Button look="quiet" className="-ml-3" onClick={() => setOpen(true)}>
           Let grandparents hear {childName}&apos;s drawings
         </Button>
       )}

@@ -27,7 +27,7 @@ export function PasswordForm() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <h1 className="text-4xl">Your new password</h1>
+      <h1 className="text-4xl md:text-5xl">Your new password</h1>
       <Field label="New password" name="password" type="password" minLength={8} autoComplete="new-password" hint={passwordRule} required />
       {problem && <Problem>{problem}</Problem>}
       <Button type="submit" disabled={busy}>

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Forgot password" };
 
 export default function Forgot() {
   return (
-    <Page aside={<ButtonLink href="/start?have=account" look="quiet">Sign in</ButtonLink>}>
+    <Page place="roofs" aside={<ButtonLink href="/start?have=account" look="quiet">Sign in</ButtonLink>}>
       <AskForLink kind="recovery" title="Forgot your password?" text="We'll mail you a link to pick a new one. Your family and stories stay as they are." />
     </Page>
   );

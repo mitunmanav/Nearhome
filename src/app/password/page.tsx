@@ -12,7 +12,7 @@ export default async function PasswordPage() {
   const user = supabaseIsSet ? await currentUser() : null;
   if (!user || user.isGuest) redirect("/start/forgot");
   return (
-    <Page>
+    <Page place="roofs">
       <PasswordForm />
     </Page>
   );

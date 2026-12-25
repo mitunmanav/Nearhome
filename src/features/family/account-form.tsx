@@ -45,7 +45,7 @@ export function AccountForm({ startWith }: { startWith: "create" | "sign-in" }) 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div>
-        <h1 className="text-4xl">{creating ? "Start your family" : "Welcome back"}</h1>
+        <h1 className="text-4xl md:text-5xl">{creating ? "Start your family" : "Welcome back"}</h1>
         <p className="mt-2 text-soft">
           {creating ? "A parent makes the account. Grandparents and kids only need a link." : "Sign in with the parent's email."}
         </p>
