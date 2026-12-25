@@ -4,7 +4,9 @@ Grandparents start a story in their own language. Kids hear it at bedtime, then 
 
 **Live:** https://nearhome.oddlybuilt.in. The [sample family](https://nearhome.oddlybuilt.in/demo) opens without an account.
 
-Built for the Sarvam Year-End Hackathon, Call Family More track. Work in progress: see [what is built and what is not](docs/STATUS.md).
+**Demo video (2 minutes):** https://youtu.be/YDb3Z2AvJ1M. **Trailer (30 seconds):** https://youtu.be/hzFTnuT2umc
+
+Built for the Sarvam Year-End Hackathon, Call Family More track. See [what is built and what was really tested](docs/STATUS.md).
 
 ## Why
 
@@ -18,6 +20,8 @@ Many children cannot speak their grandparents' language well, and calls get shor
 4. The parent listens first and says yes.
 5. The child hears the real voice, and calls to find out what happened. The call runs in the browser, straight between two phones.
 6. The child draws the ending. The drawing goes into the family book, next to the grandparent's voice.
+
+**For grown-ups too.** The grandparent can leave their busy son or daughter a short teaser of up to 20 seconds that stops before the best part. The parent hears it, then calls now or picks a time that suits the grandparent. Children never see these. [See the sample](https://nearhome.oddlybuilt.in/demo/grown-ups).
 
 ## Built with
 
