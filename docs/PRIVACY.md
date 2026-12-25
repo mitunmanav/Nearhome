@@ -22,7 +22,16 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 - First names in the family, so that they are heard right.
 - For "And then?": one fixed sentence for each language. No names, and nothing about the family or the story.
 
+- From a visitor who tries their own story: the recording and its text, after a grown-up agrees. No names.
+
 How long Sarvam keeps data is set in your own Sarvam account. Check its settings before real families use your copy.
+
+## Visitors without an account
+
+- **Sample family:** made-up people. "And then?" and the call are pretend: nothing is sent, nobody is rung and the microphone stays off.
+- **A visitor's drawing** stays in their browser. It never goes to a server, and they can take it out of the sample book.
+- **A visitor's own story:** goes through our server to Sarvam, and comes back as cards. Nearhome writes no sound, text or cards to a database, a file or a log. It is gone when the page is closed.
+- **What stays:** one note in the database that somebody tried, with the time and cost, and one in the browser that today's try is used. Neither says who it was or what was said.
 
 ## Calls
 
@@ -49,4 +58,3 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 
 - **Child's voice, and a drawing that is to be read aloud:** go to Sarvam only if the parent says yes.
 - **Cloned voice:** never for a child. A grandparent must say yes, and can switch it off.
-- **Sample family:** made-up people. Visitors' tries are deleted after a day.

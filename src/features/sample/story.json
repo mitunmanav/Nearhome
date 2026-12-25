@@ -1,0 +1,16 @@
+{
+  "title": "The thirsty crow",
+  "language": "hi-IN",
+  "cards": [
+    { "original": "गर्मी की एक दोपहर, एक कौआ बहुत प्यासा था।", "english": "One hot afternoon, a crow was very thirsty." },
+    { "original": "वह गाँव के ऊपर उड़ता रहा, पर कहीं पानी नहीं मिला।", "english": "He flew and flew over the village, but found no water anywhere." },
+    { "original": "तभी उसे एक घर के आँगन में एक घड़ा दिखा।", "english": "Then he saw a clay pot in the yard of a house." },
+    { "original": "घड़े में पानी तो था, पर बहुत नीचे। उसकी चोंच वहाँ तक नहीं पहुँची।", "english": "There was water in the pot, but far down. His beak couldn't reach it." },
+    { "original": "कौए ने इधर-उधर देखा। पास में छोटे-छोटे कंकड़ पड़े थे।", "english": "The crow looked around. Some small pebbles were lying nearby." }
+  ],
+  "words": [
+    { "word": "कौआ", "romanised": "kauaa", "meaning": "crow" },
+    { "word": "पानी", "romanised": "paani", "meaning": "water" },
+    { "word": "घड़ा", "romanised": "ghadaa", "meaning": "clay pot" }
+  ]
+}

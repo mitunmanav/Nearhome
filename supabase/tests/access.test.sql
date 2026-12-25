@@ -420,8 +420,34 @@ select t.line_shut(t.get('line'), 'signed out');
 select t.refused(format('select private.may_use_call(%L)', t.get('line')), 'signed out asks about a line', 'permission denied');
 select t.check(public.peek_invite('x') is null, 'signed out may peek with a token only');
 
--- Limits
-reset role; set role authenticated;
+-- Visitors: 10 tries of 200 paise fill their pot of 2000, and nobody can look into it
+do $$ begin
+  for i in 1..10 loop perform public.reserve_visitor_try(); end loop;
+end $$;
+select t.refused('select public.reserve_visitor_try()', 'visitor after the pot is full', 'limit_visitors');
+select t.refused('select * from public.usage_events', 'visitor reads what was spent', 'permission denied');
+select t.refused('select * from private.limits', 'visitor reads the limits', 'permission denied');
+select t.refused('update private.limits set visitor_paise_per_day = 999999', 'visitor raises the limit', 'permission denied');
+select t.refused('select private.visitor_try_cost_paise()', 'visitor asks for the cost formula', 'permission denied');
+select t.refused($$insert into public.usage_events (item_id, product, units, cost_paise) values (gen_random_uuid(), 'visitor', 1, 0)$$, 'visitor notes usage by hand', 'permission denied');
+select t.refused('select * from public.families', 'visitor reads families', 'permission denied');
+select t.refused('select * from public.members', 'visitor reads people', 'permission denied');
+select t.refused('select * from public.cards', 'visitor reads cards', 'permission denied');
+reset role;
+select t.check((select count(*) = 10 and sum(cost_paise) = 2000 and count(family_id) = 0 and count(owner_id) = 0
+  from public.usage_events where product = 'visitor'), 'each try is noted once, without a family or a person');
+-- The app's limit counts for visitors too, even while their own pot has room
+update private.limits set visitor_paise_per_day = 4000, app_paise_per_day = 2199;
+set role anon;
+select t.refused('select public.reserve_visitor_try()', 'visitor over the daily rupee cap', 'limit_app');
+reset role; update private.limits set app_paise_per_day = 6000, visitor_paise_per_day = 2000;
+set role authenticated;
+select t.login('a1');
+select t.refused('select public.reserve_visitor_try()', 'signing in opens no second pot', 'limit_visitors');
+select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'visitor')$$, 'story paid as a visitor', 'unknown_product');
+select t.check((select count(*) from public.usage_events) = 0, 'a parent does not see what visitors used');
+
+-- Limits. The visitors' pot is full from here on, and families can still make stories.
 select t.login('a3', true);
 select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story')$$, 'child spends', 'not allowed');
 select t.login('a2', true);
@@ -450,14 +476,17 @@ select t.refused($$select public.reserve_usage('44444444-4444-4444-4444-44444444
 select t.login('a1');
 select t.check((select cost_paise = 585 from public.usage_events where item_id = '22222222-2222-2222-2222-222222222222'), 'five minutes cost 585 paise');
 
--- The whole app's limit. 874 + 585 + 874 paise are noted by now.
-reset role; update private.limits set app_paise_per_day = 3000; set role authenticated;
+-- The whole app's limit. 874 + 585 + 874 paise, and 2000 of visitors, are noted by now.
+reset role; update private.limits set app_paise_per_day = 5000; set role authenticated;
 select t.login('b1');
 select t.story('55555555-5555-5555-5555-555555555555', 'famB', 'mina');
 select t.refused($$select public.reserve_usage('55555555-5555-5555-5555-555555555555', 'story')$$, 'over the daily rupee cap', 'limit_app');
 reset role; update private.limits set app_paise_per_day = 6000; set role authenticated;
 select public.reserve_usage('55555555-5555-5555-5555-555555555555', 'story');
 select t.check((select count(*) from public.usage_events) = 1, 'another owner has their own daily stories');
+-- 5207 paise now. Without the visitors' 2000 there would be room for one more.
+select t.story('88888888-8888-8888-8888-888888888888', 'famB', 'mina');
+select t.refused($$select public.reserve_usage('88888888-8888-8888-8888-888888888888', 'story')$$, 'visitors count toward the daily rupee cap', 'limit_app');
 delete from public.families where id = t.get('famB')::uuid;
 
 -- A new link moves a person to a new phone; the old phone loses access.

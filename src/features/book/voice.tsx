@@ -7,7 +7,7 @@ import { clock } from "@/features/record/format";
 import type { ElderText } from "@/features/story/elder-text";
 import { PlayMark } from "@/ui/play-mark";
 
-type Props = { url: string | null; freshUrl: () => Promise<string | null>; text: ElderText };
+type Props = { url: string | null; freshUrl: () => Promise<string | null>; text: ElderText; until?: number };
 
 /** The story up to its stop point. Nothing loads before the tap. */
 export function Voice(props: Props) {
@@ -16,8 +16,8 @@ export function Voice(props: Props) {
   return <Player key={round} {...props} onEnd={() => setRound(round + 1)} />;
 }
 
-function Player({ url, freshUrl, text, onEnd }: Props & { onEnd: () => void }) {
-  const { audio, src, events, phase, seconds, play, pause } = useStorySound(url, freshUrl);
+function Player({ url, freshUrl, text, until, onEnd }: Props & { onEnd: () => void }) {
+  const { audio, src, events, phase, seconds, play, pause } = useStorySound(url, freshUrl, until);
   const on = phase === "playing" || phase === "starting";
   useEffect(() => {
     if (phase === "ended") onEnd();

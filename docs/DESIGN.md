@@ -44,6 +44,7 @@ Baloo 2 for headings, with its Bengali and Tamil sisters. Noto Sans for text. Bo
 ## Layout
 
 - Phone first, one column, readable on a laptop.
+- The sample family also uses a wide screen: its steps stand beside the content on a laptop and above it on a phone or tablet. Text and pictures sit side by side where there is room.
 - One main button on each screen. The grandparent's is very large.
 - Loading shapes hold the real place, so nothing jumps.
 - An empty screen says what will appear, and how to get it.

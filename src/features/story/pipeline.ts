@@ -101,7 +101,7 @@ export async function workOnStory({ store, sarvam, budgetMs = 240_000, now = Dat
   }
 }
 
-async function makeCards(sarvam: SarvamRequest, transcript: Transcript, languageCode: string) {
+export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, languageCode: string) {
   const sentences = toSentences(transcript.words);
   const language = findLanguage(languageCode);
 

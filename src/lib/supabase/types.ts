@@ -162,6 +162,7 @@ export type Database = {
       };
       hear_question: { Args: { question: string }; Returns: undefined };
       reserve_usage: { Args: { item: string; product_name: "story" }; Returns: undefined };
+      reserve_visitor_try: { Args: Record<never, never>; Returns: undefined };
     };
     Enums: { member_role: MemberRole; story_status: StoryStatus };
     CompositeTypes: Record<never, never>;

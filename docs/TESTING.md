@@ -8,7 +8,7 @@ On each push, `.github/workflows/check.yml` runs all of these.
 | --- | --- |
 | `npm run typecheck` | Types |
 | `npm run lint` | Style and common mistakes |
-| `npm test` | "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again. Every step of a call between pretend phones, lost messages included, and the relay. Drawing: file names, photo sizes, strokes, the empty sheet, which story a call was about, and who sees what in the book |
+| `npm test` | "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again. Every step of a call between pretend phones, lost messages included, and the relay. Drawing: file names, photo sizes, strokes, the empty sheet, which story a call was about, and who sees what in the book. The sample voice: joining, times, failed calls, and that the key is never shown. A visitor's story: what may come in, what is paid and when, and the size of a try |
 | `npm run build` | The site builds |
 | `npm run test:db` | Access rules, links and limits, on a throwaway Postgres |
 
@@ -37,6 +37,7 @@ On each push, `.github/workflows/check.yml` runs all of these.
 12. Open the used link on a third phone. It must refuse.
 13. Repeat with Android recording and iPhone listening, and the other way round.
 14. Watch a grandparent do step 3 without help.
+15. Open `/demo` as a stranger, on a phone and on a laptop, and go through every step. Then `/demo/try` with a real voice, on Android and on an iPhone. Each card plays the right piece, and it stops before the ending.
 
 Microphones work only on `localhost` and on https, so use the live site or a preview on phones.
 

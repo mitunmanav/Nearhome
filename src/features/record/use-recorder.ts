@@ -13,10 +13,12 @@ type Options = {
   /** Called every few seconds with everything so far, and once more at the end. */
   onSave: (take: Take) => void;
   onDone: (take: Take) => void;
+  /** Seconds after which it stops by itself. */
+  longest?: number;
 };
 
-/** Microphone recording. Stops by itself after 10 minutes, or if the phone takes the microphone away. */
-export function useRecorder({ onSave, onDone }: Options) {
+/** Microphone recording. Stops by itself after 10 minutes or `longest`, or if the phone takes the microphone away. */
+export function useRecorder({ onSave, onDone, longest = longestSeconds }: Options) {
   const [state, setState] = useState<"idle" | "asking" | "recording" | "blocked">("idle");
   const [seconds, setSeconds] = useState(0);
   const [sound, setSound] = useState<AnalyserNode | null>(null);
@@ -47,12 +49,12 @@ export function useRecorder({ onSave, onDone }: Options) {
     const parts: Blob[] = [];
     const type = plainType(recorder.mimeType);
     const began = performance.now();
-    const passed = () => Math.min((performance.now() - began) / 1000, longestSeconds);
+    const passed = () => Math.min((performance.now() - began) / 1000, longest);
     const take = (): Take => ({ sound: new Blob(parts, { type }), type, seconds: Math.round(passed() * 100) / 100 });
 
     const ticker = setInterval(() => {
       setSeconds(passed());
-      if (passed() >= longestSeconds) stop();
+      if (passed() >= longest) stop();
     }, 250);
 
     const stop = () => {
@@ -81,7 +83,7 @@ export function useRecorder({ onSave, onDone }: Options) {
     setSeconds(0);
     setSound(meter);
     setState("recording");
-  }, [onSave, onDone]);
+  }, [onSave, onDone, longest]);
 
   const stop = useCallback(() => stopNow.current?.(), []);
   useEffect(() => () => stopNow.current?.(), []);

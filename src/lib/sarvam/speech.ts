@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { SarvamError, type SarvamRequest } from "./client";
 
-/** Saaras batch jobs: long recordings to text, with a time for every word. */
+/** Saaras: recordings to text, with a time for every word. Long ones as a batch job, up to 30 seconds in one call. */
 
 const files = z.record(z.string(), z.object({ file_url: z.string() }));
 const started = z.object({ job_id: z.string() });
@@ -21,6 +21,25 @@ const transcript = z.object({
 export type SpokenWord = { text: string; start: number | null; end: number | null };
 export type Transcript = { text: string; words: SpokenWord[] };
 export type SpeechJob = { state: "running" } | { state: "failed" } | { state: "done"; transcript: Transcript };
+
+const toTranscript = (heard: z.infer<typeof transcript>): Transcript => ({
+  text: heard.transcript,
+  words: (heard.words ?? []).map((w) => ({ text: w.text, start: w.start ?? null, end: w.end ?? null })),
+});
+
+/**
+ * A recording of at most 30 seconds, answered at once. Sarvam refuses a longer one.
+ * Asks once only, because an answer that came too late may still cost money.
+ */
+export async function hearShort(request: SarvamRequest, audio: { data: Blob; fileName: string; language: string }): Promise<Transcript> {
+  const form = new FormData();
+  form.set("file", audio.data, audio.fileName);
+  form.set("model", "saaras:v4");
+  form.set("mode", "transcribe");
+  form.set("language_code", audio.language);
+  form.set("timestamp_granularity", "word");
+  return toTranscript(await request("/speech-to-text", transcript, { body: form, timeoutMs: 30_000, tries: 1 }));
+}
 
 export async function startSpeechJob(
   request: SarvamRequest,
@@ -75,11 +94,5 @@ export async function readSpeechJob(request: SarvamRequest, jobId: string): Prom
   const parsed = transcript.safeParse(await file.json().catch(() => undefined));
   if (!file.ok || !parsed.success) throw new SarvamError("bad_reply", "transcript");
 
-  return {
-    state: "done",
-    transcript: {
-      text: parsed.data.transcript,
-      words: (parsed.data.words ?? []).map((w) => ({ text: w.text, start: w.start ?? null, end: w.end ?? null })),
-    },
-  };
+  return { state: "done", transcript: toTranscript(parsed.data) };
 }

@@ -13,6 +13,8 @@ export type AskProps = {
   send: () => Promise<boolean>;
   /** The call screen for this grandparent. */
   call: string;
+  /** For the sample family. It says that nothing is sent, and leaves WhatsApp out. */
+  pretend?: boolean;
 };
 
 const never = () => () => undefined;
@@ -24,7 +26,7 @@ type Props = AskProps & {
 };
 
 /** One tap asks the grandparent what happened next. It shows as sent at once, and goes back if it wasn't. */
-export function Ask({ asked, nudge, send, call, teller, bedtime }: Props) {
+export function Ask({ asked, nudge, send, call, teller, bedtime, pretend }: Props) {
   const [now, show] = useOptimistic(asked);
   const [failed, setFailed] = useState(false);
   const [busy, start] = useTransition();
@@ -65,7 +67,7 @@ export function Ask({ asked, nudge, send, call, teller, bedtime }: Props) {
         </button>
       )}
       {/* A closed page can't ring, so a person can. The address is the front door, never a private link. */}
-      {now === "waiting" && (
+      {now === "waiting" && !pretend && (
         <a href={`https://wa.me/?text=${encodeURIComponent(`${nudge} ${site}/open`)}`} target="_blank" rel="noreferrer" className={`${quiet} ${fades}`}>
           Tell {teller} on WhatsApp
         </a>
@@ -74,6 +76,7 @@ export function Ask({ asked, nudge, send, call, teller, bedtime }: Props) {
       <Link href={call} className={`${quiet} ${fades}`}>
         Call {teller}
       </Link>
+      {pretend && <p className="text-base text-day/80">This is a sample. Nothing is sent, and nobody is rung.</p>}
     </div>
   );
 }

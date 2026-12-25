@@ -1,0 +1,63 @@
+import type { KidStory } from "@/features/kid/deck";
+
+import story from "./story.json";
+import times from "./voice.json";
+
+/** `npm run voice` writes voice.json. By hand is fine too: docs/SARVAM.md says how to use a real person's recording. */
+export type VoiceTimes = {
+  /** Address of the sound under `public`, or nothing while there is none. */
+  file: string | null;
+  by: "computer" | "person";
+  /** The story ends here. The words, spoken once more, may come after it in the same file. */
+  stopAt: number;
+  cards: { start: number; end: number }[];
+  words: { start: number; end: number }[];
+};
+
+const voice = times as VoiceTimes;
+
+/** Nothing while there is no sound, so no screen asks for a file that isn't there. */
+export const sampleVoice = voice.file ? { url: voice.file, until: voice.stopAt } : null;
+
+/** Said wherever the voice can be heard, or is missing. */
+export const voiceNote = !voice.file
+  ? "This sample has no voice yet. In your family, you hear the real one."
+  : voice.by === "computer"
+    ? "This is a sample, and a computer made the voice. In your family, it is your real grandparent."
+    : "This is a sample family. The voice is a real person's.";
+
+export const teller = "Nani";
+export const child = "Meera";
+export const storyId = "sample-crow";
+
+/** A made-up family's story, so anyone can look around without an account. An old fable in our own words. */
+export const sampleStory: KidStory = {
+  title: story.title,
+  teller,
+  language: story.language,
+  stopAt: voice.stopAt,
+  cards: story.cards.map((card, i) => ({
+    position: i + 1,
+    text_original: card.original,
+    text_english: card.english,
+    start_seconds: voice.cards[i]?.start ?? 0,
+    end_seconds: voice.cards[i]?.end ?? 0,
+  })),
+  words: story.words.map((word, i) => ({
+    position: i + 1,
+    ...word,
+    start_seconds: voice.words[i]?.start ?? null,
+    end_seconds: voice.words[i]?.end ?? null,
+  })),
+};
+
+/** The way through the sample, in the order a family lives it. */
+export const steps = [
+  { name: "Bedtime", href: "/demo/bedtime" },
+  { name: "Story cards", href: "/demo/story" },
+  { name: "The call", href: "/demo/call" },
+  { name: "Draw the ending", href: "/demo/draw" },
+  { name: "Family book", href: "/demo/book" },
+] as const;
+
+export type StepName = (typeof steps)[number]["name"];

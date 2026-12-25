@@ -12,8 +12,8 @@ export type BookStory = {
   title: string | null;
   teller: string;
   day: string;
-  /** The bedtime copy, up to the stop point. */
-  voice: { url: string | null } | null;
+  /** The bedtime copy, up to the stop point. `until` says where that is, if the file goes on. */
+  voice: { url: string | null; until?: number } | null;
   drawings: BookDrawing[];
 };
 

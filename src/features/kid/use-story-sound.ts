@@ -12,9 +12,10 @@ const healedSeconds = 5;
  * Plays one file from start to end through an `<audio>` element, so sound starts
  * before the whole file is here. Remembers the place. When the sound fails, because
  * the internet went away or the address got too old, it asks once for a new address
- * and goes on from there. If that fails too, it waits for a tap.
+ * and goes on from there. If that fails too, it waits for a tap. With `until`, the story
+ * ends at that second, even if the file goes on.
  */
-export function useStorySound(url: string | null, freshUrl: () => Promise<string | null>) {
+export function useStorySound(url: string | null, freshUrl: () => Promise<string | null>, until?: number) {
   const audio = useRef<HTMLAudioElement>(null);
   // A later page refresh brings a new address. Taking it would cut off the voice.
   const [src] = useState(url ?? undefined);
@@ -26,6 +27,8 @@ export function useStorySound(url: string | null, freshUrl: () => Promise<string
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Counts taps and tries, so a slow answer can't start the voice after a pause.
   const turn = useRef(0);
+  // Stopping at `until` also makes the phone say "paused", a moment later. That isn't a pause.
+  const over = useRef(false);
 
   function settle(next: Phase) {
     clearTimeout(timer.current);
@@ -89,12 +92,20 @@ export function useStorySound(url: string | null, freshUrl: () => Promise<string
     [],
   );
 
+  function end() {
+    over.current = true;
+    settle("ended");
+    // With the file gone, no button on the lock screen or headphones can start it again.
+    audio.current?.removeAttribute("src");
+    audio.current?.load();
+  }
+
   const busy = phase === "playing" || phase === "starting";
   const events = {
     onLoadedMetadata: () => {
       const player = audio.current;
       if (!player) return;
-      setLength(player.duration);
+      setLength(until ?? player.duration);
       if (place.current > 0) player.currentTime = place.current;
     },
     // A broken player still says "playing" after a tap. Only a new address can mend it, so keep waiting.
@@ -106,6 +117,7 @@ export function useStorySound(url: string | null, freshUrl: () => Promise<string
     },
     // The phone can pause by itself, for a phone call or when headphones come out.
     onPause: () => {
+      if (over.current) return;
       const player = audio.current;
       if (busy && player?.paused && !player.ended && !player.error) pause();
     },
@@ -115,17 +127,13 @@ export function useStorySound(url: string | null, freshUrl: () => Promise<string
       if (now <= place.current) return;
       place.current = now;
       setSeconds(now);
+      if (until !== undefined && now >= until) return end();
       if (repair.current && now > repair.current.at + healedSeconds) repair.current = null;
     },
     onError: () => {
       if (busy) fail();
     },
-    onEnded: () => {
-      settle("ended");
-      // With the file gone, no button on the lock screen or headphones can start it again.
-      audio.current?.removeAttribute("src");
-      audio.current?.load();
-    },
+    onEnded: end,
   };
 
   return { audio, src, events, phase, seconds, length, play, pause };

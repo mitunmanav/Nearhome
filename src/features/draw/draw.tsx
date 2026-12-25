@@ -37,10 +37,12 @@ type Props = {
   /** For a grandparent who can't be called. The child draws what they think, and nothing asks about a call. */
   rests: boolean;
   send?: typeof sendDrawing;
+  /** The address of the family book. The sample family has its own. */
+  book?: string;
 };
 
 /** Draw the ending with a finger, or use a photo of a paper drawing. Nothing leaves the phone before "Save". */
-export function Draw({ place, back, rests, send = sendDrawing }: Props) {
+export function Draw({ place, back, rests, send = sendDrawing, book }: Props) {
   const key = `${place.storyId}:${place.saverId}`;
   // Empty until something is on the paper.
   const [work, setWork] = useState<Work | null>(null);
@@ -111,7 +113,7 @@ export function Draw({ place, back, rests, send = sendDrawing }: Props) {
     setState("open");
   };
 
-  if (state === "saved") return <Closing rests={rests} />;
+  if (state === "saved") return <Closing rests={rests} book={book} />;
 
   return (
     <div className="fixed inset-0 flex touch-none flex-col gap-2 overscroll-none bg-day pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] select-none">

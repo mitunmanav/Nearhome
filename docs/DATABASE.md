@@ -16,8 +16,8 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | `words` | Word, how to say it, meaning, start and end second |
 | `questions` | "And then?": which story, who asked, when, and when it was heard. No words, since the question is a fixed sentence |
 | `drawings` | A picture for a story: file path, width, height, who saved it, when. At most 10 for one story |
-| `usage_events` | What was used, for which story, estimated cost, number of tries, and the family's owner. Stays when the family is deleted |
-| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, 6 tries for one item, 3 families for one parent |
+| `usage_events` | What was used, for which story, estimated cost, number of tries, and the family's owner. Stays when the family is deleted. A visitor's try is a row with product `visitor` and no family or owner, so nobody can read it |
+| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent |
 
 Calls leave no trace in the database.
 
@@ -48,7 +48,7 @@ Row level security is on for every table. Someone outside the family can read an
 | Switch calls off or on | Yes | No | No |
 | See usage | Yes | No | No |
 
-A visitor who is not signed in can do one thing: look up a private link with its full secret, and see first names.
+A visitor who is not signed in can do two things: look up a private link with its full secret and see first names, and note a try of their own story.
 
 **Approval and the bedtime copy go together.** A trigger on `stories` refuses approval without `kid_audio_path`. If the stop point moves and no new copy comes with it, the trigger clears both, so the child never hears an old cut.
 
@@ -74,10 +74,13 @@ Work that needs more rights lives in the `private` schema, which the API does no
 - `save_story_cards`: saves cards, words and stop point together
 - `hear_question(question)`: marks a question heard, now. Only the grandparent who told the story may call it. A second call changes nothing
 - `reserve_usage(item, product_name)`: call it before every paid run. The first call checks the daily limits and notes the cost. Later calls count a try, and after 6 it refuses
+- `reserve_visitor_try()`: call it before a visitor's story is paid. It checks the visitors' pot and the app's limit, and notes ₹2, the most that one try can cost. So visitors have 10 tries a day together. Anyone may call it, signed in or not
+
+**Anyone can empty the visitors' pot.** The function is open, so a stranger can call it by hand 10 times, and visitors can't try their own story until the next day. We accept that. It costs no money, because only our server can call Sarvam. It adds 10 rows at most. It can't touch a family's stories, daily stories or data, and at least ₹40 a day stay for families. The sample family keeps working.
 
 **The caller never says what something costs.** Any signed-in person can call these functions by hand, so `reserve_usage` finds the item, checks who is asking and works out the cost itself. For a new paid product, add a branch to its `case`, and the product's name to `types.ts`.
 
-Refusals: `limit_family`, `limit_app`, `limit_story`. The daily count goes by the family's owner, across all their families, deleted ones too.
+Refusals: `limit_family`, `limit_app`, `limit_story`, `limit_visitors`. The daily count goes by the family's owner, across all their families, deleted ones too.
 
 A private link works for 7 days and opens once. A new link cancels the old one, and moves the person to the new phone.
 

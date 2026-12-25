@@ -185,7 +185,7 @@ export function Tell({ childName, teller, canUseFile = false, calls = true, onRe
   );
 }
 
-function Listen({ recording, text }: { recording: Recording; text: ElderText }) {
+export function Listen({ recording, text }: { recording: Pick<Recording, "sound" | "seconds">; text: ElderText }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(0);

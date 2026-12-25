@@ -9,11 +9,14 @@ Facts below come from Sarvam's docs, read on Dec 25, 2026. No live call has been
 | Job | Product | Call |
 | --- | --- | --- |
 | Story to text, with a time for each word | Saaras, `saaras:v4` | Batch job under `/speech-to-text/job/v1` |
+| A visitor's story to text, with a time for each word | Saaras, `saaras:v4` | `POST /speech-to-text`, a form with the file. 30 seconds at most |
 | Cards, 3 words, where the ending starts | 105B, `sarvam-105b` | `POST /v2/chat/completions`, strict JSON shape |
 | Say "And then?" aloud | Bulbul, `bulbul:v4-flash` | `POST /text-to-speech`, answer is MP3 as base64 |
 | English text | Translate, `sarvam-translate:v1` | `POST /translate`, up to 2,000 characters |
 
 Batch job, step by step: make the job, ask for an upload address, `PUT` the file with header `x-ms-blob-type: BlockBlob`, start it, ask for status, ask for a download address, read the JSON. The start call takes no body.
+
+The direct call takes `timestamp_granularity: word` too, and answers with the same `words` as a batch job. It takes what browsers record: WebM from Chrome, MP4 from Safari, Ogg from Firefox. Its docs name no file size limit. A recording over 30 seconds is refused, so ours stops at 28.
 
 The prompt for 105B is in `src/features/story/plan.ts`.
 
@@ -30,6 +33,18 @@ The prompt for 105B is in `src/features/story/plan.ts`.
 | Cloned voice, if time is left | Voices | `/voices/create`, `/voices/clone` | Beta. 10 to 15 second clip |
 
 The voice model's name is a setting, `SARVAM_VOICE_MODEL`. Empty means `bulbul:v4-flash`. The speaker is the model's default. The language goes in `language_code`, not `target_language_code`.
+
+## The sample voice
+
+Run this once, in a terminal on Windows, Mac or Linux:
+
+```
+npm run voice
+```
+
+It asks for the Sarvam key and never shows, saves or prints it. Bulbul (`bulbul:v4-flash`, speaker `roopa_hi_narration`) then speaks the 5 sentences and 3 words in `src/features/sample/story.json` as WAV. The script joins them into `public/sample/voice.wav` and writes the real times to `src/features/sample/voice.json`. Commit both files together. It costs about a rupee, and doesn't count toward the app's daily limit. If a call fails, nothing is changed.
+
+**To use a real person's recording instead:** put the sound file into `public/sample`. In `voice.json`, set `file` to its address, such as `/sample/nani.m4a`, and `by` to `person`, so that the pages stop saying that a computer made the voice. Then write the start and end of each card and word in seconds. The words may lie inside the story. `stopAt` is where the story ends, before the ending is told. `npm test` checks that the file is there and no time is missing. Cut the ending out of the file, because anyone can open it.
 
 ## Languages
 
@@ -52,6 +67,8 @@ The voice model's name is a setting, `SARVAM_VOICE_MODEL`. Empty means `bulbul:v
 Before a story starts, the database notes an estimate: speech at ₹0.49 a minute, plus ₹2.50 for cards and English, plus GST. That is about ₹6 for a 5 minute story. The prices are in `private.story_cost_paise`.
 
 Every run that starts a speech job or makes cards asks `reserve_usage` first. The first run notes the cost. Later runs of the same story only add to its tries, up to 6, and their cost is not added to the day's total. So real spending can be higher than the noted sum when stories are tried again.
+
+**A visitor's try** is noted by `reserve_visitor_try` as ₹2, the most it can cost: half a minute of speech, two tries at planning cards, 600 letters of translation, plus GST. The code holds to these sizes: speech is asked once, longer text is cut, and no sentence is translated twice. The price of 105B is an introductory one until the end of 2026. If it changes, change `private.visitor_try_cost_paise` in a new migration.
 
 Daily limits are in the [database](DATABASE.md#tables), since Sarvam has no spending limit of its own.
 

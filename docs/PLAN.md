@@ -71,7 +71,7 @@ Spoken setup joins number 1 later. Cloned voice for translated messages comes on
 
 **Recipes.** Use the story and card tables, with `kind` set to `recipe`. Unclear words become questions, never guesses.
 
-**Sample family.** Runs on saved results, so it works without a Sarvam key. A visitor may record one short story. Visitors' tries are deleted after a day.
+**Sample family.** Runs on saved results, so it works without a Sarvam key. A visitor may record one short story. Nothing of it is kept: the cards come back in the answer and live only in the open page.
 
 ## What will not be perfect
 

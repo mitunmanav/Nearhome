@@ -28,11 +28,15 @@ type Props = {
   back: string;
   /** Nothing if the grandparent isn't to be asked or called. */
   ask: AskProps | null;
+  /** Where the story ends, if the file goes on after it. */
+  until?: number;
+  /** One line under the title. */
+  note?: string;
 };
 
 /** One dark screen for falling asleep to a story. No cards and no reading: those wait for the morning. */
-export function Bedtime({ title, teller, url, freshUrl, back, ask }: Props) {
-  const { audio, src, events, phase, seconds, length, play, pause } = useStorySound(url, freshUrl);
+export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note }: Props) {
+  const { audio, src, events, phase, seconds, length, play, pause } = useStorySound(url, freshUrl, until);
   const on = phase === "playing" || phase === "starting";
   const ended = phase === "ended";
   const { level, hidden, wake, linger } = useLight(on ? "listening" : ended || phase === "stuck" ? phase : "still", seconds);
@@ -56,6 +60,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask }: Props) {
           <div className={ended ? "invisible" : ""}>
             <h1 className="text-[2.6rem]">{title}</h1>
             <p className="mt-2 text-xl text-day/80">{teller} tells it</p>
+            {note && <p className="mx-auto mt-2 max-w-md text-day/80">{note}</p>}
           </div>
           <div role="status">{ended && <BedtimeEnd teller={teller} rests={!ask} />}</div>
         </div>

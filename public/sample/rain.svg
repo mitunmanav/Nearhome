@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1600" width="1280" height="1600" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="1280" height="1600" fill="#fff"/>
+  <path d="M60 1395c190-30 330 18 540-6s380-20 620 8" stroke="#1c7a5a" stroke-width="26"/>
+  <path d="M130 1390l-14-52m46 48l8-60m900 66l-12-58m44 60l16-50" stroke="#1c7a5a" stroke-width="16"/>
+  <path d="M330 470c-120 6-150-150-26-168 4-130 190-160 244-56 84-76 236-30 228 78 120 4 128 140 12 148-150 14-300-10-458-2z" fill="#d5ddec" stroke="#575379" stroke-width="22"/>
+  <path d="M470 344l4 26m150-30l2 28M478 408c40 34 112 32 146-6" stroke="#211d47" stroke-width="16"/>
+  <path d="M330 560l-26 80m140-70l-24 84m140-90l-22 90m138-86l-24 88m130-92l-20 84M380 720l-24 84m160-88l-26 92m150-96l-20 88m148-84l-24 86m130-90l-22 80M300 880l-20 70m640-60l-22 76" stroke="#4a86c8" stroke-width="18"/>
+  <path d="M430 1376c-116-60-120-250-18-330 70-54 240-50 300 8 92 92 72 270-36 324-70 22-180 20-246-2z" fill="#e39f2a" stroke="#211d47" stroke-width="20"/>
+  <path d="M418 1044c-20-60 300-66 288 4" stroke="#211d47" stroke-width="20"/>
+  <path d="M452 1190c40-26 70 26 110 0s66 24 108-4" stroke="#b3304d" stroke-width="18"/>
+  <path d="M842 1214c10-94 150-124 214-46 26-10 82-10 104 14-34 6-50 30-78 38-10 84-150 114-212 52-40 8-78 40-102 30 6-40 34-74 74-88z" fill="#211d47" stroke="#211d47" stroke-width="16"/>
+  <path d="M846 1196c-34-52 4-112 62-104 54 8 64 74 26 108" fill="#211d47" stroke="#211d47" stroke-width="16"/>
+  <path d="M838 1118l-84-44 76-18" fill="#f3b64c" stroke="#e39f2a" stroke-width="14"/>
+  <circle cx="884" cy="1126" r="13" fill="#fff"/>
+  <path d="M938 1302l-4 84m0 0l-30 14m30-14l28 14m44-104l2 86m0 0l-28 14m28-14l30 12" stroke="#e39f2a" stroke-width="14"/>
+  <path d="M1110 170a74 74 0 1 0 1 1m-74-120v-24m116 74l22-20m24 118h30m-62 84l22 20" stroke="#f3b64c" stroke-width="20"/>
+  <text x="640" y="1535" text-anchor="middle" fill="#575379" font-family="system-ui, sans-serif" font-size="56" font-weight="600">Sample drawing</text>
+</svg>

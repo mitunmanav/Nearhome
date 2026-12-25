@@ -55,7 +55,7 @@ export function Book({ stories, role, language, actions = real }: Props) {
                 <p className="mt-1 text-soft wrap-anywhere">{text.book.told(story.teller, story.day)}</p>
               </div>
             </div>
-            {story.voice && <Voice url={story.voice.url} freshUrl={() => actions.voice(story.id)} text={text} />}
+            {story.voice && <Voice url={story.voice.url} until={story.voice.until} freshUrl={() => actions.voice(story.id)} text={text} />}
             {shown.length > 0 && (
               <ul className={`mt-4 grid items-start gap-3 ${shown.length > 1 ? "grid-cols-2" : ""}`}>
                 {shown.map((drawing) => (
