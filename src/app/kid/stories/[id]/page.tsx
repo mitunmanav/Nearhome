@@ -37,6 +37,7 @@ export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[
     <Page home="/open" aside={<ButtonLink href="/kid" look="quiet">All stories</ButtonLink>}>
       <Deck
         url={await recordingUrl(db, story.kid_audio_path)}
+        bedtime={story.kid_audio_path ? `/kid/stories/${id}/bedtime` : undefined}
         story={{
           title: story.title ?? "A new story",
           teller: teller ? callName(teller) : "Your family",

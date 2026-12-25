@@ -67,6 +67,7 @@ Pages call features, features call lib. Never the other way.
 | `/j/<token>` | Grandparent, child | Opens a private link |
 | `/tell` | Grandparent, or a parent beside them | Records a story |
 | `/kid`, `/kid/stories/<id>` | Child, or a parent | Story room and cards |
+| `/kid/stories/<id>/bedtime` | Child, or a parent | Dark screen that plays the bedtime copy |
 | `/setup-check` | Whoever runs the site | Says what is missing |
 | `/api/stories/<id>/work` | The app | Turns a recording into cards |
 
@@ -75,5 +76,6 @@ Pages call features, features call lib. Never the other way.
 - `src/proxy.ts` renews sign-ins. It is Next.js 16's name for middleware.
 - Parents sign in, and links open, from the browser and not the server. Supabase counts tries by network address, and this way people don't share one.
 - Phones can't jump to an exact second in a recorded file. `use-clip.ts` unpacks the sound first, then plays exact pieces.
+- Bedtime plays one file from start to end, so `use-story-sound.ts` streams it instead and starts at once. An address works for an hour. When it stops working, the phone asks for a new one and goes on from the same place.
 - Phones open the share sheet only right after a tap. So making a link and sending it are two taps.
 - `elder-text.ts` holds functions, so pass a language to client components, not the text.

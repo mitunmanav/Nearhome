@@ -4,7 +4,7 @@
 
 The line draws itself, and stops before it closes. The gap is the ending. Only a call can fill it. When the child draws the ending, the line closes into a loop, once. That is the one big moment.
 
-You see it today in the logo, on the front page, in the voice line while recording, and above the story cards.
+You see it today in the logo, on the front page, in the voice line while recording, above the story cards, and around the play button at bedtime.
 
 ## Screens
 
@@ -52,7 +52,8 @@ Baloo 2 for headings, with its Bengali and Tamil sisters. Noto Sans for text. Bo
 
 - Each move has a job: the voice line shows that the phone hears you, a button presses in, cards slide with the finger.
 - Most take under a third of a second. Night and the line are slower on purpose.
-- With reduced motion set on the phone, moves are switched off.
+- Bedtime dims over about 45 seconds. A tap brings the light and the buttons back for a few seconds. In the dark, the first tap does nothing else.
+- With reduced motion set on the phone, moves are switched off, and bedtime dims in a few steps.
 - No confetti, no bouncing, no sound that starts by itself.
 
 ## Words

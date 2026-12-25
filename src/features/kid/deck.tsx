@@ -5,8 +5,11 @@ import { useRef, useState, type ReactNode } from "react";
 import { useClip } from "@/features/story/use-clip";
 import { htmlLang } from "@/lib/languages";
 import type { Card, Word } from "@/lib/supabase/types";
+import { ButtonLink } from "@/ui/button";
 import { Problem } from "@/ui/layout";
 import { PlayMark } from "@/ui/play-mark";
+
+import { UnfinishedLine } from "./unfinished-line";
 
 export type KidStory = {
   title: string;
@@ -21,7 +24,7 @@ export type KidStory = {
  * One story, one swipe at a time. The line on top grows with each page and
  * never closes: the missing piece is the ending, and only a call has it.
  */
-export function Deck({ story, url }: { story: KidStory; url: string | null }) {
+export function Deck({ story, url, bedtime }: { story: KidStory; url: string | null; bedtime?: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const { play, stop, playing, problem } = useClip(url);
@@ -48,13 +51,17 @@ export function Deck({ story, url }: { story: KidStory; url: string | null }) {
   return (
     <div data-night={atEnd} className={`-mx-5 flex flex-1 flex-col transition-colors duration-500 ${atEnd ? "text-day" : ""}`}>
       <div aria-hidden="true" className={`fixed inset-0 -z-10 transition-colors duration-500 ${atEnd ? "bg-night" : "bg-day"}`} />
-      <Loop done={page / last} open={atEnd} />
+      <UnfinishedLine done={page / last} open={atEnd} />
 
       <div ref={track} onScroll={onScroll} className="no-scrollbar flex flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain">
         <Slide label="The story">
           <h1 className="text-[2.6rem]">{story.title}</h1>
           <p className="mt-2 text-xl text-soft">{story.teller} tells it</p>
-          {url && <BigPlay on={playing === "all"} label={`Listen to ${story.teller}`} onClick={() => toggle("all", 0, story.stopAt)} />}
+          {bedtime && (
+            <ButtonLink href={bedtime} className="mt-8 min-h-16 self-start px-8 text-xl">
+              Listen at bedtime
+            </ButtonLink>
+          )}
         </Slide>
 
         {story.cards.map((card) => (
@@ -132,27 +139,6 @@ function Slide({ label, children }: { label: string; children: ReactNode }) {
     <section aria-label={label} className="flex w-full shrink-0 snap-center snap-always flex-col justify-center overflow-y-auto px-5 py-4">
       {children}
     </section>
-  );
-}
-
-function Loop({ done, open }: { done: number; open: boolean }) {
-  const whole = 88;
-  return (
-    <svg viewBox="0 0 64 64" className="mx-auto size-24" aria-hidden="true">
-      <path d="M55.9 30.3 A24 24 0 1 1 46.8 12.9" pathLength="100" fill="none" className={open ? "stroke-day/15" : "stroke-line"} strokeWidth="5" strokeLinecap="round" />
-      <path
-        d="M55.9 30.3 A24 24 0 1 1 46.8 12.9"
-        pathLength="100"
-        fill="none"
-        className="stroke-current transition-[stroke-dashoffset] duration-500 ease-settle"
-        strokeWidth="5"
-        strokeLinecap="round"
-        strokeDasharray="100"
-        strokeDashoffset={100 - whole * Math.max(done, 0.02) - (open ? 12 : 0)}
-       
-      />
-      <circle cx="53" cy="20.6" r="5" className={`fill-lamp transition-opacity duration-500 ${open ? "opacity-100" : "opacity-0"}`} />
-    </svg>
   );
 }
 
