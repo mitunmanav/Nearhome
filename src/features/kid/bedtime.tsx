@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { Ask, type AskProps } from "@/features/ask/ask";
+import { Hoop } from "@/ui/art/hoop";
 import { PlayMark } from "@/ui/play-mark";
 
 import { BedtimeEnd } from "./bedtime-end";
 import { lineDone } from "./light";
-import { UnfinishedLine } from "./unfinished-line";
+
 import { useAwake } from "./use-awake";
 import { useLight } from "./use-light";
 import { useLockScreen } from "./use-lock-screen";
@@ -32,10 +34,15 @@ type Props = {
   until?: number;
   /** One line under the title. */
   note?: string;
+  /** Shown faintly in the hoop while the story is told. It is gone when the voice stops. */
+  picture: ReactNode;
 };
 
-/** One dark screen for falling asleep to a story. No cards and no reading: those wait for the morning. */
-export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note }: Props) {
+/**
+ * One dark screen for falling asleep to a story. No cards and no reading: those wait for the morning.
+ * Upright, the hoop stands in the middle under the title. On a wide screen it is large on the left.
+ */
+export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, picture }: Props) {
   const { audio, src, events, phase, seconds, length, play, pause } = useStorySound(url, freshUrl, until);
   const on = phase === "playing" || phase === "starting";
   const ended = phase === "ended";
@@ -43,7 +50,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note }
   useAwake(on);
   useLockScreen(phase !== "ready" && !ended, { title, teller, playing: on, play, pause });
 
-  const button = `transition-opacity duration-300 ${hidden ? "opacity-0" : ""}`;
+  const button = `transition-[opacity,scale] duration-300 ${hidden ? "opacity-0" : ""}`;
   return (
     <div
       onClick={wake}
@@ -54,25 +61,27 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note }
       <div aria-hidden="true" className="fixed inset-0 -z-10 bg-night" />
       <audio ref={audio} src={src} preload="auto" {...events} />
 
-      <main className="flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-8 short:grid short:max-w-3xl short:grid-cols-[auto_minmax(0,1fr)] short:content-center short:gap-x-10 short:gap-y-3">
+      <main className="flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-8 low:gap-4 md:gap-12 lg:landscape:grid lg:landscape:max-w-6xl lg:landscape:grid-cols-[auto_minmax(0,1fr)] lg:landscape:content-center lg:landscape:gap-x-20 lg:landscape:gap-y-10 lg:landscape:text-left short:grid short:max-w-3xl short:grid-cols-[auto_minmax(0,1fr)] short:content-center short:gap-x-10 short:gap-y-3">
         {/* Both texts share one place, so nothing moves when the story ends. */}
         <div className="grid items-end *:col-start-1 *:row-start-1">
           <div className={ended ? "invisible" : ""}>
-            <h1 className="text-[2.6rem]">{title}</h1>
-            <p className="mt-2 text-xl text-day/80">{teller} tells it</p>
-            {note && <p className="mx-auto mt-2 max-w-md text-day/80">{note}</p>}
+            <h1 className={`wrap-anywhere short:text-3xl ${title.length > 40 ? "text-3xl low:text-2xl md:text-5xl" : "text-[2.6rem] low:text-3xl md:text-6xl"}`}>{title}</h1>
+            <p className="mt-2 text-xl text-day/80 low:mt-1 low:text-lg md:text-2xl short:text-lg">{teller} tells it</p>
+            {note && <p className="mx-auto mt-2 max-w-md text-day/80 low:mt-1 low:text-base low:leading-snug lg:landscape:mx-0 short:text-base">{note}</p>}
           </div>
           <div role="status">{ended && <BedtimeEnd teller={teller} rests={!ask} />}</div>
         </div>
 
-        <div className="relative grid place-items-center short:col-start-1 short:row-span-2 short:row-start-1">
-          <UnfinishedLine night width={3} done={ended ? 1 : lineDone(seconds, length)} open={ended} className="size-[min(18rem,45dvh)] md:size-[min(24rem,45dvh)] short:size-[min(18rem,60dvh)]" />
+        <div className="relative grid place-items-center lg:landscape:col-start-1 lg:landscape:row-span-2 lg:landscape:row-start-1 short:col-start-1 short:row-span-2 short:row-start-1">
+          <Hoop dark done={ended ? 1 : lineDone(seconds, length)} lamp={ended} className="w-[min(78vw,42dvh)] low:w-[36dvh] md:w-[min(32rem,46dvh)] lg:landscape:w-[min(36rem,66dvh,44vw)] short:w-[min(18rem,66dvh)]">
+            {!ended && <div className="opacity-45 *:size-full">{picture}</div>}
+          </Hoop>
           {!ended && (
             <button
               type="button"
               aria-label={on ? "Pause the story" : `Listen to ${teller}`}
               onClick={on ? pause : play}
-              className={`absolute grid size-24 place-items-center rounded-full bg-lamp text-ink active:scale-95 ${button}`}
+              className={`absolute grid size-24 place-items-center rounded-full bg-lamp text-ink active:scale-95 md:size-28 short:size-20 ${button}`}
             >
               <PlayMark playing={on} />
             </button>
@@ -80,7 +89,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note }
         </div>
 
         {/* As tall as the buttons with their longest answer, so the line stays in its place at the end. */}
-        <div className="flex min-h-38 max-w-80 flex-col short:min-h-0 short:justify-self-center">
+        <div className="flex min-h-38 max-w-80 flex-col low:min-h-32 lg:landscape:justify-self-start short:min-h-0 short:justify-self-center">
           {ended ? (
             // Asking must not light up the room, so this tap doesn't reach `wake`.
             <div

@@ -7,12 +7,13 @@ import { Ask, type AskProps } from "@/features/ask/ask";
 import { useClip } from "@/features/story/use-clip";
 import { htmlLang } from "@/lib/languages";
 import type { Card, Word } from "@/lib/supabase/types";
+import { clothLook, type Cloth } from "@/ui/art/cloth";
+import { Hoop } from "@/ui/art/hoop";
 import { ButtonLink } from "@/ui/button";
 import { Problem } from "@/ui/layout";
 import { PlayMark } from "@/ui/play-mark";
 
 import { restingEnd } from "./bedtime-end";
-import { UnfinishedLine } from "./unfinished-line";
 
 export type KidStory = {
   title: string;
@@ -23,20 +24,40 @@ export type KidStory = {
   words: Pick<Word, "position" | "word" | "romanised" | "meaning" | "start_seconds" | "end_seconds">[];
 };
 
+type Props = {
+  story: KidStory;
+  url: string | null;
+  cloth: Cloth;
+  /** One picture for the whole story, or one for each card and the first for the rest. */
+  pictures: ReactNode[];
+  bedtime?: string;
+  ask?: AskProps | null;
+  draw?: string;
+};
+
+const tints = ["bg-sky", "bg-mint", "bg-lilac"];
+
 /**
- * One story, one swipe at a time. The line on top grows with each page and
- * never closes: the missing piece is the ending, and only a call has it.
+ * One story, one swipe at a time. The line around the picture grows with each page and never
+ * closes: the missing piece is the ending, and only a call has it. On the last page the hoop is
+ * empty for the same reason.
+ *
+ * A phone has the picture on top, a tablet makes one tall page of both, and a wide screen opens
+ * them like a book. The height is fixed, so the buttons below never leave the screen and only
+ * a very long text scrolls inside its page. `--above` is what the frame around it takes.
  *
  * `ask` is missing for the sample family, who has nobody to ask. It is null for a grandparent
  * who isn't to be asked or called. `draw` is the way to the drawing screen.
  */
-export function Deck({ story, url, bedtime, ask, draw }: { story: KidStory; url: string | null; bedtime?: string; ask?: AskProps | null; draw?: string }) {
+export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const { play, stop, playing, problem } = useClip(url);
   const { lang, dir } = htmlLang(story.language);
   const last = 1 + story.cards.length + (story.words.length ? 1 : 0);
   const atEnd = page === last;
+  const card = story.cards[page - 1];
+  const picture = pictures.length > 1 && card ? pictures[(page - 1) % pictures.length] : pictures[0];
 
   const go = (to: number) => {
     const element = track.current;
@@ -69,64 +90,76 @@ export function Deck({ story, url, bedtime, ask, draw }: { story: KidStory; url:
   const toggle = (name: string, from: number, to: number) => (playing === name ? stop() : void play(name, from, to));
 
   return (
-    <div data-night={atEnd} // The line stands above the pages, and beside them on a wide screen or a phone on its side.
-      // On its side a phone has little height, so there a long page scrolls and the buttons stay in sight.
-      className={`-mx-5 flex flex-1 flex-col transition-colors duration-500 landscape:grid landscape:grid-cols-[auto_minmax(0,1fr)] landscape:grid-rows-[minmax(0,1fr)_auto] short:h-[calc(100dvh-5.5rem)] short:flex-none ${atEnd ? "text-day" : ""}`}
+    <div
+      data-night={atEnd}
+      className={`relative grid h-[max(100dvh_-_var(--above),25rem)] max-h-[70rem] grid-rows-[auto_minmax(0,1fr)_auto] transition-colors duration-500 landscape:max-h-[48rem] landscape:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] landscape:grid-rows-[minmax(0,1fr)_auto] short:h-[calc(100dvh_-_var(--above))] short:min-h-60 short:grid-cols-[auto_minmax(0,1fr)] ${atEnd ? "text-day" : ""}`}
     >
       <div aria-hidden="true" className={`fixed inset-0 -z-10 transition-colors duration-500 ${atEnd ? "bg-night" : "bg-day"}`} />
-      <UnfinishedLine done={page / last} open={atEnd} className="mx-auto size-24 md:size-40 landscape:row-span-2 landscape:mx-5 landscape:size-[min(20rem,28vw,45dvh)] landscape:self-center" />
+      {/* The page of the book. At the end it goes, and only the night is left. */}
+      <div aria-hidden="true" className={`absolute inset-0 -z-[5] hidden rounded-[2rem] bg-sheet transition-opacity duration-500 md:block short:hidden ${atEnd ? "opacity-0" : ""}`} />
 
-      <div ref={track} onScroll={onScroll} className="no-scrollbar flex flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain">
-        <Slide label="The story">
-          <h1 className="text-[2.6rem] wrap-anywhere lg:text-6xl short:text-4xl">{story.title}</h1>
-          <p className="mt-2 text-xl text-soft">{story.teller} tells it</p>
-          {bedtime && (
-            <ButtonLink href={bedtime} className="mt-8 min-h-16 self-start px-8 text-xl short:mt-4 short:min-h-13">
-              Listen at bedtime
-            </ButtonLink>
+      <div
+        aria-hidden="true"
+        className={`stitched relative isolate grid place-items-center rounded-3xl py-4 text-day after:transition-opacity after:duration-500 md:rounded-b-none md:rounded-t-[2rem] md:py-8 landscape:row-span-2 landscape:rounded-l-[2rem] landscape:rounded-r-none landscape:py-0 short:rounded-3xl short:px-3 ${atEnd ? "after:opacity-0" : ""}`}
+      >
+        <div className={`absolute inset-0 -z-10 rounded-[inherit] transition-opacity duration-500 ${clothLook[cloth]} ${atEnd ? "opacity-0" : ""}`} />
+        <Hoop dark done={page / last} lamp={atEnd} className={`${atEnd ? "w-[calc((100dvh_-_var(--above))*0.27)] low:w-[calc((100dvh_-_var(--above))*0.2)]" : "w-[min(70vw,(100dvh_-_var(--above))*0.5_-_4rem)]"} md:w-[min(64vw,(100dvh_-_var(--above))*0.46)] landscape:w-[min(82%,34rem,(100dvh_-_var(--above))*0.86)] short:w-[min(34vw,(100dvh_-_var(--above))*0.9)]`}>
+          {!atEnd && (
+            <div key={pictures.length > 1 ? page : 0} className="transition-opacity duration-200 ease-settle *:size-full starting:opacity-0">
+              {picture}
+            </div>
           )}
+        </Hoop>
+      </div>
+
+      <div ref={track} onScroll={onScroll} className="no-scrollbar flex min-h-0 snap-x mask-b-from-[calc(100%_-_1.25rem)] snap-mandatory overflow-x-auto overscroll-x-contain">
+        <Slide label="The story">
+          <h1 className={`wrap-anywhere md:text-6xl lg:text-[3.6rem] short:text-3xl ${story.title.length > 40 ? "text-3xl" : "text-[2.6rem]"}`}>{story.title}</h1>
+          <p className="mt-2 text-xl text-soft short:text-lg">{story.teller} tells it</p>
         </Slide>
 
         {story.cards.map((card) => (
           <Slide key={card.position} label={`Card ${card.position}`}>
-            <p className="font-heading text-[1.9rem] leading-tight font-bold wrap-anywhere md:text-4xl lg:text-[2.6rem] short:text-xl">{card.text_english ?? card.text_original}</p>
+            <p className="font-heading text-[clamp(1.45rem,6.6vw,1.8rem)] leading-tight font-bold wrap-anywhere md:text-4xl lg:text-[2.4rem] short:text-xl">{card.text_english ?? card.text_original}</p>
             {card.text_english && (
-              <p lang={lang} dir={dir} className="mt-4 text-xl text-soft wrap-anywhere md:text-2xl short:mt-2 short:text-base">
+              <p lang={lang} dir={dir} className="mt-3 text-lg text-soft wrap-anywhere md:mt-5 md:text-2xl short:mt-2 short:text-base">
                 {card.text_original}
               </p>
             )}
-            {url && (
-              <BigPlay
-                on={playing === `card ${card.position}`}
-                label={`Hear ${story.teller}`}
-                onClick={() => toggle(`card ${card.position}`, card.start_seconds, Math.min(card.end_seconds, story.stopAt))}
-              />
-            )}
+
           </Slide>
         ))}
 
         {story.words.length > 0 && (
           <Slide label="Words">
-            <h2 className="text-[2.2rem] short:text-2xl">Say it like {story.teller}</h2>
-            <ul className="mt-6 flex flex-col gap-3 short:mt-3 short:grid short:grid-cols-3">
-              {story.words.map((word) => {
+            <h2 className="text-3xl wrap-anywhere md:text-4xl short:text-2xl">Say it like {story.teller}</h2>
+            <ul className="mt-4 flex flex-col gap-3 md:mt-6 short:mt-2 short:gap-2">
+              {story.words.map((word, i) => {
                 const { start_seconds: from, end_seconds: to } = word;
                 const name = `word ${word.position}`;
+                const audible = url !== null && from !== null && to !== null;
                 return (
                   <li key={word.position} className="min-w-0">
                     <button
                       type="button"
-                      disabled={!url || from === null || to === null}
+                      disabled={!audible}
                       // A little room on both sides, so the word isn't clipped.
                       onClick={() => toggle(name, Math.max(0, (from ?? 0) - 0.12), (to ?? 0) + 0.12)}
-                      className={`w-full rounded-3xl px-5 py-4 text-left transition-[transform,background-color] active:scale-[0.98] ${playing === name ? "bg-lamp" : "bg-sheet"}`}
+                      className={`flex w-full items-center gap-4 rounded-3xl py-3 pr-5 pl-3 text-left text-ink transition-transform ease-settle active:scale-[0.98] short:py-2 ${tints[i % tints.length]}`}
                     >
-                      <span lang={lang} className="block text-2xl font-bold wrap-anywhere">
-                        {word.word}
-                      </span>
-                      <span className="text-lg text-soft wrap-anywhere">
-                        {word.romanised && `${word.romanised}, `}
-                        {word.meaning}
+                      {audible && (
+                        <span className={`grid size-12 shrink-0 place-items-center rounded-full transition-colors ${playing === name ? "bg-ink text-sheet" : "bg-lamp"}`}>
+                          <PlayMark playing={playing === name} small />
+                        </span>
+                      )}
+                      <span className="min-w-0">
+                        <span lang={lang} className="block text-xl leading-snug font-bold wrap-anywhere md:text-2xl">
+                          {word.word}
+                        </span>
+                        <span className="block text-soft wrap-anywhere md:text-lg">
+                          {word.romanised && `${word.romanised}, `}
+                          {word.meaning}
+                        </span>
                       </span>
                     </button>
                   </li>
@@ -137,21 +170,21 @@ export function Deck({ story, url, bedtime, ask, draw }: { story: KidStory; url:
         )}
 
         <Slide label={ask === null ? "The end for now" : "And then?"}>
-          <h2 className="text-[3.4rem] short:text-4xl">{ask === null ? restingEnd.title : "And then?"}</h2>
-          <p className="mt-4 text-2xl short:mt-2 short:text-xl">{ask === null ? restingEnd.more : `Only ${story.teller} knows the ending.`}</p>
+          <h2 className="text-[2.6rem] low:text-3xl md:text-7xl short:text-4xl">{ask === null ? restingEnd.title : "And then?"}</h2>
+          <p className="mt-2 text-xl low:mt-1 low:text-lg md:mt-4 md:text-2xl">{ask === null ? restingEnd.more : `Only ${story.teller} knows the ending.`}</p>
           {ask !== null && (
-            <p className="mt-2 text-xl text-day/80">
+            <p className="mt-2 text-lg text-day/80 low:hidden md:text-xl">
               {ask ? `Ask, or call ${story.teller} and find out what happened.` : `Ask a grown-up to call ${story.teller}, and find out what happened.`}
             </p>
           )}
           {ask && (
-            <div className="mt-8 short:mt-4">
+            <div className="mt-4 low:mt-2 md:mt-8 short:mt-3">
               <Ask {...ask} teller={story.teller} />
             </div>
           )}
           {/* For a family that called on a normal phone, or that doesn't call. */}
           {draw && (
-            <Link href={draw} className="mt-6 inline-flex min-h-13 items-center self-start text-lg font-semibold text-day underline underline-offset-4">
+            <Link href={draw} className="mt-2 inline-flex min-h-13 items-center self-start text-lg font-semibold text-day underline underline-offset-4">
               {ask === null ? "Draw what you think" : "Heard the ending? Draw it"}
             </Link>
           )}
@@ -159,13 +192,26 @@ export function Deck({ story, url, bedtime, ask, draw }: { story: KidStory; url:
       </div>
 
       {problem && (
-        <div className="px-5 landscape:col-start-2">
+        <div className="absolute inset-x-3 bottom-24 z-10 rounded-2xl bg-sheet shadow-lg shadow-ink/15 landscape:left-[45%]">
           <Problem>The voice didn&apos;t play. Check the internet, then tap again.</Problem>
         </div>
       )}
 
-      <div className="flex justify-between px-5 pt-4 landscape:col-start-2 short:pt-1">
+      {/* What the page is for stands between the two arrows, always at the same place under the thumb. */}
+      <div className="flex min-h-20 items-center justify-between gap-3 pt-3 md:px-8 md:pt-2 md:pb-8 landscape:col-start-2 short:min-h-0 short:px-4 short:pt-1 short:pb-0">
         <Step label="Back" flip hidden={page === 0} onClick={() => go(page - 1)} />
+        {page === 0 && bedtime && (
+          <ButtonLink href={bedtime} className="min-h-16 min-w-0 flex-1 text-lg max-[24rem]:px-3 sm:max-w-80 md:text-xl short:min-h-13">
+            Listen at bedtime
+          </ButtonLink>
+        )}
+        {card && url && (
+          <BigPlay
+            on={playing === `card ${card.position}`}
+            label={`Hear ${story.teller}`}
+            onClick={() => toggle(`card ${card.position}`, card.start_seconds, Math.min(card.end_seconds, story.stopAt))}
+          />
+        )}
         <Step label="Next" hidden={atEnd} onClick={() => go(page + 1)} />
       </div>
     </div>
@@ -174,7 +220,7 @@ export function Deck({ story, url, bedtime, ask, draw }: { story: KidStory; url:
 
 function Slide({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className="flex w-full shrink-0 snap-center snap-always flex-col justify-center-safe overflow-y-auto px-5 py-4 *:max-w-2xl short:py-1">
+    <section aria-label={label} className="flex w-full shrink-0 snap-center snap-always flex-col justify-center-safe overflow-y-auto overscroll-y-contain px-1 pt-3 pb-6 md:px-12 landscape:px-10 short:px-5 short:pt-1 short:pb-4">
       {children}
     </section>
   );
@@ -182,11 +228,15 @@ function Slide({ label, children }: { label: string; children: ReactNode }) {
 
 function BigPlay({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="mt-8 flex items-center gap-4 self-start short:mt-3">
-      <span className={`grid size-20 shrink-0 place-items-center short:size-14 rounded-full transition-[transform,background-color] active:scale-95 ${on ? "bg-ink text-sheet" : "bg-lamp"}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex min-h-16 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-full px-4 max-[24rem]:px-2 transition-[transform,background-color] duration-150 ease-settle active:scale-[0.97] sm:max-w-80 short:min-h-13 ${on ? "bg-ink text-sheet" : "bg-lamp shadow-[inset_0_-3px_0_var(--color-lamp-deep)]"}`}
+    >
+      <span className="shrink-0">
         <PlayMark playing={on} />
       </span>
-      <span className="text-left text-xl font-semibold wrap-anywhere">{on ? "Stop" : label}</span>
+      <span className="line-clamp-2 min-w-0 text-left text-lg leading-tight font-semibold wrap-anywhere md:text-xl">{on ? "Stop" : label}</span>
     </button>
   );
 }
@@ -198,7 +248,7 @@ function Step({ label, flip = false, hidden, onClick }: { label: string; flip?: 
       aria-label={label}
       onClick={onClick}
       disabled={hidden}
-      className="grid size-16 place-items-center short:size-12 rounded-full border-2 border-current transition-[transform,opacity] duration-200 active:scale-95 disabled:opacity-0"
+      className="grid size-14 shrink-0 place-items-center rounded-full border-2 border-current transition-[transform,opacity] duration-150 ease-settle active:scale-95 disabled:opacity-0 md:size-16 short:size-12"
     >
       <svg viewBox="0 0 24 24" className={`size-7 ${flip ? "-scale-x-100" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="m9 5 7 7-7 7" />

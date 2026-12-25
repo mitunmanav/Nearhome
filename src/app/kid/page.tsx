@@ -2,18 +2,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { callAddress, callProps } from "@/features/call/call-props";
+import { PhoneMark } from "@/features/call/call-screen";
 import { CallWatch } from "@/features/call/incoming";
 import { endingsOf } from "@/features/draw/endings";
 import { WaitingDrawings } from "@/features/draw/waiting";
 import { callName, requireRole } from "@/features/family/queries";
 import { serverClient } from "@/lib/supabase/server";
 import type { Story } from "@/lib/supabase/types";
+import { clothLook } from "@/ui/art/cloth";
+import { Hoop } from "@/ui/art/hoop";
+import { BookMark } from "@/ui/art/marks";
+import { clothOf, Place, placeFor } from "@/ui/art/places";
 import { ButtonLink } from "@/ui/button";
 import { Empty, Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "Story room" };
 
-/** The child's room. A parent can open it on their own phone too. */
+/**
+ * The child's room. A parent can open it on their own phone too. The stories are patches of one
+ * quilt: a cover and slim rows on a phone, two columns on a tablet, four on a laptop.
+ */
 export default async function KidRoom() {
   const { me, people, childName } = await requireRole("child", "parent");
   const db = await serverClient();
@@ -40,21 +48,45 @@ export default async function KidRoom() {
       {lines.map((line) => (
         <CallWatch key={line.elderId} call={line} />
       ))}
-      <h1 className="mb-6 text-5xl wrap-anywhere lg:text-6xl">{childName}&apos;s stories</h1>
+      <h1 className="mb-5 text-[clamp(2.4rem,11vw,3rem)] leading-[1.03] wrap-anywhere md:text-6xl lg:text-7xl short:text-4xl">{childName}&apos;s stories</h1>
       <WaitingDrawings familyId={me.family_id} saverId={me.id} />
+      {/* After the stories on a phone, where the thumb is. Above them on a larger screen. */}
+      <div className="order-last mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap md:order-none md:mt-0 md:mb-7">
+        {lines.map((line) => (
+          <ButtonLink key={line.elderId} href={callAddress(line.elderId)} look="plain" className="min-h-14 py-2 text-lg wrap-anywhere">
+            <PhoneMark size="size-6" />
+            Call {line.name}
+          </ButtonLink>
+        ))}
+        <ButtonLink href="/book" look="plain" className="min-h-14 text-lg">
+          <BookMark />
+          Family book
+        </ButtonLink>
+      </div>
       {stories?.length ? (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+        <ul className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-flow-dense lg:grid-cols-4 lg:gap-5">
           {stories.map((story, i) => {
             const person = teller(story.teller_id);
+            const place = placeFor(story.id);
+            const first = i === 0;
             return (
               // The newest one is the big one.
-              <li key={story.id} className={i === 0 ? "sm:col-span-2" : ""}>
+              <li key={story.id} className={first ? "md:col-span-2 lg:row-span-2" : ""}>
                 <Link
                   href={`/kid/stories/${story.id}`}
-                  className={`flex h-full flex-col justify-end rounded-3xl p-6 no-underline transition-transform active:scale-[0.98] ${i === 0 ? "bg-night pt-20 text-day md:p-8 md:pt-32 short:pt-12" : "bg-sheet text-ink"}`}
+                  className={`stitched flex h-full rounded-3xl text-day no-underline transition-transform duration-150 ease-settle active:scale-[0.98] ${clothLook[clothOf(place)]} ${
+                    first
+                      ? "flex-col justify-between gap-5 p-6 pt-7 md:flex-row-reverse md:items-center md:gap-8 md:p-9 lg:flex-col lg:items-start lg:justify-between short:flex-row-reverse short:items-center"
+                      : "items-center gap-4 p-4 lg:flex-col lg:items-start lg:justify-between lg:gap-5 lg:p-6"
+                  }`}
                 >
-                  <span className={`block font-heading text-3xl leading-tight font-bold wrap-anywhere ${i === 0 ? "lg:text-5xl" : ""}`}>{story.title ?? "A new story"}</span>
-                  <span className={`mt-1 block text-lg ${i === 0 ? "text-lamp" : "text-soft"}`}>{person ? callName(person) : "Family"} tells it</span>
+                  <Hoop dark lamp={false} className={first ? "w-[min(62vw,16rem)] self-center md:w-64 lg:w-[min(80%,21rem)] short:w-44" : "w-24 lg:w-32"}>
+                    <Place name={place} />
+                  </Hoop>
+                  <span className="min-w-0">
+                    <span className={`block font-heading leading-tight font-bold wrap-anywhere ${first ? "text-3xl md:text-5xl" : "text-xl md:text-2xl"}`}>{story.title ?? "A new story"}</span>
+                    <span className={`mt-1 block text-day/90 ${first ? "text-lg" : "leading-snug"}`}>{person ? callName(person) : "Family"} tells it</span>
+                  </span>
                 </Link>
               </li>
             );
@@ -66,16 +98,24 @@ export default async function KidRoom() {
         </Empty>
       )}
       {recipes && recipes.length > 0 && (
-        <section className="mt-10">
-          <h2 className="mb-4 text-3xl">Cook together</h2>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+        <section className="mt-9">
+          <h2 className="mb-4 text-3xl md:text-4xl">Cook together</h2>
+          <ul className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-4 lg:gap-5">
             {recipes.map((recipe) => {
               const person = teller(recipe.teller_id);
               return (
                 <li key={recipe.id}>
-                  <Link href={`/recipes/${recipe.id}`} className="block h-full rounded-3xl bg-sheet p-6 text-ink no-underline transition-transform active:scale-[0.98]">
-                    <span className="block font-heading text-2xl leading-tight font-bold wrap-anywhere">{recipe.title ?? "A family recipe"}</span>
-                    <span className="mt-1 block text-lg text-soft">{person ? callName(person) : "Our family"}&apos;s recipe</span>
+                  <Link
+                    href={`/recipes/${recipe.id}`}
+                    className="flex h-full items-center gap-4 rounded-3xl bg-mint p-4 text-ink no-underline transition-transform duration-150 ease-settle active:scale-[0.98] lg:flex-col lg:items-start lg:gap-5 lg:p-6"
+                  >
+                    <Hoop lamp={false} className="w-24 lg:w-32">
+                      <Place name="kitchen" />
+                    </Hoop>
+                    <span className="min-w-0">
+                      <span className="block font-heading text-xl leading-tight font-bold wrap-anywhere md:text-2xl">{recipe.title ?? "A family recipe"}</span>
+                      <span className="mt-1 block leading-snug text-soft">{person ? callName(person) : "Our family"}&apos;s recipe</span>
+                    </span>
                   </Link>
                 </li>
               );
@@ -83,16 +123,7 @@ export default async function KidRoom() {
           </ul>
         </section>
       )}
-      <div className="mt-8 flex flex-wrap gap-3">
-        {lines.map((line) => (
-          <ButtonLink key={line.elderId} href={callAddress(line.elderId)} look="plain" className="min-h-16 px-8 text-xl">
-            Call {line.name}
-          </ButtonLink>
-        ))}
-        <ButtonLink href="/book" look="plain" className="min-h-16 px-8 text-xl">
-          Family book
-        </ButtonLink>
-      </div>
+
     </Page>
   );
 }
