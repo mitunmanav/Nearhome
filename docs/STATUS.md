@@ -28,7 +28,7 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 - **Recording:** big button, live voice line, listen, tell again, send.
 - **Recording kept on the phone:** until it is safely sent.
 - **Voice note file:** parent can use one instead of a new recording.
-- **Recording to cards:** speech to text, cards, English, 3 words, stop point. Tested only with pretend Sarvam answers.
+- **Recording to cards:** speech to text, cards, English, 3 words, stop point. The first real story, 33 seconds of Tamil on Dec 25, 2026, came through, but its two cards left out half of it. Cards now show a short story as a whole. That was tried with the saved words of the same story and an assumed plan, not yet with new answers from Sarvam.
 - **Parent check:** listen, move the stop point, rename, approve, take out, remove.
 - **Bedtime copy:** made on the parent's phone when they approve, and stops before the ending. The WAV maker has unit tests. Not tried on a real phone, or with a 10 minute story.
 - **The ending is out of the child's reach:** rules for transcript, full recording and later cards. Their tests pass on a real Postgres. Not tried signed in.

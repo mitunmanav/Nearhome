@@ -45,6 +45,8 @@ stateDiagram-v2
 
 **Waiting is not failing.** When Sarvam has no key, no credit or no time, or a daily limit is reached, the story keeps its place and `error_code` says why. `src/features/story/status.ts` turns codes into words. One story gets 6 paid tries in all. After that it can still be used by voice.
 
+**What a card shows.** 105B says which sentences go together, and which one matters most. A card plays all of its sentences, and shows as many as fit into 20 words, starting from the one that matters most. While there are fewer than 5 cards, a card with more than that is split into two. So about 100 words, or a minute of talking, are shown as a whole. In a longer story the cards show the main moments, and the voice has the rest. Code: `toSpans` in `src/features/story/shape.ts`.
+
 **Plan B.** If 105B's answer makes no sense, the story is split evenly into cards. If cards can't be made at all, a parent marks the stop point and uses the story by voice.
 
 **Story check.** When a parent opens a story that is ready, the page asks `POST /api/stories/<id>/check` once for each stop point. Prism gets the words before and after the stop point, and answers two questions with a number. Only two yes or no answers are saved, in a table that only parents can read. The parent can approve without waiting. Not checked: a story used by voice alone, and languages that Sarvam's text models don't know. The page then says so.

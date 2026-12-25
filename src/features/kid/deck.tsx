@@ -36,6 +36,8 @@ type Props = {
 };
 
 const tints = ["bg-sky", "bg-mint", "bg-lilac"];
+/** From this many letters on, a card's text is smaller on a phone, so that it fits without scrolling. */
+const longText = 100;
 
 /**
  * One story, one swipe at a time. The line around the picture grows with each page and never
@@ -120,9 +122,13 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props)
 
         {story.cards.map((card) => (
           <Slide key={card.position} label={`Card ${card.position}`}>
-            <p className="font-heading text-[clamp(1.45rem,6.6vw,1.8rem)] leading-tight font-bold wrap-anywhere md:text-4xl lg:text-[2.4rem] short:text-xl">{card.text_english ?? card.text_original}</p>
+            <p
+              className={`font-heading leading-tight font-bold wrap-anywhere md:text-4xl lg:text-[2.4rem] short:text-xl ${(card.text_english ?? card.text_original).length > longText ? "text-[clamp(1.2rem,5.2vw,1.45rem)]" : "text-[clamp(1.45rem,6.6vw,1.8rem)]"}`}
+            >
+              {card.text_english ?? card.text_original}
+            </p>
             {card.text_english && (
-              <p lang={lang} dir={dir} className="mt-3 text-lg text-soft wrap-anywhere md:mt-5 md:text-2xl short:mt-2 short:text-base">
+              <p lang={lang} dir={dir} className={`mt-3 text-soft wrap-anywhere md:mt-5 md:text-2xl short:mt-2 short:text-base ${card.text_original.length > longText ? "text-base" : "text-lg"}`}>
                 {card.text_original}
               </p>
             )}

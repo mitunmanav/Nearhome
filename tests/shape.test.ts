@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { endsInTime, plainPlan, stopPoint, toCards, toSentences, toWords } from "@/features/story/shape";
+import type { StoryPlan } from "@/features/story/plan";
+import { endsInTime, plainPlan, stopPoint, toCards, toSentences, toSpans, toWords, type Sentence } from "@/features/story/shape";
 
 const say = (text: string, start: number) =>
   text.split(" ").map((word, i) => ({ text: word, start: start + i * 0.5, end: start + i * 0.5 + 0.4 }));
@@ -13,6 +14,7 @@ const spoken = [
   ...say("पानी ऊपर आ गया।", 12),
 ];
 const sentences = toSentences(spoken);
+const cardsOf = (plan: StoryPlan, from: Sentence[]) => toCards(toSpans(plan, from), from);
 
 it("shows the child only what is over by the stop point, give or take rounding", () => {
   expect(endsInTime(12.5, 12.5)).toBe(true);
@@ -50,7 +52,7 @@ describe("the ending", () => {
   });
 
   it("never puts the ending on a card", () => {
-    const cards = toCards(plan, sentences);
+    const cards = cardsOf(plan, sentences);
     expect(cards).toHaveLength(2);
     expect(cards[1]).toMatchObject({ text_original: "घड़े में पानी बहुत कम था।", end_seconds: 7.9 });
   });
@@ -67,8 +69,46 @@ describe("the ending", () => {
 
 describe("cards", () => {
   it("fixes overlaps, wrong order and a key outside the card", () => {
-    const cards = toCards({ title: "", ending_starts_at: null, words: [], cards: [{ from: 2, to: 9, key: 0 }, { from: 0, to: 2, key: 1 }] }, sentences);
-    expect(cards.map((c) => [c.position, c.text_original])).toEqual([[1, sentences[1].text], [2, sentences[3].text]]);
+    const cards = cardsOf({ title: "", ending_starts_at: null, words: [], cards: [{ from: 2, to: 9, key: 0 }, { from: 0, to: 2, key: 1 }] }, sentences);
+    expect(cards.map((c) => [c.position, c.text_original])).toEqual([[1, sentences.slice(0, 3).map((s) => s.text).join(" ")], [2, sentences.slice(3).map((s) => s.text).join(" ")]]);
+  });
+
+  /** `lengths` are the numbers of words of the sentences. */
+  const story = (...lengths: number[]) => toSentences(lengths.flatMap((n, i) => say([...Array.from({ length: n - 1 }, (_, w) => `s${i}w${w}`), "end."].join(" "), i * 20)));
+  const planned = (...cards: StoryPlan["cards"]): StoryPlan => ({ title: "", ending_starts_at: null, words: [], cards });
+
+  it("shows all of a short story, also when the plan has too few cards", () => {
+    const short = story(8, 8, 5, 3, 5, 7, 13);
+    const spans = toSpans(planned({ from: 0, to: 3, key: 3 }, { from: 4, to: 6, key: 4 }), short);
+    const shown = spans.flatMap(({ first, last }) => Array.from({ length: last - first + 1 }, (_, i) => first + i));
+    expect(shown).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(spans.length).toBeGreaterThan(2);
+    expect(spans.length).toBeLessThanOrEqual(5);
+  });
+
+  it("plays everything between the first and the last card, without a gap or a repeat", () => {
+    const long = story(...Array.from({ length: 40 }, () => 12));
+    const spans = toSpans(planned({ from: 0, to: 39, key: 30 }), long);
+    expect(spans).toHaveLength(5);
+    expect(spans[0].from).toBe(0);
+    expect(spans[4].to).toBe(39);
+    for (const [i, span] of spans.entries()) if (i) expect(span.from).toBe(spans[i - 1].to + 1);
+  });
+
+  it("keeps the sentence that matters most when a card can't show everything", () => {
+    const long = story(...Array.from({ length: 25 }, () => 12));
+    const five = [0, 5, 10, 15, 20].map((from) => ({ from, to: from + 4, key: from + 2 }));
+    expect(toSpans(planned(...five), long).map((s) => [s.first, s.last])).toEqual([[2, 2], [7, 7], [12, 12], [17, 17], [22, 22]]);
+  });
+
+  it("never cuts a sentence, and never makes a card too long when it could be split", () => {
+    const spans = toSpans(planned({ from: 0, to: 2, key: 0 }), story(28, 15, 15));
+    expect(spans.map((s) => [s.from, s.to])).toEqual([[0, 0], [1, 1], [2, 2]]);
+  });
+
+  it("does not let a split bring back the ending", () => {
+    const spans = toSpans({ ...planned({ from: 0, to: 5, key: 1 }), ending_starts_at: 4 }, story(12, 12, 12, 12, 12, 12));
+    expect(Math.max(...spans.map((s) => s.to))).toBe(3);
   });
 
   it("plain plan covers every sentence once", () => {

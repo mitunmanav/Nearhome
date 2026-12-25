@@ -5,7 +5,7 @@ import { translate } from "@/lib/sarvam/translate";
 import type { Story } from "@/lib/supabase/types";
 import { LimitReached } from "@/lib/usage";
 import { planStory, type StoryPlan } from "./plan";
-import { plainPlan, stopPoint, toCards, toSentences, toWords, type CardDraft, type WordDraft } from "./shape";
+import { joined, plainPlan, stopPoint, toCards, toSentences, toSpans, toWords, type CardDraft, type Span, type WordDraft } from "./shape";
 
 /**
  * uploaded, transcribing, transcribed, ready.
@@ -108,18 +108,22 @@ export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, l
     plan = plainPlan(sentences);
   }
 
-  let cards = toCards(plan, sentences);
-  if (!cards.length) {
+  let spans = toSpans(plan, sentences);
+  if (!spans.length) {
     noteFallback("no_cards");
     plan = { ...plainPlan(sentences), title: plan.title, words: plan.words };
-    cards = toCards(plan, sentences);
+    spans = toSpans(plan, sentences);
   }
+
+  // An English copy that is already there is not paid for twice.
+  const english = (card: CardDraft, { first, last }: Span) =>
+    language.thinks ? translate(sarvam, card.text_original, languageCode, "en-IN") : joined(readable, first, last);
 
   return {
     title: plan.title.trim().slice(0, 80) || "A new story",
     stopAt: stopPoint(plan, sentences),
     cards: await Promise.all(
-      cards.map(async (card) => ({ ...card, text_english: await translate(sarvam, card.text_original, languageCode, "en-IN") })),
+      toCards(spans, sentences).map(async (card, i) => ({ ...card, text_english: await english(card, spans[i]) })),
     ),
     words: toWords(plan, sentences),
   };

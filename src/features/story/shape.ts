@@ -22,6 +22,8 @@ const longPauseSeconds = 0.9;
 const mostWords = 30;
 const endsSentence = /[.?!।॥۔]["'”’)]*$/;
 const cardLimit = 5;
+/** What a child can take in from one card. A single longer sentence still stays whole. */
+const wordsOnCard = 20;
 
 /** Some words come back without a time. They borrow the end of the word before them. */
 export function fillTimes(words: SpokenWord[]) {
@@ -77,28 +79,74 @@ export function stopPoint(plan: StoryPlan, sentences: Sentence[]): number {
   return round(sentences[endingIndex(plan, sentences) - 1].end);
 }
 
-/** Cards in order, without overlaps, and never past the ending. */
-export function toCards(plan: StoryPlan, sentences: Sentence[]): CardDraft[] {
+/** One card, in sentence numbers: its voice plays `from` to `to`, and its text shows `first` to `last`. */
+export type Span = { from: number; to: number; first: number; last: number };
+
+/**
+ * Cards in order, without overlaps, and never past the ending. A short story is shown as a whole:
+ * while there is room for more cards, a card with too much to show becomes two.
+ */
+export function toSpans(plan: StoryPlan, sentences: Sentence[]): Span[] {
   const ending = endingIndex(plan, sentences);
-  const cards: CardDraft[] = [];
+  const count = (from: number, to: number) => sentences.slice(from, to + 1).reduce((sum, s) => sum + s.words.length, 0);
+  const parts: StoryPlan["cards"] = [];
   let next = 0;
 
   for (const card of [...plan.cards].sort((a, b) => a.from - b.from)) {
     const from = Math.max(card.from, next);
     const to = Math.min(card.to, ending - 1);
-    if (from > to || cards.length === cardLimit) continue;
-    const key = card.key >= from && card.key <= to ? card.key : from;
-    const start = round(sentences[from].start);
-    cards.push({
-      position: cards.length + 1,
-      text_original: sentences[key].text,
-      start_seconds: start,
-      end_seconds: Math.max(round(sentences[to].end), start + 0.1),
-    });
+    if (from > to || parts.length === cardLimit) continue;
+    parts.push({ from, to, key: card.key >= from && card.key <= to ? card.key : from });
     next = to + 1;
   }
-  return cards;
+
+  while (parts.length < cardLimit) {
+    const tooLong = parts.filter((p) => p.to > p.from && count(p.from, p.to) > wordsOnCard);
+    if (!tooLong.length) break;
+    const longest = tooLong.reduce((a, b) => (count(b.from, b.to) > count(a.from, a.to) ? b : a));
+    parts.splice(parts.indexOf(longest), 1, ...halves(longest, count));
+  }
+
+  return parts.map(({ from, to, key }) => {
+    // Starts with the sentence that matters most, and takes in its neighbours while there is room.
+    let first = key;
+    let last = key;
+    for (;;) {
+      if (last < to && count(first, last + 1) <= wordsOnCard) last++;
+      else if (first > from && count(first - 1, last) <= wordsOnCard) first--;
+      else return { from, to, first, last };
+    }
+  });
 }
+
+/** Two cards from one, cut between sentences so that both hold about the same number of words. */
+function halves({ from, to, key }: StoryPlan["cards"][number], count: (from: number, to: number) => number): StoryPlan["cards"] {
+  let cut = from;
+  const gap = (at: number) => Math.abs(count(from, at) - count(at + 1, to));
+  for (let at = from + 1; at < to; at++) if (gap(at) < gap(cut)) cut = at;
+  return [
+    { from, to: cut, key: key <= cut ? key : from },
+    { from: cut + 1, to, key: key > cut ? key : cut + 1 },
+  ];
+}
+
+export function toCards(spans: Span[], sentences: Sentence[]): CardDraft[] {
+  return spans.map(({ from, to, first, last }, i) => {
+    const start = round(sentences[from].start);
+    return {
+      position: i + 1,
+      text_original: joined(sentences, first, last),
+      start_seconds: start,
+      end_seconds: Math.max(round(sentences[to].end), start + 0.1),
+    };
+  });
+}
+
+export const joined = (sentences: { text: string }[], first: number, last: number) =>
+  sentences
+    .slice(first, last + 1)
+    .map((s) => s.text)
+    .join(" ");
 
 const bare = (text: string) => text.toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 
