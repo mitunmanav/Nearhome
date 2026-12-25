@@ -9,15 +9,17 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | `families` | Name and owner |
 | `members` | Person, role (`parent`, `child`, `grandparent`), language, what the child calls them, linked sign-in. `calls_off` for a grandparent who isn't to be called |
 | `invites` | Hash of the link's secret, person, expiry, when it was opened or replaced |
-| `consents` | Who agreed to what, and when. `recording` is noted when a grandparent opens their link |
-| `stories` | Status, recording path, stop point, path of the bedtime copy, approval |
+| `consents` | Who agreed to what, and when. `recording` is noted when a grandparent opens their link. `child_drawing` is a parent's yes to drawings being described, with the time it was taken back |
+| `stories` | Status, recording path, stop point, path of the bedtime copy, approval. With `kind` set to `recipe`: a photo's path and size instead of a recording and stop point. The kind never changes |
 | `story_transcripts` | What was said, word by word. Kept apart because it can hold the ending |
-| `cards` | Order, original text, English, start and end second |
+| `cards` | Order, original text, English, start and end second. For a recipe: `part` (`ingredients` or `step`) instead of seconds, and `unclear`, the pieces that were hard to read |
 | `words` | Word, how to say it, meaning, start and end second |
 | `questions` | "And then?": which story, who asked, when, and when it was heard. No words, since the question is a fixed sentence |
 | `drawings` | A picture for a story: file path, width, height, who saved it, when. At most 10 for one story |
+| `story_checks` | Two yes or no guesses about a story, and the stop point they were made for. No words |
+| `drawing_words` | What a computer saw in a drawing, in the teller's language |
 | `usage_events` | What was used, for which story, estimated cost, number of tries, and the family's owner. Stays when the family is deleted. A visitor's try is a row with product `visitor` and no family or owner, so nobody can read it |
-| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent |
+| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent. For the extras, a day and owner: 10 checks, 5 drawings, 3 recipes. For spoken setup: 5 a day for one parent, ₹6 for all of them |
 
 Calls leave no trace in the database.
 
@@ -44,6 +46,11 @@ Row level security is on for every table. Someone outside the family can read an
 | See drawings | Yes | Yes | While the story is approved |
 | Add a drawing to an approved story | As themselves | No | As themselves |
 | Remove a drawing | Yes | Only with their own story | No |
+| See the guess about a story | Yes | No | No |
+| Agree that drawings are described, or take it back | Yes | No | No |
+| Read what a computer saw in a drawing | Yes | For own stories | No |
+| Add a recipe, or change its cards before approval | Yes | Own recipes | No |
+| See a recipe, its cards and photo | All | All in the family | Approved ones |
 | Use a grandparent's call line | Yes | Their own | Yes |
 | Switch calls off or on | Yes | No | No |
 | See usage | Yes | No | No |
@@ -51,6 +58,12 @@ Row level security is on for every table. Someone outside the family can read an
 A visitor who is not signed in can do two things: look up a private link with its full secret and see first names, and note a try of their own story.
 
 **Approval and the bedtime copy go together.** A trigger on `stories` refuses approval without `kid_audio_path`. If the stop point moves and no new copy comes with it, the trigger clears both, so the child never hears an old cut.
+
+**A recipe has no secret, but it needs a look.** The same trigger refuses to approve a recipe without cards, or with a card that still holds something in `unclear`. An approved recipe can't be changed until a parent takes it out. Recipes can't be asked about, drawn or played at bedtime.
+
+**A guess never blocks.** Nothing in the approval looks at `story_checks`. Only a parent may write or read it, so the parent's page asks for the check, not the grandparent's phone.
+
+**A yes for drawings** is asked in the database at each step: before money is reserved, when words are saved and when their sound is saved. If a child's phone saved the drawing, that child's yes counts. Otherwise nobody knows whose it is, and every child in the family needs one.
 
 **One waiting question for a story.** A unique index refuses a second one, so asking twice or on two screens is harmless. Once it is heard, the family may ask again. Nobody can change or remove a question by hand. Questions go when their story or their asker is removed.
 
@@ -74,13 +87,19 @@ Work that needs more rights lives in the `private` schema, which the API does no
 - `save_story_cards`: saves cards, words and stop point together
 - `hear_question(question)`: marks a question heard, now. Only the grandparent who told the story may call it. A second call changes nothing
 - `reserve_usage(item, product_name)`: call it before every paid run. The first call checks the daily limits and notes the cost. Later calls count a try, and after 6 it refuses
+- `save_recipe_cards`: saves what was read from a recipe
+- `save_recipe_card(card, new_text)`: a grown-up says what one card says. That clears its `unclear` and its English. A whole recipe has 1,500 letters at most
+- `save_recipe_english`: adds English to cards whose text hasn't changed since
+- `set_drawing_consent(kid, agreed)`, and `may_describe(drawing)` to ask it
 - `reserve_visitor_try()`: call it before a visitor's story is paid. It checks the visitors' pot and the app's limit, and notes ₹2, the most that one try can cost. So visitors have 10 tries a day together. Anyone may call it, signed in or not
 
 **Anyone can empty the visitors' pot.** The function is open, so a stranger can call it by hand 10 times, and visitors can't try their own story until the next day. We accept that. It costs no money, because only our server can call Sarvam. It adds 10 rows at most. It can't touch a family's stories, daily stories or data, and at least ₹40 a day stay for families. The sample family keeps working.
 
 **The caller never says what something costs.** Any signed-in person can call these functions by hand, so `reserve_usage` finds the item, checks who is asking and works out the cost itself. For a new paid product, add a branch to its `case`, and the product's name to `types.ts`.
 
-Refusals: `limit_family`, `limit_app`, `limit_story`, `limit_visitors`. The daily count goes by the family's owner, across all their families, deleted ones too.
+**Spoken setup has no family yet,** so the signed-in parent pays, and its item is a new id for each recording. Phones that came through a private link are refused. Because anyone can make an account, all parents share a small pot of ₹6 a day.
+
+Refusals: `limit_family`, `limit_app`, `limit_story`, `limit_visitors`, `limit_setup`, and `no_consent` for a drawing. The daily count goes by the family's owner, across all their families, deleted ones too.
 
 A private link works for 7 days and opens once. A new link cancels the old one, and moves the person to the new phone.
 
@@ -91,6 +110,8 @@ One private bucket, `family`, for sound and pictures up to 25 MB. Files open thr
 - `<family id>/stories/<story id>/recording.<ext>`: the full recording
 - `<family id>/stories/<story id>/bedtime-<random>.wav`: the child's copy, up to the stop point
 - `<family id>/stories/<story id>/drawing-<drawing id>.webp` or `.jpg`: a drawing
+- The same name with `.mp3`: what can be seen in that drawing, as sound. Only the teller opens it in the app
+- `<family id>/stories/<story id>/recipe.jpg`: the photo of a recipe. The child can open it once the recipe is approved
 
 File rules look at the story row, so remove files before the story. A grandparent who removes their own story may remove every file in its folder, drawings too.
 

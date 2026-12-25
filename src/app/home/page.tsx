@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { callAddress } from "@/features/call/call-props";
+import { AloudSwitch } from "@/features/aloud/aloud-switch";
 import { CallsSwitch } from "@/features/call/calls-switch";
 import { signOut } from "@/features/family/actions";
 import { LinkButton } from "@/features/family/link-button";
 import { callName, requireRole } from "@/features/family/queries";
-import { statusLine } from "@/features/story/status";
+import { recipeLine, statusLine } from "@/features/story/status";
 import { findLanguage } from "@/lib/languages";
 import { serverClient } from "@/lib/supabase/server";
-import type { Member } from "@/lib/supabase/types";
+import type { Member, Story } from "@/lib/supabase/types";
 import { Button, ButtonLink } from "@/ui/button";
 import { Empty, Page } from "@/ui/layout";
 
@@ -20,12 +21,19 @@ const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", t
 export default async function Home() {
   const { me, people, child } = await requireRole("parent");
   const db = await serverClient();
-  const { data: stories } = await db
-    .from("stories")
-    .select("id, title, status, error_code, approved_at, created_at, teller_id")
-    .eq("family_id", me.family_id)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const newest = (kind: Story["kind"]) =>
+    db
+      .from("stories")
+      .select("id, title, status, error_code, approved_at, created_at, teller_id")
+      .eq("family_id", me.family_id)
+      .eq("kind", kind)
+      .order("created_at", { ascending: false })
+      .limit(50);
+  const [{ data: stories }, { data: recipes }, { data: agreed }] = await Promise.all([
+    newest("story"),
+    newest("recipe"),
+    db.from("consents").select("member_id").eq("family_id", me.family_id).eq("kind", "child_drawing").is("withdrawn_at", null),
+  ]);
 
   const elders = people.filter((p) => p.role === "grandparent");
   const childName = child?.display_name ?? "your child";
@@ -52,23 +60,18 @@ export default async function Home() {
           </ButtonLink>
         </div>
         {stories?.length ? (
-          <ul className="divide-y-2 divide-line rounded-3xl bg-sheet px-5">
+          <List>
             {stories.map((story) => (
-              <li key={story.id}>
-                <Link href={`/home/stories/${story.id}`} className="flex min-h-18 items-center justify-between gap-4 py-3 text-ink no-underline">
-                  <span>
-                    <span className="block font-semibold">{story.title ?? `A story from ${tellerName(story.teller_id)}`}</span>
-                    <span className="block text-sm text-soft">
-                      {tellerName(story.teller_id)}, {day.format(new Date(story.created_at))}
-                    </span>
-                  </span>
-                  <span className={`shrink-0 text-right text-sm font-semibold ${story.approved_at ? "text-leaf" : story.status === "failed" ? "text-alarm" : "text-soft"}`}>
-                    {statusLine(story)}
-                  </span>
-                </Link>
-              </li>
+              <Item
+                key={story.id}
+                item={story}
+                href={`/home/stories/${story.id}`}
+                title={story.title ?? `A story from ${tellerName(story.teller_id)}`}
+                from={tellerName(story.teller_id)}
+                line={statusLine(story)}
+              />
             ))}
-          </ul>
+          </List>
         ) : (
           <Empty title="No stories yet">
             <p>
@@ -77,6 +80,24 @@ export default async function Home() {
           </Empty>
         )}
       </section>
+
+      {recipes && recipes.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-3 text-2xl">Recipes</h2>
+          <List>
+            {recipes.map((recipe) => (
+              <Item
+                key={recipe.id}
+                item={recipe}
+                href={`/home/recipes/${recipe.id}`}
+                title={recipe.title ?? `A recipe from ${tellerName(recipe.teller_id)}`}
+                from={tellerName(recipe.teller_id)}
+                line={recipeLine(recipe)}
+              />
+            ))}
+          </List>
+        </section>
+      )}
 
       {elders.map((elder) => (
         <Person key={elder.id} person={elder} note={`${elder.display_name}, tells stories in ${findLanguage(elder.language).english}`}>
@@ -88,6 +109,9 @@ export default async function Home() {
           />
           <ButtonLink href={`/tell?for=${elder.id}`} look="quiet">
             Record on this phone
+          </ButtonLink>
+          <ButtonLink href={`/recipes/new?for=${elder.id}`} look="quiet">
+            Add a recipe on paper
           </ButtonLink>
           {!elder.calls_off && (
             <ButtonLink href={callAddress(elder.id)} look="quiet">
@@ -109,9 +133,32 @@ export default async function Home() {
             message={`${childName}'s story room:`}
             warning={child.user_id ? `${childName}'s room will move to the new phone. Go on?` : undefined}
           />
+          <AloudSwitch childId={child.id} childName={childName} on={agreed?.some((one) => one.member_id === child.id) ?? false} />
         </Person>
       )}
     </Page>
+  );
+}
+
+function List({ children }: { children: React.ReactNode }) {
+  return <ul className="divide-y-2 divide-line rounded-3xl bg-sheet px-5">{children}</ul>;
+}
+
+type ItemProps = { item: Pick<Story, "status" | "approved_at" | "created_at">; href: string; title: string; from: string; line: string };
+
+function Item({ item, href, title, from, line }: ItemProps) {
+  return (
+    <li>
+      <Link href={href} className="flex min-h-18 items-center justify-between gap-4 py-3 text-ink no-underline">
+        <span>
+          <span className="block font-semibold">{title}</span>
+          <span className="block text-sm text-soft">
+            {from}, {day.format(new Date(item.created_at))}
+          </span>
+        </span>
+        <span className={`shrink-0 text-right text-sm font-semibold ${item.approved_at ? "text-leaf" : item.status === "failed" ? "text-alarm" : "text-soft"}`}>{line}</span>
+      </Link>
+    </li>
   );
 }
 

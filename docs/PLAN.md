@@ -32,7 +32,7 @@ Progress for each one is in [Status](STATUS.md).
 11. **Recipe photo:** handwriting becomes cook-along cards.
 12. **Sample family:** anyone can try the app without an account.
 
-Spoken setup joins number 1 later. Cloned voice for translated messages comes only if time is left. It stays off by default, needs the grandparent's spoken yes, and never mixes with a real story or a real call.
+Spoken setup is part of number 1. Cloned voice for translated messages comes only if time is left. It stays off by default, needs the grandparent's spoken yes, and never mixes with a real story or a real call.
 
 **Not in this version:** see [Later](LATER.md).
 

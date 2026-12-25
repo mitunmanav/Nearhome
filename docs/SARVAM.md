@@ -2,7 +2,7 @@
 
 Only the server calls Sarvam. Code is in `src/lib/sarvam`, one file for each product, with plain web requests. Every answer is checked with Zod before use.
 
-Facts below come from Sarvam's docs, read on Dec 25, 2026. The direct speech call and Bulbul have answered real requests since then. It isn't known yet if 105B planned the first real cards, or if the even split stepped in. The batch job hasn't run for real, so check it on the first real story.
+Facts below come from Sarvam's docs, read on Dec 25, 2026. The direct speech call and Bulbul have answered real requests since then. It isn't known yet if 105B planned the first real cards, or if the even split stepped in. The batch job hasn't run for real, so check it on the first real story. Prism, Gemma, Dictate and Document AI haven't either. Their shapes come from the docs alone.
 
 ## In the app now
 
@@ -13,23 +13,35 @@ Facts below come from Sarvam's docs, read on Dec 25, 2026. The direct speech cal
 | Cards, 3 words, where the ending starts | 105B, `sarvam-105b` | `POST /v2/chat/completions`, strict JSON shape |
 | Say "And then?" aloud | Bulbul, `bulbul:v4-flash` | `POST /text-to-speech`, answer is MP3 as base64 |
 | English text | Translate, `sarvam-translate:v1` | `POST /translate`, up to 2,000 characters |
+| Story check | Prism, `sarvam-prism` | `POST /v2/systemone`, two yes or no questions, answers from 0 to 1 |
+| Look at a drawing | Token Factory, `gemma4` | `POST /v2/chat/completions`, the picture inside as base64. Asked in English, then translated and spoken |
+| Names said aloud | Dictate | `POST /v2/dictate`, a form with `output_rules`. 30 seconds at most, ours stops at 25 |
+| Read a handwritten recipe | Document AI | `POST /doc-ai/v1/job/parse`, a form. Then status, results and a ZIP |
+| Sort a recipe into cards | 105B, `sarvam-105b` | As for stories |
 
 Batch job, step by step: make the job, ask for an upload address, `PUT` the file with header `x-ms-blob-type: BlockBlob`, start it, ask for status, ask for a download address, read the JSON. The start call takes no body.
 
 The direct call takes `timestamp_granularity: word` too, and answers with the same `words` as a batch job. It takes what browsers record: WebM from Chrome, MP4 from Safari, Ogg from Firefox. Its docs name no file size limit. A recording over 30 seconds is refused, so ours stops at 28.
 
-The prompt for 105B is in `src/features/story/plan.ts`.
+**Prism** reads at most 32,768 tokens for a question. From 0.5 on we warn. That value is our guess, so look at it again after some real stories. The questions are in `src/features/story/check.ts`.
+
+**Gemma** isn't tuned for Indian languages, so it is asked in English. Sarvam's docs don't say how many tokens a picture counts. The prompt is in `src/features/aloud/describe.ts`.
+
+**Dictate** doesn't promise JSON, so each field counts only if it looks like a name or a known language. Odia is `or-IN` here and `od-IN` elsewhere. We send `auto`, so it doesn't matter.
+
+**Document AI** takes JPG, PNG, TIFF and PDF, not WebP. It takes `language`, not `language_code`. An `Idempotency-Key` stops a lost answer from being billed twice. Things to know:
+
+- It never marks words that it couldn't read. How sure it is stands only in the ZIP, for each block, and not in the plain results. Below 0.85, or without a value, the line becomes a question for the family.
+- For pictures and signatures it writes a description of its own. We drop those, because they aren't the family's words.
+- The docs name the fields of the ZIP but show no whole file, so check it on the first real recipe. If the value isn't found, every line becomes a question, and the log says `recipe_confidence_missing`.
+
+The prompt for 105B is in `src/features/story/plan.ts`, and for recipes in `src/features/recipe/plan.ts`. For a recipe it only points at lines. It can't add, change or lose one.
 
 ## Planned
 
 | Job | Product | Call | Limits |
 | --- | --- | --- | --- |
-| Describe a drawing aloud | Bulbul | `POST /text-to-speech` | 2,500 characters |
 | Child's own question to text | Saaras | `POST /speech-to-text` | 30 seconds |
-| Story check | Prism, `sarvam-prism` | `POST /v2/systemone` | Text in, probabilities out |
-| Look at a drawing | Token Factory, `gemma4` | Chat request with the picture inside | Ask in English, then translate |
-| Read a handwritten recipe | Document AI | `POST /doc-ai/v1/job/parse`, `content_type: handwritten` | JPG, PNG or PDF. Not WebP |
-| Spoken setup | Dictate | `POST /v2/dictate` with `output_rules` | 30 seconds. JSON is not promised, so let the parent confirm |
 | Cloned voice, if time is left | Voices | `/voices/create`, `/voices/clone` | Beta. 10 to 15 second clip |
 
 The voice model's name is a setting, `SARVAM_VOICE_MODEL`. Empty means `bulbul:v4-flash`. The speaker is the model's default. The language goes in `language_code`, not `target_language_code`.
@@ -60,13 +72,38 @@ It asks for the Sarvam key and never shows, saves or prints it. Bulbul (`bulbul:
 - Time limits: 20 seconds for most calls, 90 for 105B, 60 for sending a recording.
 - Tries again only on 429, 500, 502 and 503, or when the network drops.
 - 402 means no credit left. The story waits.
+- No story check: the page says that no computer has checked this story. It never looks like "all fine".
+- No description of a drawing: the grandparent reads that it didn't work. If only the voice fails, the text shows, and the next tap tries the voice again.
+- No names heard: the parent types, as always.
+- A recipe waits like a story does, and its photo can be opened. English whose numbers differ from the paper is left out.
 - Errors keep a short code only, never a key or a family's words.
+
+**In the log,** one short line each, with a code and never any words:
+
+| Event | Means |
+| --- | --- |
+| `cards_split_evenly` | 105B's plan wasn't used: `bad_reply` or `no_cards` |
+| `visitor_try_sarvam` | A visitor's try ended in a Sarvam problem |
+| `story_check_failed`, `drawing_words_failed`, `setup_names_failed` | An extra failed, or reached a limit |
+| `recipe_split_by_line` | 105B's plan for a recipe wasn't used |
+| `recipe_confidence_missing` | Document AI didn't say how sure it was |
 
 ## Cost
 
 Before a story starts, the database notes an estimate: speech at ₹0.49 a minute, plus ₹2.50 for cards and English, plus GST. That is about ₹6 for a 5 minute story. The prices are in `private.story_cost_paise`.
 
 Every run that starts a speech job or makes cards asks `reserve_usage` first. The first run notes the cost. Later runs of the same story only add to its tries, up to 6, and their cost is not added to the day's total. So real spending can be higher than the noted sum when stories are tried again.
+
+**The extras** each note the most that one normal run can cost, GST included:
+
+| Product | Noted | Made of | A day for one owner |
+| --- | --- | --- | --- |
+| `check` | ₹0.17 | Prism, ₹4 for a million tokens | 10 |
+| `drawing` | ₹2.37 | Gemma, ₹35 in and ₹90 out for a million tokens, then 400 letters of translation and 500 of speech | 5 |
+| `recipe` | ₹4.71 | One page, two tries at sorting, 1,620 letters of translation | 3 |
+| `setup` | ₹0.30 | Half a minute of Dictate | 5, and ₹6 for all parents together |
+
+All of it counts toward the ₹60 a day. The code holds to these sizes. As with stories, later tries of the same thing are counted but not added to the sum. That includes "Add the English" on a recipe.
 
 **A visitor's try** is noted by `reserve_visitor_try` as ₹2, the most it can cost: half a minute of speech, two tries at planning cards, 600 letters of translation, plus GST. The code holds to these sizes: speech is asked once, longer text is cut, and no sentence is translated twice. The price of 105B is an introductory one until the end of 2026. If it changes, change `private.visitor_try_cost_paise` in a new migration.
 

@@ -28,14 +28,23 @@ export async function tryStory({ sound, type, language, reserve, sarvam }: Try):
     if (!heard.text.trim()) return problem("quiet");
     const words = firstLetters(heard.words, mostLetters);
     // Text without times can't be matched to the voice, so there is nothing honest to show.
-    if (!words.some((word) => word.text.trim() && word.end)) return problem("busy");
+    if (!words.some((word) => word.text.trim() && word.end)) {
+      noteProblem("no_times");
+      return problem("busy");
+    }
     return { ok: true, story: await makeCards(thrifty(sarvam), { ...heard, words }, language) };
   } catch (error) {
     if (error instanceof PotEmpty) return problem("full");
-    if (error instanceof SarvamError) return problem(reasons[error.code]);
+    if (error instanceof SarvamError) {
+      noteProblem(error.code);
+      return problem(reasons[error.code]);
+    }
     throw error;
   }
 }
+
+/** A short code for the log. Never anything that was said. */
+const noteProblem = (code: SarvamError["code"] | "no_times") => console.warn(JSON.stringify({ event: "visitor_try_sarvam", code }));
 
 const problem = (code: TryProblem): TryReply => ({ ok: false, problem: code });
 
@@ -66,22 +75,4 @@ function thrifty(request: SarvamRequest): SarvamRequest {
     known.set(key, answer);
     return answer;
   };
-}
-
-/** Reads a request up to a number of bytes, whatever its headers say. Nothing if there is more. */
-export async function readUpTo(body: ReadableStream<Uint8Array<ArrayBuffer>> | null, most: number): Promise<Blob | null> {
-  const parts: Uint8Array<ArrayBuffer>[] = [];
-  let size = 0;
-  const reader = body?.getReader();
-  while (reader) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > most) {
-      await reader.cancel().catch(() => undefined);
-      return null;
-    }
-    parts.push(value);
-  }
-  return new Blob(parts);
 }

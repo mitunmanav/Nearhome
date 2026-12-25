@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { soundPath } from "@/features/aloud/address";
 import { myFamily } from "@/features/family/queries";
 import { bucket } from "@/features/story/files";
 import { serverClient } from "@/lib/supabase/server";
@@ -30,8 +31,8 @@ export async function removeDrawing(id: string): Promise<boolean> {
   const { data: drawing, error } = await db.from("drawings").select("file_path").eq("id", id).maybeSingle();
   if (error) return false;
   if (drawing) {
-    // The file goes first. If the row went first, nothing would remember the file.
-    const { error: fileError } = await db.storage.from(bucket).remove([drawing.file_path]);
+    // The files go first, the picture and the sound that describes it. If the row went first, nothing would remember them.
+    const { error: fileError } = await db.storage.from(bucket).remove([drawing.file_path, soundPath(drawing.file_path)]);
     if (fileError) return false;
     const { error: rowError } = await db.from("drawings").delete().eq("id", id);
     if (rowError) return false;

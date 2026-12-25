@@ -24,8 +24,9 @@ export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[
     // Only the bedtime copy. The full recording holds the ending.
     db
       .from("stories")
-      .select("title, kind, language, stop_at_seconds, kid_audio_path, teller_id")
+      .select("title, language, stop_at_seconds, kid_audio_path, teller_id")
       .eq("id", id)
+      .eq("kind", "story")
       .not("approved_at", "is", null)
       .maybeSingle(),
     db.from("cards").select("position, text_original, text_english, start_seconds, end_seconds").eq("story_id", id).order("position"),
@@ -41,7 +42,7 @@ export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[
       <Deck
         url={url}
         ask={ask}
-        draw={story.kind === "story" ? drawAddress(id) : undefined}
+        draw={drawAddress(id)}
         bedtime={story.kid_audio_path ? `/kid/stories/${id}/bedtime` : undefined}
         story={{
           title: story.title ?? "A new story",
@@ -50,7 +51,10 @@ export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[
           stopAt,
           // A parent can move the stopping place earlier after the cards were made. The
           // database hides later cards from the child. This hides them from a parent looking in.
-          cards: (cards ?? []).filter((card) => endsInTime(card.end_seconds, stopAt)),
+          cards: (cards ?? []).flatMap((card) => {
+            const { start_seconds, end_seconds } = card;
+            return start_seconds !== null && end_seconds !== null && endsInTime(end_seconds, stopAt) ? { ...card, start_seconds, end_seconds } : [];
+          }),
           words: (words ?? []).filter((word) => endsInTime(word.end_seconds ?? word.start_seconds ?? 0, stopAt)),
         }}
       />

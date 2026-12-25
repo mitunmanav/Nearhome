@@ -8,7 +8,7 @@ On each push, `.github/workflows/check.yml` runs all of these.
 | --- | --- |
 | `npm run typecheck` | Types |
 | `npm run lint` | Style and common mistakes |
-| `npm test` | "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again. Every step of a call between pretend phones, lost messages included, and the relay. Drawing: file names, photo sizes, strokes, the empty sheet, which story a call was about, and who sees what in the book. The sample voice: joining, times, failed calls, and that the key is never shown. A visitor's story: what may come in, what is paid and when, and the size of a try |
+| `npm test` | "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again. Every step of a call between pretend phones, lost messages included, and the relay. Drawing: file names, photo sizes, strokes, the empty sheet, which story a call was about, and who sees what in the book. The sample voice: joining, times, failed calls, and that the key is never shown. A visitor's story: what may come in, what is paid and when, and the size of a try. The extras: what is sent, what is refused, what is asked when something was hard to read, and that no line of a recipe is ever lost |
 | `npm run build` | The site builds |
 | `npm run test:db` | Access rules, links and limits, on a throwaway Postgres |
 
@@ -38,6 +38,10 @@ On each push, `.github/workflows/check.yml` runs all of these.
 13. Repeat with Android recording and iPhone listening, and the other way round.
 14. Watch a grandparent do step 3 without help.
 15. Open `/demo` as a stranger, on a phone and on a laptop, and go through every step. Then `/demo/try` with a real voice, on Android and on an iPhone. Each card plays the right piece, and it stops before the ending.
+16. Record a story that tells its ending, and set the stop point after it. The review page warns. Move the stop point earlier, and it checks again. As a child, nothing of this shows.
+17. As a parent, agree to drawings being described. On the grandparent's phone, tap the button under a drawing, also on an iPhone. The voice starts, and a second tap is quick. Take the yes back, and the button is gone.
+18. In a new account, say the names instead of typing, in English and in Hindi. Deny the microphone once. Typing still works.
+19. Photograph a handwritten recipe as a grandparent. As a parent, compare every amount, answer the questions, add the English, approve. Open it in the child's room and cook one card with wet hands.
 
 Microphones work only on `localhost` and on https, so use the live site or a preview on phones.
 

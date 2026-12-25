@@ -3,10 +3,9 @@ import "server-only";
 import type { SpokenWord } from "@/lib/sarvam/speech";
 import type { Db } from "@/lib/supabase/server";
 import type { Database, Json, Story } from "@/lib/supabase/types";
+import { reserveUsage } from "@/lib/usage";
 import { bucket } from "./files";
-import { isLimit, LimitReached, type StoryStore } from "./pipeline";
-
-
+import type { StoryStore } from "./pipeline";
 
 /** Pipeline storage on Supabase, acting as the person whose phone started the work. */
 export function supabaseStore(db: Db, storyId: string): StoryStore {
@@ -27,16 +26,11 @@ export function supabaseStore(db: Db, storyId: string): StoryStore {
       return [...new Set((data ?? []).flatMap((m) => [m.display_name, m.called_as ?? ""]).filter(Boolean))];
     },
     async readAudio(story) {
-      const { data, error } = await db.storage.from(bucket).download(story.audio_path);
+      const { data, error } = await db.storage.from(bucket).download(story.audio_path ?? "");
       if (error) throw error;
       return data;
     },
-    async reserve(story) {
-      const { error } = await db.rpc("reserve_usage", { item: story.id, product_name: "story" });
-      if (!error) return;
-      const code = error.message;
-      throw isLimit(code) ? new LimitReached(code) : error;
-    },
+    reserve: (story) => reserveUsage(db, story.id, "story"),
     saveJob: (jobId) => update({ speech_job_id: jobId, status: "transcribing", error_code: null }),
     async readTranscript(story) {
       const { data, error } = await db.from("story_transcripts").select("text, words").eq("story_id", story.id).maybeSingle();

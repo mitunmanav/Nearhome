@@ -46,6 +46,19 @@ stateDiagram-v2
 
 **Plan B.** If 105B's answer makes no sense, the story is split evenly into cards. If cards can't be made at all, a parent marks the stop point and uses the story by voice.
 
+**Story check.** When a parent opens a story that is ready, the page asks `POST /api/stories/<id>/check` once for each stop point. Prism gets the words before and after the stop point, and answers two questions with a number. Only two yes or no answers are saved, in a table that only parents can read. The parent can approve without waiting. Not checked: a story used by voice alone, and languages that Sarvam's text models don't know. The page then says so.
+
+## From a recipe photo to cooking
+
+1. The phone paints the photo anew as JPEG, 2,400 pixels at most, saves the row and the file, then calls the same `/api/stories/<id>/work`. That route looks at `kind`.
+2. Document AI reads the page as a job. Its number is saved, so a later run goes on instead of paying again.
+3. 105B points at lines: which one names the dish, where each card begins, and what was probably misread. Code copies the lines onto cards, so none can get lost, change or be added.
+4. What was hard to read goes into `unclear`. Those cards are not translated yet. English is left out if its numbers differ from the original.
+5. A parent sees photo and cards side by side, and answers each question from the paper. "Add the English" then translates what is missing, in one go.
+6. After a yes, `/recipes/<id>` shows one card at a time in large text, and keeps the screen awake.
+
+Code: `src/features/recipe`.
+
 ## From "And then?" to the grandparent
 
 1. The child taps "Ask Nani". It shows as sent at once, and goes back if it wasn't. The database keeps one waiting question for each story.
@@ -95,6 +108,12 @@ When a call ends well, the family's side offers "Draw the ending". The address o
 - **The book plays only the bedtime copy,** for grown-ups too.
 - **`/tell`** shows the newest drawing of the last 7 days, and looks once a minute like it does for questions. The phone remembers which one was opened, so the card goes away.
 
+**Drawing read aloud.** Under a drawing of their own story, a grandparent finds a button if a parent agreed. `POST /api/drawings/<id>/words` asks the database, sends the picture to Gemma, translates the answer and has it spoken. Text and sound are kept with the drawing, so it is paid once. The consent is asked again between the steps. Code: `src/features/aloud`.
+
+## Spoken setup
+
+On the family form a parent may say the names. The page sends up to 25 seconds of sound to `POST /api/setup/names`. Dictate writes them down, code keeps only what looks like a name or a known language, and the form is filled in. Nothing is saved until the parent does it. The recording is kept nowhere. Code: `spoken.ts` and `say-names.tsx` in `src/features/family`.
+
 ## The sample family
 
 Code: `src/features/sample`. Its pages show the real screens with sample data, so a change to a real screen shows there too.
@@ -117,7 +136,7 @@ One try a day in each browser is only a polite limit. The real one is the visito
 
 ```
 src/app          pages and routes, kept thin
-src/features     one folder for each part: family, record, story, kid, ask, call, draw, book, sample
+src/features     one folder for each part: family, record, story, kid, ask, call, draw, book, aloud, recipe, sample
 src/lib          Sarvam and Supabase clients, languages, settings
 src/ui           shared buttons, fields, layout
 supabase         tables, access rules, their tests, mails
@@ -136,6 +155,9 @@ Pages call features, features call lib. Never the other way.
 | `/start`, `/start/forgot`, `/confirm`, `/password` | Parent | Account, mail links, password |
 | `/open` | Everyone | Sends each person to their own screen |
 | `/home`, `/home/stories/<id>` | Parent | Family, links, checking a story |
+| `/recipes/new` | Grandparent, or a parent with `?for=<member id>` | Adds a recipe from a photo |
+| `/home/recipes/<id>` | Parent | Compares a recipe's cards with the photo |
+| `/recipes/<id>` | Child, or a parent | Cooking view |
 | `/j/<token>` | Grandparent, child | Opens a private link |
 | `/tell` | Grandparent, or a parent beside them | Records a story |
 | `/kid`, `/kid/stories/<id>` | Child, or a parent | Story room and cards |
@@ -144,7 +166,10 @@ Pages call features, features call lib. Never the other way.
 | `/book` | Child, parent, grandparent | Family book: stories and drawings |
 | `/call` | Child, parent, grandparent | The call screen. `?with=<member id>` picks a grandparent if there are several, `&story=<id>` says which ending to draw after it |
 | `/setup-check` | Whoever runs the site | Says what is missing |
-| `/api/stories/<id>/work` | The app | Turns a recording into cards |
+| `/api/stories/<id>/work` | The app | Turns a recording or a recipe photo into cards |
+| `/api/stories/<id>/check` | The app, for a parent | The guess about a story |
+| `/api/drawings/<id>/words` | The app, for the grandparent | What can be seen in a drawing |
+| `/api/setup/names` | The app, for a signed-in parent | Names said aloud, for the form. Keeps nothing |
 | `/api/try` | Anyone | A visitor's recording to cards. Keeps nothing |
 | `/api/call/relay` | The app, for family members | How two phones can reach each other |
 | `/api/voice/<language>` | The app, signed in | "And then?" as sound |

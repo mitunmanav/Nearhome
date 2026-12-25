@@ -45,6 +45,7 @@ Baloo 2 for headings, with its Bengali and Tamil sisters. Noto Sans for text. Bo
 
 - Phone first, one column, readable on a laptop.
 - The sample family also uses a wide screen: its steps stand beside the content on a laptop and above it on a phone or tablet. Text and pictures sit side by side where there is room.
+- Recipe screens use `src/ui/wide-page.tsx`: photo and cards stand side by side from tablet width on, and one above the other on a phone.
 - One main button on each screen. The grandparent's is very large.
 - Loading shapes hold the real place, so nothing jumps.
 - An empty screen says what will appear, and how to get it.
@@ -64,4 +65,6 @@ Baloo 2 for headings, with its Bengali and Tamil sisters. Noto Sans for text. Bo
 - What can't be undone takes two taps, and a quick double tap counts as one: start over, remove a drawing.
 - Problems say what went wrong and what to do, and that the story is safe when it is.
 - Calls off: no word about why, and nothing that asks to call. "The story rests here." The child may still draw what they think happened next.
+- A guess by a computer says that it is one, and who decides. It speaks about the story, never about how the grandparent told it. "Not checked" never looks like "all fine".
+- What was hard to read is asked: "Does the paper say this?" The app never fills the gap with a guess.
 - Grandparents read their own language. Say it so that it fits any grandmother or grandfather, and any faith.

@@ -21,7 +21,7 @@ const stopPoint = z
   .max(620)
   .transform((seconds) => Math.round(seconds * 100) / 100);
 
-const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
+const folderOf = (story: { id: string; family_id: string }) => `${story.family_id}/stories/${story.id}`;
 const pages = ["/home", "/kid", "/tell", "/book"];
 
 async function change(id: string, values: Database["public"]["Tables"]["stories"]["Update"]): Result {
@@ -36,7 +36,7 @@ async function change(id: string, values: Database["public"]["Tables"]["stories"
 async function readStory(id: string) {
   if (!storyId.safeParse(id).success) return null;
   const db = await serverClient();
-  const { data } = await db.from("stories").select("audio_path, kid_audio_path, approved_at").eq("id", id).maybeSingle();
+  const { data } = await db.from("stories").select("id, family_id, audio_path, photo_path, kid_audio_path, approved_at").eq("id", id).maybeSingle();
   return data;
 }
 
@@ -66,7 +66,7 @@ export async function letIn(id: string, seconds: number, path: string, how: "app
   const at = stopPoint.safeParse(seconds);
   if (!at.success) return tooEarly;
   const story = await readStory(id);
-  if (!story || !path.startsWith(`${folderOf(story.audio_path)}/bedtime-`)) return tryAgain;
+  if (!story || !path.startsWith(`${folderOf(story)}/bedtime-`)) return tryAgain;
 
   // Another parent may have taken it out while this page was open. Moving must not put it back.
   const problem =
@@ -125,12 +125,12 @@ export async function removeStory(id: string, goTo?: string): Result {
   const story = await readStory(id);
   if (story) {
     // Files go first. Their rule looks at the story, so the other order would leave them behind.
-    // The folder is listed too, to catch drawings and a bedtime copy that was sent but never used.
+    // The folder is listed too, to catch drawings, their sounds and a bedtime copy that was sent but never used.
     const files = db.storage.from(bucket);
-    const folder = folderOf(story.audio_path);
+    const folder = folderOf(story);
     const { data: found, error: listError } = await files.list(folder);
     if (listError) return tryAgain;
-    const paths = [story.audio_path, story.kid_audio_path, ...found.map((file) => `${folder}/${file.name}`)];
+    const paths = [story.audio_path, story.photo_path, story.kid_audio_path, ...found.map((file) => `${folder}/${file.name}`)];
     const { error: fileError } = await files.remove([...new Set(paths.filter((path) => path !== null))]);
     if (fileError) return tryAgain;
     const { error } = await db.from("stories").delete().eq("id", id);

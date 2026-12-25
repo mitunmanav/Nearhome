@@ -5,6 +5,8 @@ export type BookDrawing = {
   url: string | null;
   /** The row is there, but its picture never arrived. Only a parent sees this, to clear it away. */
   missing: boolean;
+  /** This grandparent may hear what is in it, because a parent said yes. */
+  aloud?: boolean;
 };
 
 export type BookStory = {

@@ -28,7 +28,7 @@ export default async function TellPage({ searchParams }: PageProps<"/tell">) {
     isParent ? null : newestDrawing().catch(() => null),
     db
       .from("stories")
-      .select("id, title, created_at")
+      .select("id, kind, created_at")
       .eq("teller_id", teller.id)
       .neq("status", "uploading")
       .order("created_at", { ascending: false })
@@ -57,17 +57,25 @@ export default async function TellPage({ searchParams }: PageProps<"/tell">) {
           <ul className="mt-2 divide-y-2 divide-line">
             {told.map((story) => (
               <li key={story.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="text-lg">{day.format(new Date(story.created_at))}</span>
-                <RemoveButton storyId={story.id} label={text.remove} sure={text.removeSure} />
+                <span className="text-lg">
+                  {day.format(new Date(story.created_at))}
+                  {story.kind === "recipe" && <span className="block text-soft">{text.recipe.item}</span>}
+                </span>
+                <RemoveButton storyId={story.id} label={text.remove} sure={story.kind === "recipe" ? text.recipe.removeSure : text.removeSure} />
               </li>
             ))}
           </ul>
         </section>
       )}
       {!isParent && (
-        <ButtonLink href="/book" look="plain" lang={lang} className="mt-10 min-h-16 self-center px-8 text-xl">
-          {text.book.link}
-        </ButtonLink>
+        <div lang={lang} className="mt-10 flex flex-wrap justify-center gap-3">
+          <ButtonLink href="/book" look="plain" className="min-h-16 px-8 text-xl">
+            {text.book.link}
+          </ButtonLink>
+          <ButtonLink href="/recipes/new" look="plain" className="min-h-16 px-8 text-xl">
+            {text.recipe.link}
+          </ButtonLink>
+        </div>
       )}
     </Page>
   );

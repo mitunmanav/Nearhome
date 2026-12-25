@@ -6,6 +6,7 @@ import { CallWatch } from "@/features/call/incoming";
 import { endingsOf } from "@/features/draw/endings";
 import { callName, requireRole } from "@/features/family/queries";
 import { serverClient } from "@/lib/supabase/server";
+import type { Story } from "@/lib/supabase/types";
 import { ButtonLink } from "@/ui/button";
 import { Empty, Page } from "@/ui/layout";
 
@@ -15,13 +16,16 @@ export const metadata: Metadata = { title: "Story room" };
 export default async function KidRoom() {
   const { me, people, child } = await requireRole("child", "parent");
   const db = await serverClient();
-  const { data: stories } = await db
-    .from("stories")
-    .select("id, title, teller_id, kind")
-    .eq("family_id", me.family_id)
-    .not("approved_at", "is", null)
-    .order("approved_at", { ascending: false })
-    .limit(50);
+  const approved = (kind: Story["kind"]) =>
+    db
+      .from("stories")
+      .select("id, title, teller_id, kind")
+      .eq("family_id", me.family_id)
+      .eq("kind", kind)
+      .not("approved_at", "is", null)
+      .order("approved_at", { ascending: false })
+      .limit(50);
+  const [{ data: stories }, { data: recipes }] = await Promise.all([approved("story"), approved("recipe")]);
 
   const elders = people.filter((p) => p.role === "grandparent");
   const lines = elders.flatMap((elder) => {
@@ -57,6 +61,24 @@ export default async function KidRoom() {
         <Empty title="No stories yet">
           <p>When {elders[0] ? callName(elders[0]) : "your grandparent"} tells one, it waits for you here.</p>
         </Empty>
+      )}
+      {recipes && recipes.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-4 text-3xl">Cook together</h2>
+          <ul className="flex flex-col gap-3">
+            {recipes.map((recipe) => {
+              const person = teller(recipe.teller_id);
+              return (
+                <li key={recipe.id}>
+                  <Link href={`/recipes/${recipe.id}`} className="block rounded-3xl bg-sheet p-6 text-ink no-underline transition-transform active:scale-[0.98]">
+                    <span className="block font-heading text-2xl leading-tight font-bold wrap-anywhere">{recipe.title ?? "A family recipe"}</span>
+                    <span className="mt-1 block text-lg text-soft">{person ? callName(person) : "Our family"}&apos;s recipe</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
       <div className="mt-8 flex flex-wrap gap-3">
         {lines.map((line) => (

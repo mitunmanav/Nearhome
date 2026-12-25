@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { SyntheticEvent } from "react";
 
+import { ReadAloud } from "@/features/aloud/read-aloud";
 import { drawAddress } from "@/features/draw/address";
 import { UnfinishedLine } from "@/features/kid/unfinished-line";
 import { elderText } from "@/features/story/elder-text";
@@ -67,6 +68,7 @@ export function Book({ stories, role, language, actions = real }: Props) {
                       freshUrl={() => actions.picture(drawing.id)}
                       remove={role === "parent" ? () => actions.remove(drawing.id) : undefined}
                     />
+                    {drawing.aloud && role === "grandparent" && <ReadAloud drawingId={drawing.id} language={language} />}
                   </li>
                 ))}
               </ul>

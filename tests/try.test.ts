@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/try/route";
-import { firstLetters, PotEmpty, readUpTo, tryStory } from "@/features/sample/try";
+import { firstLetters, PotEmpty, tryStory } from "@/features/sample/try";
 import { mostBytes, tryReply, tryRequest } from "@/features/sample/try-limits";
+import { readUpTo } from "@/lib/read-up-to";
 import { sarvamClient } from "@/lib/sarvam/client";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
@@ -61,6 +62,13 @@ describe("a visitor's story", () => {
     const { sarvam, calls } = fakeSarvam({ status: { "/speech-to-text": code } });
     expect(await visit(sarvam)).toEqual({ ok: false, problem });
     expect(calls).toHaveLength(1);
+  });
+
+  it("logs a short code when Sarvam is the problem", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await visit(fakeSarvam({ status: { "/speech-to-text": 402 } }).sarvam);
+    expect(warn.mock.calls).toEqual([[JSON.stringify({ event: "visitor_try_sarvam", code: "no_credit" })]]);
+    warn.mockRestore();
   });
 
   it("knows silence from text that has no times", async () => {

@@ -24,7 +24,7 @@ const endsSentence = /[.?!।॥۔]["'”’)]*$/;
 const cardLimit = 5;
 
 /** Some words come back without a time. They borrow the end of the word before them. */
-function fillTimes(words: SpokenWord[]) {
+export function fillTimes(words: SpokenWord[]) {
   let last = 0;
   return words
     .filter((w) => w.text.trim())

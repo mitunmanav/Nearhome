@@ -1,6 +1,6 @@
 # Status
 
-As of Dec 25, 2026, with the full sample family. If code and this page differ, the code is right. Fix the page.
+As of Dec 25, 2026, with the four extras: story check, drawing read aloud, spoken setup and recipes. If code and this page differ, the code is right. Fix the page.
 
 ## Built and really tested
 
@@ -10,7 +10,7 @@ Seen working on the live site, or proven by a test that runs the real thing.
 - **Start and forgot password pages:** open and read well at phone width.
 - **Old mail links:** a bad or expired link gets a clear message and a way to ask for a new one.
 - **Setup check page:** reads the live settings and says what is missing.
-- **Database access rules:** another family, a stranger, a child before approval, and used or replaced links are all refused. The ending stays out of the child's reach. Daily limits, "And then?", call lines, drawings and visitors' tries hold too. Tested on a real Postgres in GitHub Actions, outside Supabase. No real person has used them yet.
+- **Database access rules:** another family, a stranger, a child before approval, and used or replaced links are all refused. The ending stays out of the child's reach. Daily limits, "And then?", call lines, drawings and visitors' tries hold too. Tested on a real Postgres in GitHub Actions, outside Supabase. No real person has used them yet. The rules for the four extras are newer and have not run anywhere yet, see below.
 - **Live deploy:** each push to `main` goes live by itself.
 - **Automatic checks:** types, style, unit tests, build and database rules run on each push.
 
@@ -41,16 +41,17 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 - **Sample family:** `/demo` leads through bedtime, story cards, the call, drawing and the family book, without an account. Asking and calling are pretend, and the page says so. Tried in a desktop browser at phone, tablet and laptop width: every step, a drawing that is saved and shown in the book without anything being sent, the keyboard, and the reduced motion rules switched on by hand. Not tried on a real phone.
 - **Voice of the sample family:** made by Bulbul with `npm run voice`, see [Sarvam](SARVAM.md#the-sample-voice). Played in a desktop browser. Not tried on a real phone, and no native speaker has checked it.
 - **A visitor's own story:** `/demo/try` turns up to 28 seconds into cards and keeps nothing. One real recording became cards on the live site on Dec 25, 2026, through Sarvam and the database. Its problem messages were tried only with pretend answers. Not tried: an iPhone, several languages.
-- **Grandparent's screens in Hindi, Tamil and Bengali:** need a native speaker's check, now with the words of the family book. So do the spoken questions in all 10 Indian languages, in `src/features/ask/question.ts`. Other languages show English there.
+- **Story check:** the parent's review page warns if the ending may have slipped out before the stop point, or if the story may not suit a young child. It is a guess, says so, and never blocks a yes.
+- **Drawing read aloud:** a grandparent taps a drawing of their own story and hears in their language what can be seen in it. Off until a parent agrees on the family page.
+- **Spoken setup:** the parent says the names and the language, and the form is filled in. They check it and save it as before.
+- **Recipes:** a photo of a recipe on paper becomes cards. A parent compares them with the photo and answers what was hard to read. After a yes, a cooking view shows one card at a time in large text, with the photo beside it.
+- **What is true for all four extras:** they were tried only with pretend data and pretend Sarvam answers. Unit tests cover the steps, limits and failures. The screens were tried in a desktop browser at phone, tablet and laptop width, partly by keyboard. The rule for less motion is the app's shared one and was not switched on for these screens. Not tried: signed in, a real answer from Sarvam, real handwriting, a real camera, a real phone. Nobody knows yet how good the guesses, the descriptions or the reading of handwriting are. The database change `20261225090000_extras.sql` and its access tests have not run on any Postgres yet. They run in GitHub Actions at the next push.
+- **Grandparent's screens in Hindi, Tamil and Bengali:** need a native speaker's check, now with the words for drawings read aloud and recipes, and those of the family book. So do the spoken questions in all 10 Indian languages, in `src/features/ask/question.ts`. Other languages show English there.
 
 ## Not built
 
 **Extras**
 
-- **Story check:** warn a parent if the ending slipped out, or a story may not suit a child.
-- **Drawing read aloud** to the grandparent.
-- **Recipe photo** to cook-along cards.
-- **Spoken setup:** parent says the names instead of typing.
 - **Cloned voice** for translated messages, only if time is left.
 
 **Small gaps**
@@ -75,9 +76,10 @@ The Sarvam key is set on the live site, and anonymous sign-ins are on. Steps for
 
 ## What comes next
 
-1. Finish setup. Then run the whole loop on two real phones: sign up, link, record, approve, listen.
-2. Send one real story of a family through Sarvam. It uses the batch job, which has not run for real yet. Compare its answers with the shapes in `src/lib/sarvam`, and fix what differs.
-3. Make a call between two real phones, one on Wi-Fi and one on mobile data.
-4. Draw an ending on a real phone, with a finger and with the camera, and look at the book on another phone.
-5. Go through the sample family, and try `/demo/try`, on an Android phone and an iPhone.
-6. Extras, in the order in the [plan](PLAN.md#if-time-runs-out).
+1. Let the database tests run on the extras, then apply `20261225090000_extras.sql`. It must be live before the code that needs it.
+2. Finish setup. Then run the whole loop on two real phones: sign up, link, record, approve, listen.
+3. Send one real story of a family through Sarvam. It uses the batch job, which has not run for real yet. Compare its answers with the shapes in `src/lib/sarvam`, and fix what differs.
+4. Make a call between two real phones, one on Wi-Fi and one on mobile data.
+5. Draw an ending on a real phone, with a finger and with the camera, and look at the book on another phone.
+6. Go through the sample family, and try `/demo/try`, on an Android phone and an iPhone.
+7. Try each extra once for real: the check on a story whose ending is told too early, one drawing, the names said aloud, and one handwritten recipe. Compare Sarvam's answers with the shapes in `src/lib/sarvam`, first of all where Document AI says how sure it is.

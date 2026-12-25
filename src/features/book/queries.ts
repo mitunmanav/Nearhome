@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { mayDescribe } from "@/features/aloud/consent";
 import { callName, myFamily } from "@/features/family/queries";
 import { bucket, recordingUrl } from "@/features/story/files";
 import { serverClient, type Db } from "@/lib/supabase/server";
@@ -22,15 +23,22 @@ async function addresses(db: Db, paths: string[]) {
   return data && new Map(data.flatMap(({ path, signedUrl }) => (path && signedUrl ? [[path, signedUrl] as const] : [])));
 }
 
+/** Children whose drawings a parent allows to be described. */
+async function agreedChildren(db: Db, familyId: string) {
+  const { data } = await db.from("consents").select("member_id").eq("family_id", familyId).eq("kind", "child_drawing").is("withdrawn_at", null);
+  return (data ?? []).map((consent) => consent.member_id);
+}
+
 /** Every story in the child's room, newest first, with its drawings. The same for everyone in the family. */
 export async function bookStories(language: string): Promise<BookStory[] | null> {
   const family = await myFamily();
   if (!family) return null;
   const db = await serverClient();
+  const agreed = family.me.role === "grandparent" ? await agreedChildren(db, family.me.family_id) : [];
   const { data, error } = await db
     .from("stories")
     // Only the bedtime copy, for grown-ups too. The book must never give an ending away.
-    .select("id, title, created_at, teller_id, kid_audio_path, drawings(id, file_path, width, height)")
+    .select("id, title, created_at, teller_id, kid_audio_path, drawings(id, file_path, width, height, saver_id)")
     .eq("family_id", family.me.family_id)
     .eq("kind", "story")
     .eq("status", "ready")
@@ -50,7 +58,15 @@ export async function bookStories(language: string): Promise<BookStory[] | null>
       teller: teller ? callName(teller) : "",
       day: day.format(new Date(story.created_at)),
       voice: story.kid_audio_path ? { url: found?.get(story.kid_audio_path) ?? null } : null,
-      drawings: story.drawings.map(({ id, file_path, width, height }) => ({ id, width, height, url: found?.get(file_path) ?? null, missing: found !== null && !found.has(file_path) })),
+      drawings: story.drawings.map(({ id, file_path, width, height, saver_id }) => ({
+        id,
+        width,
+        height,
+        url: found?.get(file_path) ?? null,
+        missing: found !== null && !found.has(file_path),
+        // Only for their own stories, and in their own language.
+        aloud: story.teller_id === family.me.id && mayDescribe(saver_id, family.people, agreed),
+      })),
     };
   });
 }

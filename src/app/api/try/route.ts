@@ -1,6 +1,7 @@
-import { PotEmpty, readUpTo, tryStory } from "@/features/sample/try";
+import { PotEmpty, tryStory } from "@/features/sample/try";
 import { mostBytes, tryRequest, type TryProblem, type TryReply } from "@/features/sample/try-limits";
 import { supabaseIsSet } from "@/lib/env";
+import { readUpTo } from "@/lib/read-up-to";
 import { sarvamClient } from "@/lib/sarvam/client";
 import { serverClient } from "@/lib/supabase/server";
 

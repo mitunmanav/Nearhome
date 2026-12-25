@@ -19,7 +19,7 @@ export type KidStory = {
   teller: string;
   language: string;
   stopAt: number;
-  cards: Pick<Card, "position" | "text_original" | "text_english" | "start_seconds" | "end_seconds">[];
+  cards: (Pick<Card, "position" | "text_original" | "text_english"> & { start_seconds: number; end_seconds: number })[];
   words: Pick<Word, "position" | "word" | "romanised" | "meaning" | "start_seconds" | "end_seconds">[];
 };
 

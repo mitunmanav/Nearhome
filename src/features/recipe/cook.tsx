@@ -1,0 +1,88 @@
+"use client";
+
+import { useState } from "react";
+
+import { useAwake } from "@/features/kid/use-awake";
+import { htmlLang } from "@/lib/languages";
+import type { Card } from "@/lib/supabase/types";
+import { Button } from "@/ui/button";
+
+import type { freshPhoto } from "./actions";
+import { RecipePhoto, type PhotoOf } from "./photo";
+
+export type CookCard = Pick<Card, "position" | "part" | "text_original" | "text_english">;
+
+type Props = { title: string; cookName: string; language: string; cards: CookCard[]; photo: PhotoOf; fresh?: typeof freshPhoto };
+
+/** One card at a time, large enough to read from across a kitchen. The screen stays on, because hands are busy. */
+export function Cook({ title, cookName, language, cards, photo, fresh }: Props) {
+  const [at, setAt] = useState(0);
+  useAwake(true);
+  const card = cards[Math.min(at, cards.length - 1)];
+  const needed = cards.filter((c) => c.part === "ingredients");
+  const last = at >= cards.length - 1;
+
+  return (
+    <div className="grid flex-1 gap-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-10 lg:gap-14">
+      <div className="flex min-w-0 flex-col">
+        <h1 className="text-3xl wrap-anywhere">{title}</h1>
+        <p className="mt-1 text-soft">{cookName}&apos;s recipe</p>
+
+        <section aria-live="polite" aria-atomic="true" className="mt-6 min-h-56 rounded-3xl bg-sheet p-6 md:p-8">
+          <div key={at} className="animate-arrive">
+            <p className="mb-3 text-lg font-semibold text-soft">
+              {card.part === "ingredients" ? "What you need" : "What to do"}, card {at + 1} of {cards.length}
+            </p>
+            <Words card={card} language={language} large />
+          </div>
+        </section>
+
+        <div className="mt-5 flex gap-3">
+          <Button look="plain" className="min-h-18 flex-1 text-xl" aria-disabled={at === 0} onClick={() => at > 0 && setAt(at - 1)}>
+            Back
+          </Button>
+          {cards.length > 1 && (
+            // One button for both, so that the keyboard keeps its place on the last card.
+            <Button className="min-h-18 flex-2 text-xl" onClick={() => setAt(last ? 0 : at + 1)}>
+              {last ? "To the first card" : "Next"}
+            </Button>
+          )}
+        </div>
+
+        {needed.length > 0 && card.part !== "ingredients" && (
+          <details className="mt-5 border-t-2 border-line pt-3">
+            <summary className="min-h-11 cursor-pointer text-lg font-semibold">What you need</summary>
+            <div className="flex flex-col gap-3 pt-2">
+              {needed.map((one) => (
+                <Words key={one.position} card={one} language={language} />
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
+
+      <div>
+        <h2 className="mb-3 text-xl">The paper</h2>
+        <RecipePhoto photo={photo} fresh={fresh} />
+        <p className="mt-2 text-sm text-soft">Tap the photo to see it large.</p>
+      </div>
+    </div>
+  );
+}
+
+function Words({ card, language, large = false }: { card: CookCard; language: string; large?: boolean }) {
+  const { lang, dir } = htmlLang(language);
+  const english = language === "en-IN" ? null : card.text_english;
+  return (
+    <>
+      {english && <p className={`whitespace-pre-line wrap-anywhere ${large ? "font-heading text-3xl leading-snug font-bold lg:text-4xl lg:leading-snug" : "text-xl"}`}>{english}</p>}
+      <p
+        lang={lang}
+        dir={dir}
+        className={`whitespace-pre-line wrap-anywhere ${english ? "mt-3 text-soft" : ""} ${large ? (english ? "text-2xl" : "font-heading text-3xl leading-snug font-bold lg:text-4xl lg:leading-snug") : "text-xl"}`}
+      >
+        {card.text_original}
+      </p>
+    </>
+  );
+}

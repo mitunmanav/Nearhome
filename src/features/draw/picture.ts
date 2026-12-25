@@ -31,8 +31,8 @@ function canvasOf({ width, height }: Sheet) {
 const encode = (canvas: HTMLCanvasElement, type: string) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85));
 
 /** WebP is smaller. A browser that can't make it hands back a PNG without a word, so look at what really came. */
-async function toPicture(canvas: HTMLCanvasElement): Promise<Picture> {
-  for (const type of ["image/webp", "image/jpeg"]) {
+async function toPicture(canvas: HTMLCanvasElement, types = ["image/webp", "image/jpeg"]): Promise<Picture> {
+  for (const type of types) {
     const file = await encode(canvas, type);
     if (file?.type === type) return { file, width: canvas.width, height: canvas.height };
   }
@@ -47,23 +47,23 @@ export async function drawnPicture(sheet: Sheet, strokes: Stroke[]): Promise<Pic
 }
 
 /**
- * A photo of a paper drawing, made smaller. It is always painted anew, and only the paint is saved,
+ * A photo of a paper drawing or a recipe, made smaller. It is always painted anew, and only the paint is saved,
  * so the place and the camera's details never leave the phone. An `<img>` turns the photo upright.
  */
-export async function photoPicture(photo: File): Promise<Picture> {
+export async function photoPicture(photo: File, { longest, types }: { longest?: number; types?: string[] } = {}): Promise<Picture> {
   const url = URL.createObjectURL(photo);
   try {
     const image = new Image();
     image.src = url;
     await image.decode();
     if (!image.naturalWidth || !image.naturalHeight) throw new Error("empty photo");
-    const { canvas, pen } = canvasOf(fit(image.naturalWidth, image.naturalHeight));
+    const { canvas, pen } = canvasOf(fit(image.naturalWidth, image.naturalHeight, longest));
     // JPEG has no see-through parts and would turn them black.
     pen.fillStyle = white;
     pen.fillRect(0, 0, canvas.width, canvas.height);
     pen.imageSmoothingQuality = "high";
     pen.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return await toPicture(canvas);
+    return await toPicture(canvas, types);
   } finally {
     URL.revokeObjectURL(url);
   }

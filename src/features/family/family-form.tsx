@@ -1,19 +1,31 @@
 "use client";
 
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useCallback, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { languages } from "@/lib/languages";
 import { Button } from "@/ui/button";
 import { Field, Select } from "@/ui/field";
 import { Problem } from "@/ui/layout";
 import { createFamily } from "./actions";
+import { SayNames } from "./say-names";
+import type { SpokenNames } from "./spoken";
 
 const commonNames = ["Nani", "Dadi", "Nana", "Dada", "Paati", "Thatha", "Ammamma", "Thakuma"];
 
+const empty = { parent: "", child: "", elder: "", calledAs: "", language: "" };
+
 /** Three people to begin with: the parent, one child and one grandparent. */
-export function FamilyForm() {
+export function FamilyForm({ say }: { say?: React.ComponentProps<typeof SayNames>["ask"] }) {
   const [problem, action, busy] = useActionState(createFamily, "");
-  const [calledAs, setCalledAs] = useState("");
+  const [values, setValues] = useState(empty);
+
+  const field = (name: keyof typeof empty) => ({
+    name,
+    value: values[name],
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setValues((old) => ({ ...old, [name]: event.target.value })),
+  });
+  // What wasn't heard leaves its field as it is.
+  const fill = useCallback((names: SpokenNames) => setValues((old) => ({ ...old, ...Object.fromEntries(Object.entries(names).filter(([, value]) => value !== null)) })), []);
 
   // A plain form action would clear every field after a problem. This keeps them.
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -28,17 +40,16 @@ export function FamilyForm() {
         <h1 className="text-4xl">Who is in your family?</h1>
         <p className="mt-2 text-soft">Three people to begin with. First names are enough.</p>
       </div>
-      <Field label="Your name" name="parent" autoComplete="given-name" maxLength={40} required />
-      <Field label="Your child's name" name="child" autoComplete="off" maxLength={40} required />
-      <Field label="Grandparent's name" name="elder" autoComplete="off" maxLength={40} required />
+      <SayNames onNames={fill} ask={say} />
+      <Field label="Your name" {...field("parent")} autoComplete="given-name" maxLength={40} required />
+      <Field label="Your child's name" {...field("child")} autoComplete="off" maxLength={40} required />
+      <Field label="Grandparent's name" {...field("elder")} autoComplete="off" maxLength={40} required />
       <div>
         <Field
           label="What does your child call them?"
-          name="calledAs"
+          {...field("calledAs")}
           autoComplete="off"
           maxLength={40}
-          value={calledAs}
-          onChange={(event) => setCalledAs(event.target.value)}
           required
         />
         <div className="mt-3 flex flex-wrap gap-2">
@@ -46,8 +57,8 @@ export function FamilyForm() {
             <button
               key={name}
               type="button"
-              aria-pressed={calledAs === name}
-              onClick={() => setCalledAs(name)}
+              aria-pressed={values.calledAs === name}
+              onClick={() => setValues((old) => ({ ...old, calledAs: name }))}
               className="min-h-11 rounded-full border-2 border-line bg-sheet px-4 font-medium transition-colors aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-sheet"
             >
               {name}
@@ -55,7 +66,7 @@ export function FamilyForm() {
           ))}
         </div>
       </div>
-      <Select label="Which language do they tell stories in?" name="language" defaultValue="" required>
+      <Select label="Which language do they tell stories in?" {...field("language")} required>
         <option value="" disabled>
           Pick a language
         </option>

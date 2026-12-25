@@ -15,12 +15,12 @@ export class SarvamError extends Error {
 }
 
 /** A `FormData` body goes out as a form, with its files. Anything else goes as JSON. */
-type Options = { method?: "GET" | "POST"; body?: unknown; timeoutMs?: number; tries?: number };
+type Options = { method?: "GET" | "POST"; body?: unknown; timeoutMs?: number; tries?: number; headers?: Record<string, string> };
 
 export type SarvamRequest = <T>(path: string, reply: z.ZodType<T>, options?: Options) => Promise<T>;
 
 export function sarvamClient(key = process.env.SARVAM_API_KEY, fetcher: typeof fetch = fetch): SarvamRequest {
-  return async function request(path, reply, { method = "POST", body, timeoutMs = 20_000, tries = 3 } = {}) {
+  return async function request(path, reply, { method = "POST", body, timeoutMs = 20_000, tries = 3, headers = {} } = {}) {
     if (!key) throw new SarvamError("no_key");
     const isForm = body instanceof FormData;
 
@@ -29,7 +29,7 @@ export function sarvamClient(key = process.env.SARVAM_API_KEY, fetcher: typeof f
       try {
         response = await fetcher(`${baseUrl}${path}`, {
           method,
-          headers: { "api-subscription-key": key, ...(body === undefined || isForm ? {} : { "Content-Type": "application/json" }) },
+          headers: { ...headers, "api-subscription-key": key, ...(body === undefined || isForm ? {} : { "Content-Type": "application/json" }) },
           body: body === undefined || isForm ? body : JSON.stringify(body),
           signal: AbortSignal.timeout(timeoutMs),
           cache: "no-store",

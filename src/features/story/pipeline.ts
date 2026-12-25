@@ -3,6 +3,7 @@ import { SarvamError, type SarvamRequest } from "@/lib/sarvam/client";
 import { readSpeechJob, startSpeechJob, type Transcript } from "@/lib/sarvam/speech";
 import { translate } from "@/lib/sarvam/translate";
 import type { Story } from "@/lib/supabase/types";
+import { LimitReached } from "@/lib/usage";
 import { planStory, type StoryPlan } from "./plan";
 import { plainPlan, stopPoint, toCards, toSentences, toWords, type CardDraft, type WordDraft } from "./shape";
 
@@ -37,18 +38,6 @@ type Tools = {
   sleep?: (ms: number) => Promise<unknown>;
 };
 
-const limitCodes = ["limit_family", "limit_app", "limit_story"] as const;
-type LimitCode = (typeof limitCodes)[number];
-
-export const isLimit = (code: string | undefined): code is LimitCode => limitCodes.some((limit) => limit === code);
-
-export class LimitReached extends Error {
-  constructor(readonly code: LimitCode) {
-    super(code);
-    this.name = "LimitReached";
-  }
-}
-
 export async function workOnStory({ store, sarvam, budgetMs = 240_000, now = Date.now, sleep = wait }: Tools): Promise<void> {
   const finishBy = now() + budgetMs;
   const story = await store.claim();
@@ -64,8 +53,8 @@ export async function workOnStory({ store, sarvam, budgetMs = 240_000, now = Dat
       reserved = true;
       jobId = await startSpeechJob(sarvam, {
         data: await store.readAudio(story),
-        fileName: story.audio_path.split("/").pop() ?? "recording",
-        type: story.audio_type,
+        fileName: story.audio_path?.split("/").pop() ?? "recording",
+        type: story.audio_type ?? "audio/webm",
         language: story.language,
         names: await store.names(story),
       });
@@ -115,11 +104,13 @@ export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, l
     plan = await planStory(sarvam, readable, language.thinks ? language.english : "English");
   } catch (error) {
     if (!(error instanceof SarvamError) || error.code !== "bad_reply") throw error;
+    noteFallback("bad_reply");
     plan = plainPlan(sentences);
   }
 
   let cards = toCards(plan, sentences);
   if (!cards.length) {
+    noteFallback("no_cards");
     plan = { ...plainPlan(sentences), title: plan.title, words: plan.words };
     cards = toCards(plan, sentences);
   }
@@ -132,6 +123,11 @@ export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, l
     ),
     words: toWords(plan, sentences),
   };
+}
+
+/** The even split shows no sign of itself on the page, so the log says when 105B's plan wasn't used. Never any words. */
+function noteFallback(code: "bad_reply" | "no_cards") {
+  console.warn(JSON.stringify({ event: "cards_split_evenly", code }));
 }
 
 function wait(ms: number) {

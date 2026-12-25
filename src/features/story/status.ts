@@ -18,9 +18,29 @@ const reasons: Record<string, string> = {
   nothing_heard: "No words were heard in this recording.",
 };
 
+/** The same for a recipe. */
+const recipeReasons: Record<string, string> = {
+  sarvam_no_key: "The photo is saved. Cards will be made once Sarvam is connected.",
+  sarvam_no_credit: "The photo is saved. The Sarvam account has no credit left, so cards are waiting.",
+  limit_family: "Your family read 3 recipes today. This one can go on tomorrow.",
+  limit_app: "Nearhome reached its limit for today. This recipe can go on tomorrow.",
+  limit_story: "This recipe was tried too many times. You can still open its photo here.",
+  photo_failed: "Sarvam couldn't read this photo. A new one in better light may work.",
+  nothing_read: "No words were found on this photo. A new one in better light may work.",
+  recipe_too_long: "There is too much text on this photo. Take one photo for each recipe, or for each page.",
+};
+
+export const recipeReasonFor = (code: string | null) => (code ? (recipeReasons[code] ?? reasons[code] ?? reasons.unexpected) : null);
+
 export const reasonFor = (code: string | null) => (code ? (reasons[code] ?? reasons.unexpected) : null);
 
 export const isWorking = (story: Progress) => !story.error_code && ["uploaded", "transcribing", "transcribed"].includes(story.status);
+
+/** One short line for lists of recipes. */
+export function recipeLine(recipe: Progress) {
+  if (recipe.approved_at) return "Ready to cook";
+  return recipe.status === "ready" ? "Compare and approve" : statusLine(recipe);
+}
 
 /** One short line for lists. */
 export function statusLine(story: Progress) {

@@ -21,7 +21,7 @@ Many children cannot speak their grandparents' language well, and calls get shor
 
 ## Built with
 
-Next.js, Tailwind CSS, Supabase and Sarvam (Saaras for speech, 105B for planning cards, Translate for English).
+Next.js, Tailwind CSS, Supabase and Sarvam (Saaras for speech, 105B for planning cards, Translate for English, Bulbul for spoken questions, Prism to check a story, Gemma to describe a drawing, Dictate for names, Document AI for handwritten recipes).
 
 ## Set up your own
 
@@ -50,7 +50,7 @@ To run it on your computer, copy `.env.example` to `.env.local`, fill it in, and
 
 ## Privacy
 
-Only family members can open a family's stories, and a parent hears each story before the child does. Recordings go to Sarvam to be turned into text. Calls are encrypted and never recorded. [Read more](docs/PRIVACY.md).
+Only family members can open a family's stories, and a parent hears each story before the child does. Recordings and recipe photos go to Sarvam to be turned into text, and drawings only if a parent agrees. Calls are encrypted and never recorded. [Read more](docs/PRIVACY.md).
 
 ## License
 

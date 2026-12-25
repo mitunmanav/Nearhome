@@ -5,6 +5,9 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type MemberRole = "parent" | "child" | "grandparent";
 export type StoryStatus = "uploading" | "uploaded" | "transcribing" | "transcribed" | "ready" | "failed";
 
+/** What costs money. Each has a branch in private.reserve_usage. */
+export type Product = "story" | "check" | "drawing" | "recipe" | "setup";
+
 type FamilyRow = { id: string; name: string; owner_id: string; created_at: string };
 
 type MemberRow = {
@@ -38,8 +41,12 @@ type StoryRow = {
   status: StoryStatus;
   language: string;
   title: string | null;
-  audio_path: string;
-  audio_type: string;
+  /** A story has a recording, a recipe has a photo. Never both. */
+  audio_path: string | null;
+  audio_type: string | null;
+  photo_path: string | null;
+  photo_width: number | null;
+  photo_height: number | null;
   /** The child's copy. It ends at the stop point. */
   kid_audio_path: string | null;
   duration_seconds: number | null;
@@ -63,8 +70,13 @@ type CardRow = {
   position: number;
   text_original: string;
   text_english: string | null;
-  start_seconds: number;
-  end_seconds: number;
+  /** Only story cards have a place in a recording. */
+  start_seconds: number | null;
+  end_seconds: number | null;
+  /** Only recipe cards. */
+  part: "ingredients" | "step" | null;
+  /** Pieces of a recipe that were hard to read. Empty once a grown-up has looked at the paper. */
+  unclear: string[];
 };
 
 type WordRow = {
@@ -94,6 +106,22 @@ type DrawingRow = {
   created_at: string;
 };
 
+/** A guess about a story, for parents only. It counts only for the stop point it was made for. */
+type StoryCheckRow = { story_id: string; family_id: string; stop_at_seconds: number; ending_told: boolean; may_not_suit: boolean; checked_at: string };
+
+/** What a computer saw in a drawing, in the teller's language. The child can't read it. */
+type DrawingWordsRow = { drawing_id: string; family_id: string; language: string; text: string; created_at: string };
+
+type ConsentRow = {
+  id: string;
+  family_id: string;
+  member_id: string;
+  kind: "recording" | "child_voice" | "child_drawing";
+  given_by: string | null;
+  given_at: string;
+  withdrawn_at: string | null;
+};
+
 type Link<Name extends string, Column extends string, Target extends string> = {
   foreignKeyName: Name;
   columns: [Column, "family_id"];
@@ -101,6 +129,8 @@ type Link<Name extends string, Column extends string, Target extends string> = {
   referencedRelation: Target;
   referencedColumns: ["id", "family_id"];
 };
+
+type OneLink<Name extends string, Column extends string, Target extends string> = Omit<Link<Name, Column, Target>, "isOneToOne"> & { isOneToOne: true };
 
 type Table<Row, Required extends keyof Row, Links extends unknown[] = []> = {
   Row: Row;
@@ -118,7 +148,7 @@ export type Database = {
       invites: Table<InviteRow, "family_id" | "member_id", [Link<"invites_member_id_family_id_fkey", "member_id", "members">]>;
       stories: Table<
         StoryRow,
-        "id" | "family_id" | "teller_id" | "language" | "audio_path" | "audio_type",
+        "id" | "family_id" | "teller_id" | "language",
         [Link<"stories_teller_id_family_id_fkey", "teller_id", "members">]
       >;
       story_transcripts: Table<
@@ -138,6 +168,17 @@ export type Database = {
         "id" | "family_id" | "story_id" | "saver_id" | "file_path" | "width" | "height",
         [Link<"drawings_story_id_family_id_fkey", "story_id", "stories">, Link<"drawings_saver_id_family_id_fkey", "saver_id", "members">]
       >;
+      story_checks: Table<
+        StoryCheckRow,
+        "story_id" | "family_id" | "stop_at_seconds" | "ending_told" | "may_not_suit",
+        [OneLink<"story_checks_story_id_family_id_fkey", "story_id", "stories">]
+      >;
+      drawing_words: Table<
+        DrawingWordsRow,
+        "drawing_id" | "family_id" | "language" | "text",
+        [OneLink<"drawing_words_drawing_id_family_id_fkey", "drawing_id", "drawings">]
+      >;
+      consents: Table<ConsentRow, "family_id" | "member_id" | "kind", [Link<"consents_member_id_family_id_fkey", "member_id", "members">]>;
     };
     Views: Record<never, never>;
     Functions: {
@@ -161,7 +202,12 @@ export type Database = {
         Returns: undefined;
       };
       hear_question: { Args: { question: string }; Returns: undefined };
-      reserve_usage: { Args: { item: string; product_name: "story" }; Returns: undefined };
+      reserve_usage: { Args: { item: string; product_name: Product }; Returns: undefined };
+      save_recipe_cards: { Args: { target_story: string; story_title: string | null; card_rows: Json }; Returns: undefined };
+      save_recipe_card: { Args: { card: string; new_text: string }; Returns: undefined };
+      save_recipe_english: { Args: { target_story: string; card_rows: Json }; Returns: undefined };
+      may_describe: { Args: { target_drawing: string }; Returns: boolean };
+      set_drawing_consent: { Args: { kid: string; agreed: boolean }; Returns: undefined };
       reserve_visitor_try: { Args: Record<never, never>; Returns: undefined };
     };
     Enums: { member_role: MemberRole; story_status: StoryStatus };

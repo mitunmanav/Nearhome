@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { htmlLang } from "@/lib/languages";
 import type { Card, Story, Word } from "@/lib/supabase/types";
@@ -9,8 +9,11 @@ import { Button, ButtonLink } from "@/ui/button";
 import { Problem, Waiting } from "@/ui/layout";
 import { letIn, renameStory, retryStory, setStopPoint, skipCards, takeOut } from "./actions";
 import { sendBedtimeCopy } from "./bedtime-copy";
+import type { CheckState } from "./check";
 import { isWorking, reasonFor } from "./status";
 import { StopPicker } from "./stop-picker";
+import { StoryCheck } from "./story-check";
+import { useProgress } from "./use-progress";
 
 type Props = {
   story: Pick<Story, "id" | "family_id" | "status" | "error_code" | "approved_at" | "title" | "language" | "duration_seconds" | "stop_at_seconds">;
@@ -20,10 +23,11 @@ type Props = {
   url: string | null;
   childName: string;
   tellerName: string;
+  check: CheckState;
 };
 
 /** Where a parent hears a story first, checks it, and lets it into the child's room. */
-export function Review({ story, cards, words, transcript, url, childName, tellerName }: Props) {
+export function Review({ story, cards, words, transcript, url, childName, tellerName, check }: Props) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [copying, setCopying] = useState(false);
@@ -117,6 +121,8 @@ export function Review({ story, cards, words, transcript, url, childName, teller
 
       {problem && <Problem>{problem}</Problem>}
 
+      {isReady && story.stop_at_seconds !== null && <StoryCheck storyId={story.id} stopAt={story.stop_at_seconds} check={check} childName={childName} />}
+
       {isReady && (
         <section className={`rounded-3xl p-5 ${story.approved_at ? "bg-leaf text-sheet" : "bg-sheet"}`}>
           <h2 className="text-2xl">{story.approved_at ? `In ${childName}'s room` : `Ready for ${childName}?`}</h2>
@@ -187,21 +193,4 @@ export function Review({ story, cards, words, transcript, url, childName, teller
       )}
     </div>
   );
-}
-
-/** While cards are being made: keep the page fresh, and restart the work if a server stopped halfway. */
-function useProgress(storyId: string, working: boolean) {
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!working) return;
-    const push = () => void fetch(`/api/stories/${storyId}/work`, { method: "POST" }).catch(() => undefined);
-    push();
-    const look = setInterval(() => document.visibilityState === "visible" && router.refresh(), 4_000);
-    const again = setInterval(push, 60_000);
-    return () => {
-      clearInterval(look);
-      clearInterval(again);
-    };
-  }, [storyId, working, router]);
 }

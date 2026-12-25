@@ -19,6 +19,7 @@ async function approvedStories(familyId: string) {
     .from("stories")
     .select("id, title, teller_id, kind")
     .eq("family_id", familyId)
+    .eq("kind", "story")
     .not("approved_at", "is", null)
     .order("approved_at", { ascending: false })
     .limit(50);

@@ -18,6 +18,7 @@ export async function bedtimeStory(id: string) {
     // Only the bedtime copy. The full recording holds the ending.
     .select("title, kid_audio_path, teller_id")
     .eq("id", id)
+    .eq("kind", "story")
     .not("approved_at", "is", null)
     .not("kid_audio_path", "is", null)
     .maybeSingle();

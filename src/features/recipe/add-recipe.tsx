@@ -1,0 +1,149 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
+import { photoPicture, type Picture } from "@/features/draw/picture";
+import { elderText } from "@/features/story/elder-text";
+import { languages } from "@/lib/languages";
+import { Button } from "@/ui/button";
+import { Select } from "@/ui/field";
+import { Problem } from "@/ui/layout";
+
+import { sendRecipe } from "./send";
+
+type Props = {
+  childName: string;
+  teller: { id: string; familyId: string; language: string };
+  /** A parent goes on to compare the cards with the paper. */
+  isParent: boolean;
+  send?: typeof sendRecipe;
+};
+
+/** Handwriting needs more detail than a drawing. Document AI takes JPEG, not WebP. */
+const forReading = { longest: 2400, types: ["image/jpeg"] };
+
+/** One photo of a recipe on paper. A grandparent reads this in their language, a parent in English. */
+export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Props) {
+  const router = useRouter();
+  const { text, lang } = elderText(isParent ? "en-IN" : teller.language);
+  const [language, setLanguage] = useState(teller.language);
+  const [photo, setPhoto] = useState<{ picture: Picture; url: string } | null>(null);
+  const [state, setState] = useState<"still" | "opening" | "noPhoto" | "sending" | "failed" | "sent">("still");
+  // Kept through a failed try, so that sending again doesn't make a second recipe.
+  const recipeId = useRef("");
+
+  const url = photo?.url;
+  const preview = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!url) return;
+    // On a phone the button to send would be below the edge.
+    preview.current?.scrollIntoView({ block: "nearest" });
+    return () => URL.revokeObjectURL(url);
+  }, [url]);
+
+  const take = async (file: File) => {
+    setState("opening");
+    try {
+      const picture = await photoPicture(file, forReading);
+      recipeId.current = crypto.randomUUID();
+      setPhoto({ picture, url: URL.createObjectURL(picture.file) });
+      setState("still");
+    } catch {
+      setState("noPhoto");
+    }
+  };
+
+  const go = async () => {
+    if (!photo) return;
+    setState("sending");
+    try {
+      await send({ id: recipeId.current, familyId: teller.familyId, tellerId: teller.id, language, photo: photo.picture });
+      setState("sent");
+      if (isParent) router.push(`/home/recipes/${recipeId.current}`);
+    } catch {
+      setState("failed");
+    }
+  };
+
+  if (state === "sent") {
+    return (
+      <div lang={lang} role="status" className="animate-arrive max-w-xl">
+        <h1 className="mb-8 text-[2.4rem]">{isParent ? text.recipe.wait : text.recipe.sent(childName)}</h1>
+        {!isParent && (
+          <Button
+            look="plain"
+            className="min-h-16 px-8 text-xl"
+            onClick={() => {
+              setPhoto(null);
+              setState("still");
+            }}
+          >
+            {text.recipe.another}
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  const busy = state === "opening" || state === "sending";
+  return (
+    <div lang={lang} className="grid items-start gap-8 md:grid-cols-2 md:gap-12">
+      <div className="flex flex-col gap-6">
+        <div>
+          <h1 className="text-[2.4rem]">{text.recipe.title}</h1>
+          <p className="mt-3 text-xl">{text.recipe.how}</p>
+        </div>
+        <Select label={text.recipe.written} value={language} onChange={(event) => setLanguage(event.target.value)} disabled={busy}>
+          {languages.map((l) => (
+            <option key={l.code} value={l.code}>
+              {l.english === l.native ? l.english : `${l.native}, ${l.english}`}
+            </option>
+          ))}
+        </Select>
+        <p className="text-soft">{text.recipe.reads}</p>
+        {state === "noPhoto" && <Problem>{text.recipe.noPhoto}</Problem>}
+        {!photo && (
+          <div className="flex flex-col gap-3">
+            <Pick label={state === "opening" ? text.recipe.wait : text.recipe.take} camera busy={busy} onFile={take} />
+            <Pick label={text.recipe.choose} busy={busy} onFile={take} />
+          </div>
+        )}
+      </div>
+      {photo && (
+        <div ref={preview} className="animate-arrive flex flex-col gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a photo that is still on this phone */}
+          <img src={photo.url} alt={text.recipe.photo} width={photo.picture.width} height={photo.picture.height} className="h-auto max-h-[60dvh] w-full rounded-2xl border-2 border-line bg-sheet object-contain" />
+          {state === "failed" && <Problem>{text.recipe.failed}</Problem>}
+          <Button onClick={go} disabled={busy} className="min-h-18 text-2xl">
+            {state === "sending" ? text.sending : text.recipe.send}
+          </Button>
+          <Pick label={text.recipe.other} busy={busy} quiet onFile={take} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Pick({ label, camera = false, quiet = false, busy, onFile }: { label: string; camera?: boolean; quiet?: boolean; busy: boolean; onFile: (file: File) => void }) {
+  const look = quiet ? "text-leaf underline underline-offset-4" : camera ? "min-h-18 bg-lamp text-2xl hover:bg-lamp-deep" : "min-h-16 border-2 border-ink text-xl hover:bg-ink/5";
+  return (
+    <label
+      className={`flex min-h-13 cursor-pointer items-center justify-center rounded-full px-6 text-center font-semibold transition-colors focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-leaf has-disabled:pointer-events-none has-disabled:opacity-50 ${look}`}
+    >
+      {label}
+      <input
+        type="file"
+        accept="image/*"
+        capture={camera ? "environment" : undefined}
+        disabled={busy}
+        className="sr-only"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) onFile(file);
+        }}
+      />
+    </label>
+  );
+}

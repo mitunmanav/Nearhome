@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { isLimit, LimitReached, workOnStory, type StoryStore } from "@/features/story/pipeline";
+import { workOnStory, type StoryStore } from "@/features/story/pipeline";
 import { reasonFor } from "@/features/story/status";
 import { sarvamClient } from "@/lib/sarvam/client";
 import type { Story } from "@/lib/supabase/types";
+import { isLimit, LimitReached } from "@/lib/usage";
 
 const words = "एक कौआ था। उसे बहुत प्यास लगी थी। फिर पानी ऊपर आ गया।".split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 }));
 const plan = { title: "The thirsty crow", ending_starts_at: 2, cards: [{ from: 0, to: 0, key: 0 }, { from: 1, to: 1, key: 1 }], words: [{ word: "कौआ", romanised: "kaua", meaning: "crow" }] };
@@ -149,6 +150,16 @@ describe("work on a story", () => {
     await workOnStory({ store, sarvam: fakeSarvam({ answer: "sorry, no" }).sarvam, sleep });
     expect(saved.cards?.title).toBe("A new story");
     expect(saved.cards?.cards).toHaveLength(3);
+  });
+
+  it("logs a short code when it falls back, and never a word", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await workOnStory({ store: fakeStore(story()).store, sarvam: fakeSarvam().sarvam, sleep });
+    expect(warn).not.toHaveBeenCalled();
+    await workOnStory({ store: fakeStore(story()).store, sarvam: fakeSarvam({ answer: "sorry, no" }).sarvam, sleep });
+    await workOnStory({ store: fakeStore(story()).store, sarvam: fakeSarvam({ answer: JSON.stringify({ ...plan, cards: [] }) }).sarvam, sleep });
+    expect(warn.mock.calls.flat()).toEqual(["bad_reply", "no_cards"].map((code) => JSON.stringify({ event: "cards_split_evenly", code })));
+    warn.mockRestore();
   });
 
   it("reads other languages through English but keeps their own words on cards", async () => {

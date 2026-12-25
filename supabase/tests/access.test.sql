@@ -301,14 +301,203 @@ select t.login('a3', true);
 select t.check((select count(*) from public.drawings) + (select count(*) from storage.objects) = 0, 'child loses the drawing with its story');
 select t.refused($$select t.draw(3, 'meera')$$, 'child draws after approval is taken back', 'row-level security');
 select t.login('a1');
-update public.stories set approved_at = now(), kind = 'recipe';
-select t.refused($$select t.draw(3, 'anu')$$, 'drawing the ending of a recipe', 'row-level security');
-update public.stories set kind = 'story';
+select t.refused($$update public.stories set kind = 'recipe'$$, 'story that turns into a recipe', 'story cannot move');
+update public.stories set approved_at = now();
 select t.draw(3, 'anu');
 update public.stories set approved_at = null;
 select t.refused($$select t.send(t.drawing(3))$$, 'picture after approval is taken back', 'row-level security');
 update public.stories set approved_at = now();
 delete from public.drawings where file_path = t.drawing(3);
+
+-- Story check: only a parent saves and reads it, and it holds no words
+select t.login('a2', true);
+select t.refused(format($$insert into public.story_checks (story_id, family_id, stop_at_seconds, ending_told, may_not_suit) values ('11111111-1111-1111-1111-111111111111', %L, 12.5, true, false)$$, t.get('famA')), 'grandparent saves a check', 'row-level security');
+select t.login('a3', true);
+select t.refused(format($$insert into public.story_checks (story_id, family_id, stop_at_seconds, ending_told, may_not_suit) values ('11111111-1111-1111-1111-111111111111', %L, 12.5, true, false)$$, t.get('famA')), 'child saves a check', 'row-level security');
+select t.login('b1');
+select t.refused(format($$insert into public.story_checks (story_id, family_id, stop_at_seconds, ending_told, may_not_suit) values ('11111111-1111-1111-1111-111111111111', %L, 12.5, true, false)$$, t.get('famA')), 'other parent saves a check', 'row-level security');
+select t.refused(format($$insert into public.story_checks (story_id, family_id, stop_at_seconds, ending_told, may_not_suit) values ('11111111-1111-1111-1111-111111111111', %L, 12.5, true, false)$$, t.get('famB')), 'check of another family''s story', 'foreign key');
+select t.login('a1');
+insert into public.story_checks (story_id, family_id, stop_at_seconds, ending_told, may_not_suit) values ('11111111-1111-1111-1111-111111111111', t.get('famA')::uuid, 5, false, false);
+insert into public.story_checks (story_id, family_id, stop_at_seconds, ending_told, may_not_suit) values ('11111111-1111-1111-1111-111111111111', t.get('famA')::uuid, 12.5, true, false)
+  on conflict (story_id) do update set family_id = excluded.family_id, stop_at_seconds = excluded.stop_at_seconds, ending_told = excluded.ending_told, may_not_suit = excluded.may_not_suit;
+select t.check((select ending_told and stop_at_seconds = 12.5 from public.story_checks), 'parent saves, renews and reads a check');
+select t.refused($$delete from public.story_checks$$, 'check removed by hand', 'permission denied');
+select t.check((select approved_at is not null from public.stories), 'a warning takes nothing out of the room');
+select t.login('a2', true);
+select t.check((select count(*) from public.story_checks) = 0, 'grandparent sees no check');
+select t.refused($$update public.story_checks set ending_told = false$$, 'grandparent changes a check');
+select t.login('a3', true);
+select t.check((select count(*) from public.story_checks) = 0, 'child sees no check');
+select t.refused($$update public.story_checks set ending_told = false$$, 'child changes a check');
+
+-- Drawing read aloud: nothing without a parent's yes, and nothing more once it is taken back
+reset role;
+create function t.describe(n int, fam text default 'famA') returns void language sql as $$
+  insert into public.drawing_words (drawing_id, family_id, language, text) values (('dddddddd-dddd-dddd-dddd-' || lpad(n::text, 12, '0'))::uuid, t.get(fam)::uuid, 'hi-IN', 'A blue bird') $$;
+create function t.pay_drawing(n int) returns void language sql as $$ select public.reserve_usage(('dddddddd-dddd-dddd-dddd-' || lpad(n::text, 12, '0'))::uuid, 'drawing') $$;
+set role authenticated;
+select t.keep('words1', replace(t.drawing(1), '.webp', '.mp3'));
+select t.login('a2', true);
+select t.refused($$select t.pay_drawing(1)$$, 'drawing described without consent', 'no_consent');
+select t.refused($$select t.describe(1)$$, 'words saved without consent', 'row-level security');
+select t.check(not public.may_describe('dddddddd-dddd-dddd-dddd-000000000001'), 'no consent means no');
+select t.refused(format('select public.set_drawing_consent(%L, true)', t.get('meera')), 'grandparent consents for the child', 'not allowed');
+select t.refused(format($$insert into public.consents (family_id, member_id, kind) values (%L, %L, 'child_drawing')$$, t.get('famA'), t.get('meera')), 'consent by hand', 'permission denied');
+select t.login('a3', true);
+select t.refused(format('select public.set_drawing_consent(%L, true)', t.get('meera')), 'child consents alone', 'not allowed');
+select t.login('b1');
+select t.refused(format('select public.set_drawing_consent(%L, true)', t.get('meera')), 'other parent consents', 'not allowed');
+select t.login('a1');
+select t.refused(format('select public.set_drawing_consent(%L, true)', t.get('nani')), 'drawing consent for a grandparent', 'not allowed');
+select t.refused(format('select public.set_drawing_consent(%L, null)', t.get('meera')), 'consent that says nothing', 'not allowed');
+select public.set_drawing_consent(t.get('meera')::uuid, true);
+select t.check((select given_by = auth.uid() and withdrawn_at is null from public.consents where kind = 'child_drawing'), 'consent names the parent');
+select t.refused($$select t.pay_drawing(1)$$, 'parent has a drawing described', 'not allowed');
+select t.refused($$select t.describe(1)$$, 'parent writes drawing words', 'row-level security');
+select t.login('a3', true);
+select t.refused($$select t.pay_drawing(1)$$, 'child has a drawing described', 'not allowed');
+select t.refused($$select t.describe(1)$$, 'child writes drawing words', 'row-level security');
+select t.login('a4', true);
+select t.refused($$select t.pay_drawing(1)$$, 'someone outside has a drawing described', 'not allowed');
+select t.login('b1');
+select t.refused($$select t.pay_drawing(1)$$, 'other parent has a drawing described', 'not allowed');
+select t.check(not public.may_describe('dddddddd-dddd-dddd-dddd-000000000001'), 'outsider learns nothing about consent');
+select t.login('a2', true);
+select t.refused($$select t.send(t.get('words1'))$$, 'sound before its words', 'row-level security');
+select t.pay_drawing(1);
+select t.describe(1);
+select t.refused($$select t.describe(1)$$, 'drawing described twice', 'duplicate key');
+select t.refused($$update public.drawing_words set text = 'x'$$, 'drawing words changed', 'permission denied');
+select t.refused($$select t.send(replace(t.drawing(2), '.webp', '.mp3'))$$, 'sound for no drawing', 'row-level security');
+select t.login('a1');
+select t.refused($$select t.send(t.get('words1'))$$, 'parent sends the sound', 'row-level security');
+select t.check((select count(*) from public.drawing_words) = 1, 'parent reads what the computer said');
+select public.set_drawing_consent(t.get('meera')::uuid, false);
+select t.check((select withdrawn_at is not null from public.consents where kind = 'child_drawing'), 'consent is taken back');
+select t.login('a2', true);
+select t.refused($$select t.pay_drawing(1)$$, 'drawing described after consent is taken back', 'no_consent');
+select t.refused($$select t.send(t.get('words1'))$$, 'sound sent after consent is taken back', 'row-level security');
+select t.check(not public.may_describe('dddddddd-dddd-dddd-dddd-000000000001'), 'taken back means no');
+select t.login('a1');
+select public.set_drawing_consent(t.get('meera')::uuid, true);
+select t.check((select count(*) = 1 and count(withdrawn_at) = 0 from public.consents where kind = 'child_drawing'), 'consent can be given again');
+select t.login('a2', true);
+select t.send(t.get('words1'));
+select t.login('a3', true);
+select t.check((select count(*) from public.drawing_words) = 0, 'child reads no drawing words');
+select t.check((select count(*) from storage.objects where name = t.get('words1')) = 0, 'child opens no drawing sound');
+-- A drawing that a parent's phone saved needs a yes for every child
+reset role;
+insert into public.members (family_id, role, display_name) values (t.get('famA')::uuid, 'child', 'Kabir');
+select t.keep('kabir', (select id::text from public.members where display_name = 'Kabir'));
+set role authenticated;
+select t.login('a1');
+select t.draw(4, 'anu');
+select t.check(public.may_describe('dddddddd-dddd-dddd-dddd-000000000001'), 'own child''s consent is enough for own drawing');
+select t.check(not public.may_describe('dddddddd-dddd-dddd-dddd-000000000004'), 'one of two children is not enough');
+select public.set_drawing_consent(t.get('kabir')::uuid, true);
+select t.check(public.may_describe('dddddddd-dddd-dddd-dddd-000000000004'), 'both children are enough');
+delete from public.drawings where file_path = t.drawing(4);
+delete from storage.objects where name = t.get('words1');
+reset role;
+delete from public.members where id = t.get('kabir')::uuid;
+-- The words go with their drawing
+insert into public.drawings (id, family_id, story_id, saver_id, file_path, width, height)
+  values ('dddddddd-dddd-dddd-dddd-000000000005', t.get('famA')::uuid, '11111111-1111-1111-1111-111111111111', null, t.drawing(5), 1, 1);
+insert into public.drawing_words (drawing_id, family_id, language, text) values ('dddddddd-dddd-dddd-dddd-000000000005', t.get('famA')::uuid, 'hi-IN', 'x');
+set role authenticated;
+delete from public.drawings where file_path = t.drawing(5);
+select t.check((select count(*) from public.drawing_words) = 1, 'words go with their drawing');
+
+-- Recipes: a photo, no sound, no secret, and nothing for the child before a parent's yes
+reset role;
+create function t.recipe(recipe text, fam text, teller text, path text default null) returns void language sql as $$
+  insert into public.stories (id, family_id, teller_id, kind, language, photo_path, photo_width, photo_height, approved_at)
+    values (recipe::uuid, t.get(fam)::uuid, t.get(teller)::uuid, 'recipe', 'hi-IN',
+            coalesce(path, t.get(fam) || '/stories/' || recipe || '/recipe.jpg'), 1200, 1600, now()) $$;
+set role authenticated;
+select t.keep('rec', 'eeeeeeee-eeee-eeee-eeee-000000000001');
+select t.keep('photo', t.get('famA') || '/stories/' || t.get('rec') || '/recipe.jpg');
+select t.login('a3', true);
+select t.refused($$select t.recipe(t.get('rec'), 'famA', 'nani')$$, 'child adds a recipe', 'row-level security');
+select t.login('b1');
+select t.refused($$select t.recipe(t.get('rec'), 'famA', 'nani')$$, 'other parent adds a recipe', 'row-level security');
+select t.login('a2', true);
+select t.refused($$select t.recipe(t.get('rec'), 'famA', 'nani', t.get('cut2'))$$, 'photo that names a bedtime copy', 'photo is in the wrong place');
+select t.refused($$select t.recipe(t.get('rec'), 'famA', 'nani', t.get('folder') || '/recording.webm')$$, 'photo that names a recording', 'photo is in the wrong place');
+select t.refused(format($$insert into public.stories (id, family_id, teller_id, kind, language, audio_path, audio_type) values (gen_random_uuid(), %L, %L, 'recipe', 'hi-IN', 'x', 'audio/webm')$$, t.get('famA'), t.get('nani')), 'recipe with a sound', 'photo is in the wrong place');
+select t.refused(format($$insert into public.stories (id, family_id, teller_id, language) values (gen_random_uuid(), %L, %L, 'hi-IN')$$, t.get('famA'), t.get('nani')), 'story without a sound', 'stories_kind_check');
+select t.refused($$select t.send(t.get('photo'))$$, 'photo without a row', 'row-level security');
+select t.recipe(t.get('rec'), 'famA', 'nani');
+select t.check((select approved_at is null from public.stories where id = t.get('rec')::uuid), 'recipe never starts approved');
+select t.login('a3', true);
+select t.refused($$select t.send(t.get('photo'))$$, 'child sends the photo', 'row-level security');
+select t.login('b1');
+select t.refused($$select t.send(t.get('photo'))$$, 'other parent sends the photo', 'row-level security');
+select t.login('a2', true);
+select t.refused($$select t.send(t.get('photo') || '.jpg')$$, 'photo with a longer name', 'row-level security');
+select t.send(t.get('photo'));
+select t.refused($$select t.send(t.get('photo'))$$, 'photo sent twice', 'duplicate key');
+select t.refused(format($$update public.stories set stop_at_seconds = 5 where id = %L$$, t.get('rec')), 'recipe with a stop point', 'stories_kind_check');
+select t.refused(format($$update public.stories set kind = 'story' where id = %L$$, t.get('rec')), 'recipe that turns into a story', 'story cannot move');
+select t.refused(format($$update public.stories set photo_path = %L where id = %L$$, t.get('cut2'), t.get('rec')), 'photo that moves', 'story cannot move');
+select t.refused(format($$select public.reserve_usage(%L, 'story')$$, t.get('rec')), 'recipe paid as a story', 'not allowed');
+select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'recipe')$$, 'story paid as a recipe', 'not allowed');
+select public.reserve_usage(t.get('rec')::uuid, 'recipe');
+select t.refused($$select public.save_recipe_cards('11111111-1111-1111-1111-111111111111', 'x', '[]')$$, 'recipe cards for a story', 'not allowed');
+select t.refused(format($$select public.save_recipe_cards(%L, 'x', '[{"position":1,"part":"advice","text_original":"x"}]')$$, t.get('rec')), 'card of an unknown part', 'cards_part_check');
+select t.keep('cards2', '[{"position":1,"part":"ingredients","text_original":"2 cups rice","text_english":"2 cups rice"},{"position":2,"part":"step","text_original":"Boil 1O minutes","unclear":["1O"]}]');
+select public.save_recipe_cards(t.get('rec')::uuid, 'Kheer', t.get('cards2')::jsonb);
+select t.check((select status = 'ready' from public.stories where id = t.get('rec')::uuid) and (select count(*) from public.cards where story_id = t.get('rec')::uuid) = 2, 'recipe has its cards');
+select t.keep('card2', (select id::text from public.cards where story_id = t.get('rec')::uuid and position = 2));
+select t.refused(format('update public.stories set approved_at = now() where id = %L', t.get('rec')), 'grandparent approves a recipe', 'only a parent');
+select t.login('a1');
+select t.refused(format('update public.stories set approved_at = now() where id = %L', t.get('rec')), 'approval with an open question', 'open questions');
+select t.login('a3', true);
+select t.check((select count(*) from public.stories where kind = 'recipe') + (select count(*) from public.cards where story_id = t.get('rec')::uuid) + (select count(*) from storage.objects where name = t.get('photo')) = 0, 'child sees nothing of a recipe before approval');
+select t.refused(format($$select public.save_recipe_card(%L, 'x')$$, t.get('card2')), 'child answers a question', 'not allowed');
+select t.refused(format($$select public.save_recipe_cards(%L, 'x', '[]')$$, t.get('rec')), 'child writes recipe cards', 'not allowed');
+select t.refused(format($$select public.save_recipe_english(%L, '[]')$$, t.get('rec')), 'child writes the English', 'not allowed');
+select t.refused(format($$select public.reserve_usage(%L, 'recipe')$$, t.get('rec')), 'child pays for a recipe', 'not allowed');
+select t.login('b1');
+select t.refused(format($$select public.save_recipe_card(%L, 'x')$$, t.get('card2')), 'other parent answers a question', 'not allowed');
+select t.refused(format($$select public.reserve_usage(%L, 'recipe')$$, t.get('rec')), 'other parent pays for a recipe', 'not allowed');
+select t.login('a2', true);
+select t.refused(format($$select public.save_recipe_card(%L, '   ')$$, t.get('card2')), 'empty answer', 'card is empty');
+select t.refused(format($$select public.save_recipe_card(%L, repeat('x', 1490))$$, t.get('card2')), 'recipe that grows too long', 'recipe_too_long');
+select t.refused(format($$select public.save_recipe_card(%L, 'x')$$, (select id from public.cards where story_id = '11111111-1111-1111-1111-111111111111' limit 1)), 'story card changed as a recipe card', 'not allowed');
+select t.refused($$select private.open_recipe('11111111-1111-1111-1111-111111111111')$$, 'recipe lock by hand', 'permission denied');
+select public.save_recipe_card(t.get('card2')::uuid, ' Boil 10 minutes ');
+select t.check((select text_original = 'Boil 10 minutes' and text_english is null and unclear = '{}' from public.cards where id = t.get('card2')::uuid), 'an answer replaces the text and closes the question');
+select public.save_recipe_english(t.get('rec')::uuid, jsonb_build_array(jsonb_build_object('id', t.get('card2'), 'text_original', 'an older text', 'text_english', 'wrong')));
+select t.check((select text_english is null from public.cards where id = t.get('card2')::uuid), 'English for an older text is left out');
+select public.save_recipe_english(t.get('rec')::uuid, jsonb_build_array(jsonb_build_object('id', t.get('card2'), 'text_original', 'Boil 10 minutes', 'text_english', 'Boil for 10 minutes')));
+select t.login('a1');
+update public.stories set approved_at = now() where id = t.get('rec')::uuid;
+select t.check((select approved_by = auth.uid() from public.stories where id = t.get('rec')::uuid), 'parent approves a recipe without a bedtime copy');
+select t.refused($$select t.ask('famA', t.get('rec'), 'anu')$$, '"And then?" about a recipe', 'row-level security');
+select t.refused($$select t.draw(6, 'anu', story => t.get('rec'))$$, 'drawing the ending of a recipe', 'row-level security');
+select t.refused(format($$select public.reserve_usage(%L, 'check')$$, t.get('rec')), 'story check of a recipe', 'not allowed');
+select t.login('a3', true);
+select t.check((select count(*) from public.cards where story_id = t.get('rec')::uuid) = 2 and (select count(*) from storage.objects where name = t.get('photo')) = 1, 'child sees an approved recipe and its photo');
+select t.check((select array_agg(position order by position) from public.cards where story_id = '11111111-1111-1111-1111-111111111111') = array[1, 2]::smallint[], 'the story''s last card stays hidden');
+select t.login('a2', true);
+select t.refused(format($$select public.save_recipe_card(%L, 'Boil 90 minutes')$$, t.get('card2')), 'approved recipe changed by the grandparent', 'not allowed');
+select t.refused(format($$select public.save_recipe_cards(%L, 'x', '[]')$$, t.get('rec')), 'approved recipe written again', 'not allowed');
+select t.refused(format($$select public.reserve_usage(%L, 'recipe')$$, t.get('rec')), 'approved recipe paid again', 'not allowed');
+insert into public.cards (story_id, family_id, position, part, text_original, unclear) values (t.get('rec')::uuid, t.get('famA')::uuid, 3, 'step', 'guess', '{guess}');
+select t.login('a3', true);
+select t.check((select count(*) from public.cards where story_id = t.get('rec')::uuid) = 2, 'child never sees an unclear card');
+select t.login('a1');
+delete from storage.objects where name = t.get('photo');
+select t.refused($$select t.send(t.get('photo'))$$, 'photo swapped after approval', 'row-level security');
+delete from public.stories where id = t.get('rec')::uuid;
+select t.check((select count(*) from public.usage_events where product = 'recipe') = 1, 'the note of a removed recipe stays');
+select t.check((select count(*) from public.usage_events where product = 'story') = 0, 'a recipe is no story of the day');
+reset role;
+delete from public.usage_events;
+set role authenticated;
 
 -- The call line: the grandparent's own phone, and child and parents of the same family
 reset role;
@@ -385,6 +574,8 @@ begin
   perform t.check(not exists (select 1 from public.usage_events where family_id = t.get('famA')::uuid), label || ' usage');
   perform t.check(not exists (select 1 from public.questions where family_id = t.get('famA')::uuid), label || ' questions');
   perform t.check(not exists (select 1 from public.drawings where family_id = t.get('famA')::uuid), label || ' drawings');
+  perform t.check(not exists (select 1 from public.story_checks where family_id = t.get('famA')::uuid), label || ' checks');
+  perform t.check(not exists (select 1 from public.drawing_words where family_id = t.get('famA')::uuid), label || ' drawing words');
   perform t.check(not exists (select 1 from storage.objects), label || ' files');
 end $$;
 set role authenticated;
@@ -416,6 +607,17 @@ select t.refused(format('select public.hear_question(%L)', t.get('q1')), 'signed
 select t.refused('select * from public.drawings', 'signed out reads drawings', 'permission denied');
 select t.refused($$select t.draw(4, 'meera')$$, 'signed out draws', 'permission denied');
 select t.refused($$select t.send(t.drawing(1))$$, 'signed out sends a picture', 'row-level security');
+select t.refused('select * from public.story_checks', 'signed out reads checks', 'permission denied');
+select t.refused('select * from public.drawing_words', 'signed out reads drawing words', 'permission denied');
+select t.refused('select * from public.consents', 'signed out reads consents', 'permission denied');
+select t.refused(format('select public.set_drawing_consent(%L, true)', t.get('meera')), 'signed out consents', 'permission denied');
+select t.refused($$select public.may_describe('dddddddd-dddd-dddd-dddd-000000000001')$$, 'signed out asks about consent', 'permission denied');
+select t.refused($$select t.recipe('eeeeeeee-eeee-eeee-eeee-000000000002', 'famA', 'nani')$$, 'signed out adds a recipe', 'permission denied');
+select t.refused($$select t.send(t.get('photo'))$$, 'signed out sends a photo', 'row-level security');
+select t.refused(format($$select public.save_recipe_cards(%L, 'x', '[]')$$, t.get('rec')), 'signed out writes recipe cards', 'permission denied');
+select t.refused(format($$select public.save_recipe_card(%L, 'x')$$, t.get('card2')), 'signed out answers a question', 'permission denied');
+select t.refused(format($$select public.save_recipe_english(%L, '[]')$$, t.get('rec')), 'signed out writes the English', 'permission denied');
+select t.refused($$select public.reserve_usage(gen_random_uuid(), 'setup')$$, 'signed out says the names', 'permission denied');
 select t.line_shut(t.get('line'), 'signed out');
 select t.refused(format('select private.may_use_call(%L)', t.get('line')), 'signed out asks about a line', 'permission denied');
 select t.check(public.peek_invite('x') is null, 'signed out may peek with a token only');
@@ -446,6 +648,61 @@ select t.login('a1');
 select t.refused('select public.reserve_visitor_try()', 'signing in opens no second pot', 'limit_visitors');
 select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'visitor')$$, 'story paid as a visitor', 'unknown_product');
 select t.check((select count(*) from public.usage_events) = 0, 'a parent does not see what visitors used');
+
+-- Limits of the extras. Their notes are cleared afterwards, so that the sums below stay easy to follow.
+reset role;
+delete from public.usage_events where product <> 'visitor';
+create function t.checked(n int) returns uuid language sql as $$ select ('cccccccc-cccc-cccc-cccc-' || lpad(n::text, 12, '0'))::uuid $$;
+insert into public.stories (id, family_id, teller_id, language, audio_path, audio_type)
+  select t.checked(i), t.get('famA')::uuid, t.get('nani')::uuid, 'hi-IN', t.get('famA') || '/stories/' || t.checked(i) || '/recording.webm', 'audio/webm' from generate_series(1, 11) i;
+update public.stories set status = 'ready' where id in (select t.checked(i) from generate_series(1, 11) i);
+insert into public.stories (id, family_id, teller_id, kind, language, photo_path, photo_width, photo_height)
+  select t.checked(i), t.get('famA')::uuid, t.get('nani')::uuid, 'recipe', 'hi-IN', t.get('famA') || '/stories/' || t.checked(i) || '/recipe.jpg', 9, 9 from generate_series(21, 24) i;
+insert into public.drawings (id, family_id, story_id, saver_id, file_path, width, height)
+  select ('dddddddd-dddd-dddd-dddd-' || lpad(i::text, 12, '0'))::uuid, t.get('famA')::uuid, '11111111-1111-1111-1111-111111111111', t.get('meera')::uuid, t.drawing(i), 1, 1 from generate_series(21, 25) i;
+set role authenticated;
+select t.login('a2', true);
+select t.refused($$select public.reserve_usage(t.checked(1), 'check')$$, 'grandparent pays for a check', 'not allowed');
+select t.refused($$select public.reserve_usage(gen_random_uuid(), 'setup')$$, 'guest says the names', 'not allowed');
+do $$ begin
+  for i in 1..5 loop perform public.reserve_usage(('dddddddd-dddd-dddd-dddd-' || lpad((array[1, 21, 22, 23, 24])[i]::text, 12, '0'))::uuid, 'drawing'); end loop;
+  for i in 21..23 loop perform public.reserve_usage(t.checked(i), 'recipe'); end loop;
+  for i in 1..5 loop perform public.reserve_usage(t.checked(21), 'recipe'); end loop;
+end $$;
+select t.refused($$select public.reserve_usage('dddddddd-dddd-dddd-dddd-000000000025', 'drawing')$$, 'sixth drawing in a day', 'limit_family');
+select t.refused($$select public.reserve_usage(t.checked(24), 'recipe')$$, 'fourth recipe in a day', 'limit_family');
+select t.refused($$select public.reserve_usage(t.checked(21), 'recipe')$$, 'seventh try of a recipe', 'limit_story');
+select t.login('a3', true);
+select t.refused($$select public.reserve_usage(t.checked(1), 'check')$$, 'child pays for a check', 'not allowed');
+select t.refused($$select public.reserve_usage(gen_random_uuid(), 'setup')$$, 'child says the names', 'not allowed');
+select t.login('b1');
+select t.refused($$select public.reserve_usage(t.checked(1), 'check')$$, 'other parent pays for a check', 'not allowed');
+select t.login('a1');
+do $$ begin
+  for i in 1..10 loop perform public.reserve_usage(t.checked(i), 'check'); end loop;
+  for i in 1..5 loop perform public.reserve_usage(t.checked(100 + i), 'setup'); end loop;
+end $$;
+select t.refused($$select public.reserve_usage(t.checked(11), 'check')$$, 'eleventh check in a day', 'limit_family');
+select t.refused($$select public.reserve_usage(gen_random_uuid(), 'setup')$$, 'sixth setup in a day', 'limit_family');
+select t.refused($$select private.recipe_cost_paise()$$, 'recipe cost by hand', 'permission denied');
+reset role;
+select t.check((select array_agg(distinct product || ' ' || cost_paise order by product || ' ' || cost_paise) from public.usage_events where product <> 'visitor')
+  = array['check 17', 'drawing 237', 'recipe 471', 'setup 30'], 'each extra has its own cost');
+select t.check((select count(*) = 5 and count(family_id) = 0 and count(distinct owner_id) = 1 from public.usage_events where product = 'setup'), 'setup is noted for the parent, without a family');
+-- All parents together have a small pot for setup, and the app's limit counts for every extra
+update private.limits set setup_paise_per_day = 179;
+set role authenticated;
+select t.login('b1');
+select t.refused($$select public.reserve_usage(gen_random_uuid(), 'setup')$$, 'setup after the pot is empty', 'limit_setup');
+select t.refused($$select public.reserve_usage(t.checked(101), 'setup')$$, 'another parent''s recording number', 'not allowed');
+reset role; update private.limits set setup_paise_per_day = 600, app_paise_per_day = 4947; set role authenticated;
+select t.refused($$select public.reserve_usage(gen_random_uuid(), 'setup')$$, 'setup over the daily rupee cap', 'limit_app');
+reset role;
+update private.limits set app_paise_per_day = 6000;
+delete from public.usage_events where product <> 'visitor';
+delete from public.stories where id in (select t.checked(i) from generate_series(1, 24) i);
+delete from public.drawings where id <> 'dddddddd-dddd-dddd-dddd-000000000001';
+set role authenticated;
 
 -- Limits. The visitors' pot is full from here on, and families can still make stories.
 select t.login('a3', true);
@@ -516,7 +773,7 @@ select t.login('a1');
 delete from public.families where id = t.get('famA')::uuid;
 reset role;
 select t.check((select count(*) from public.stories) + (select count(*) from public.cards) + (select count(*) from public.words)
-  + (select count(*) from public.story_transcripts) + (select count(*) from public.questions) + (select count(*) from public.drawings) + (select count(*) from public.invites) + (select count(*) from public.consents) = 0, 'family delete is complete');
+  + (select count(*) from public.story_transcripts) + (select count(*) from public.questions) + (select count(*) from public.drawings) + (select count(*) from public.story_checks) + (select count(*) from public.drawing_words) + (select count(*) from public.invites) + (select count(*) from public.consents) = 0, 'family delete is complete');
 
 -- ...except the notes of what was spent, so a new family doesn't get a fresh limit
 select t.check((select count(*) = 3 and count(family_id) = 0 from public.usage_events where owner_id = '00000000-0000-0000-0000-0000000000a1'), 'usage outlives the family');
