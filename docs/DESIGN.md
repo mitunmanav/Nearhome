@@ -4,7 +4,15 @@
 
 The line draws itself, and stops before it closes. The gap is the ending. Only a call can fill it. When the child draws the ending, the line closes into a loop, once. That is the one big moment.
 
-You see it today in the logo, on the front page, in the voice line while recording, above the story cards, around the play button at bedtime, and beside each story in the family book. There a story with a drawing has a closed line. The piece that closes it is lamp yellow, because the ending was the missing piece.
+You see it today in the logo, on the front page, in the voice line while recording, around the picture of every story, and in the family book. There a story with a drawing has a closed line. The piece that closes it is lamp yellow, because the ending was the missing piece.
+
+## The look: a grandmother's quilt
+
+- **Patches.** A story is a piece of cloth in one of four dyes, with a block print and a running stitch along its edge. A family's stories lie together like a quilt.
+- **Hoop.** The picture of a story sits in a round embroidery hoop. The rim of the hoop is the unfinished line, so it has a gap, and the lamp dot marks it. At "And then?" the hoop is empty.
+- **Pictures** are drawn in code, in `src/ui/art`. There are no picture files and no stock pictures.
+- **A picture never hints at an ending.** A real story gets one of nine quiet places, such as a well, a tree or a river, chosen from its id and never from its words. Only the sample story has a picture for each card, and each one shows only what its sentence says.
+- **Quiet around it.** Forms, settings and long texts stay plain, so that the patches stand out.
 
 ## Screens
 
@@ -26,34 +34,49 @@ Set once in `src/app/globals.css`.
 
 | Name | Value | Used for |
 | --- | --- | --- |
-| `day` | `#F3F6FB` | Page by day |
+| `day` | `#F3F6FB` | Page by day, text on cloth |
 | `sheet` | `#FFFFFF` | Raised areas |
+| `line` | `#D5DDEC` | Edges, the line that is still empty |
 | `ink` | `#211D47` | Text and lines |
 | `soft` | `#575379` | Second text |
 | `leaf` | `#1C7A5A` | Links, good news |
 | `night` | `#17143A` | Recording, bedtime, "And then?" |
 | `lamp` | `#F3B64C` | The gap in the line, the voice, and the main button |
 | `alarm` | `#B3304D` | Problems, removing |
+| `indigo` | `#34418F` | Cloth. Also the front page and the side of short pages |
+| `peacock` | `#0F6472` | Cloth |
+| `jamun` | `#5A2B6B` | Cloth |
+| `kokum` | `#8C2D4C` | Cloth |
+| `sky`, `blush`, `mint`, `lilac` | `#DFE8FB`, `#FBE3E1`, `#D8EEE6`, `#E9E1F6` | Light areas: empty screens, problems, good news, words |
 
-Keep lamp rare, so eyes know where to tap.
+Keep lamp rare, so eyes know where to tap. Text on every cloth is `day` or `sheet`, and all text reaches a contrast of at least 4.5 to 1, or 3 to 1 when it is large. On cloth, a quiet button needs `text-day!`.
 
 ## Type
 
 Baloo 2 for headings, with its Bengali and Tamil sisters. Noto Sans for text. Both are free and made for Indian scripts. A phone downloads only the scripts it shows. Body text is 17 px, and never under 16 px in a field, since iPhones zoom in on smaller ones.
 
+Until a font has loaded, a system font stands in at nearly the same width, so lines don't jump. This covers Latin letters. The other scripts have no such stand-in yet, so the grandparent's screens can still move a little on the first visit.
+
 ## Layout
 
-- Every screen is made for a phone, a tablet and a laptop. None of them is a stretched version of another.
-- `Page` in `src/ui/layout.tsx` is the frame. By itself it is one narrow column, for a form or one single thing to do. With `wide` it uses the whole screen, and the content decides what stands side by side.
-- **Front page and sign-up:** the words beside the unfinished line. On a phone the line stands between the words and the buttons.
-- **Family page:** stories on the left, people on the right, from tablet width on. Settings have their own page, so that this one stays about stories.
-- **Checking a story:** on a laptop the voice and the yes stand beside what the computer wrote.
-- **Story room:** tiles in two columns on a tablet and three on a laptop. The newest story is the big one.
-- **Story cards:** the line stands above the page, and beside it on a wide screen. The arrow keys turn the page at once, and only a finger or a button slides it.
-- **Family book:** two columns once the book itself has the room.
-- **Recipes, family settings and the grandparent's cards:** two columns from tablet width on.
-- **Sample family:** its steps stand beside the content on a laptop, and above it on a phone or tablet.
-- **A phone on its side** is wide but low. The `short` variant in `src/app/globals.css` is for it: smaller text, and the buttons stay in sight.
+- Every screen is made for a phone, a tablet and a laptop. None of them is a stretched version of another. There is one copy of each recording, call and form in the page.
+- `Page` in `src/ui/layout.tsx` is the frame. By itself it is one narrow column, for a form or one single thing to do. With `place` it also gets a picture: a cloth side on a laptop, a band on a tablet, nothing on a phone, where the form comes first. With `wide` it uses the whole screen, and the content decides what stands side by side.
+
+| Screen | Phone | Tablet | Laptop |
+| --- | --- | --- | --- |
+| Front page | Words, the hoop with both of them in it, two buttons | One tall evening picture, words below it | One wide evening: her house on the left, the child's window on the right, the line between them |
+| Sample family | Steps on top, a list to start from | Steps on top with names, five patches | Steps beside the content |
+| Story room | Newest story as a tall patch, the others as rows | Newest across the page, two columns below | Newest is large, the others beside it |
+| Story cards | Picture above the words | A large picture above the words | Picture on the left, words on the right |
+| Bedtime | Hoop in the middle | The same, larger | Hoop left, words right |
+| Family page | What waits for a yes, stories, then people | Stories left, people right | The same, and waiting stories in pairs on a wide one |
+| Checking a story | One column | Voice beside the yes, cards two by two | Voice and yes stay in view beside the cards |
+| Family book | One column | Two columns | Three columns |
+| Telling a story | Words, then the microphone in the hoop | Large microphone in the middle | Words left, microphone right |
+| Drawing | Paper above the tools | The same | Paper left, tools right |
+
+- **Story cards have a fixed height.** A long text scrolls inside its page, so Back, Hear and Next are always in sight. `--above` says how much room the frame takes.
+- **A phone on its side** is wide but low. The `short` variant in `src/app/globals.css` is for it. The picture, the microphone or the stop button stands beside the words, and the buttons stay in sight. `low` is for very small phones held upright.
 - One main button on each screen. The grandparent's is very large.
 - Loading shapes hold the real place, so nothing jumps.
 - An empty screen says what will appear, and how to get it.
@@ -61,7 +84,7 @@ Baloo 2 for headings, with its Bengali and Tamil sisters. Noto Sans for text. Bo
 ## Motion
 
 - Each move has a job: the voice line shows that the phone hears you, a button presses in, cards slide with the finger.
-- Most take under a third of a second. Night and the line are slower on purpose.
+- Most take under a third of a second, and start fast and settle slowly (`ease-settle`). Night and the line are slower on purpose.
 - Bedtime dims over about 45 seconds. A tap brings the light and the buttons back for a few seconds. In the dark, the first tap does nothing else.
 - When a drawing is saved, the missing piece draws itself in about 2 seconds, once. In the book it is simply closed.
 - With reduced motion set on the phone, moves are switched off, and bedtime dims in a few steps.

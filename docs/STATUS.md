@@ -6,7 +6,7 @@ As of Dec 25, 2026, with the four extras (story check, drawing read aloud, spoke
 
 Seen working on the live site, or proven by a test that runs the real thing.
 
-- **Front page:** opens, with the line that draws itself.
+- **Front page:** opens. Its new design has not been live yet, see below.
 - **Start and forgot password pages:** open and read well at phone width.
 - **Sign up:** a real account, made on the live site on Dec 25. The mail came through Resend, and its button confirmed the account and signed in.
 - **Old mail links:** a bad or expired link gets a clear message and a way to ask for a new one.
@@ -19,6 +19,7 @@ Seen working on the live site, or proven by a test that runs the real thing.
 
 Code is there. Some parts ran with made-up data. None has been used by a real person yet.
 
+- **The look of all screens:** drawn for a phone, a phone on its side, a tablet both ways and a laptop. The screens were looked at in a desktop browser on Dec 25, 2026 at 320x568, 390x844, 844x390, 820x1180, 1180x820 and 1440x900, with full, long and empty made-up data. Nothing is wider than the screen, text contrast and the size of buttons were measured, and a few screens were tried with reduced motion. Not looked at in the new design: a call that rings in or is talking, a recipe beside its real photo, the page for an unexpected error. Not tried: a real phone or tablet, the cut-out at the edge of a phone, the keyboard on the screen, other browsers. The grandparent's screens in Indian scripts still move a little while their font loads on the first visit.
 - **Sign in again and send the mail again:** with email and password.
 - **New password:** its mail is connected, but none has been sent yet.
 - **Family setup:** parent, one child, one grandparent, language.
