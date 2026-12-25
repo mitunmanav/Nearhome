@@ -1,10 +1,13 @@
 # Privacy
 
+The page for families is `/privacy`, and its words are in `src/features/help/privacy.ts`. When something here changes, change it there too, with its date.
+
 Nearhome is an early version. No outside expert has checked its security yet. We say "built with consent", and never that it is "fully compliant" with a law.
 
 ## Who can see what
 
 - Only family members can open a family's stories. The database checks this on each request. See [Database](DATABASE.md#who-may-do-what).
+- Every grandparent in a family can open its full recordings, as far as the database goes. The app shows a recording only to the one who told it.
 - The parent hears each story first. It shows in the child's room only after a yes.
 - The child's phone gets a separate copy of the recording that stops before the ending. It can't open the full recording, the written story, or cards from after that point.
 - Drawings are seen by the family only. A photo of a paper drawing is painted anew on the phone, so the place and the camera's details never leave it. A drawing goes to Sarvam only if a parent agreed, see below.
@@ -17,6 +20,15 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 
 - **Parent:** email, password and first name.
 - **Grandparent and child:** first name, and language for the grandparent. No email, phone number, photo or last name.
+
+## Other companies
+
+- **Supabase** holds the accounts, the database and all files. It also carries the call line.
+- **Vercel** runs the site. What goes to Sarvam passes through our server there.
+- **Resend** sends the sign-up and password mails, since Dec 25, 2026. It gets the parent's email address and the mail, with its link that works once.
+- **Cloudflare** sees the internet address of both phones in a call. **Metered** would too, once its relay is set up. It is not yet.
+- **WhatsApp** gets a message only when somebody taps to send it, see [Links](#links).
+- Sarvam gets the most, see below.
 
 ## What goes to Sarvam
 
@@ -51,6 +63,7 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 - Only a scrambled form of its secret is stored.
 - A parent can switch off a link that nobody opened yet, or sign out a phone that is in. From the next request on, the database gives that phone nothing. Two things can last up to an hour longer: a sound or picture that is already open on its screen, because its address works for an hour, and a call line that is already open.
 - What was kept on the phone itself, such as a recording that wasn't sent, stays on that phone.
+- The WhatsApp message with a grandparent's link holds that link and the names of the children. A child's link holds the child's name.
 - WhatsApp messages about a question or a call hold only the site's plain address, never a private link.
 - Pages opened by a secret link are kept out of search engines and don't pass their address on to other sites.
 
