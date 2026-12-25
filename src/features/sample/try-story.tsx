@@ -9,6 +9,7 @@ import { useRecorder, type Take } from "@/features/record/use-recorder";
 import { VoiceLine } from "@/features/record/voice-line";
 import { elderText } from "@/features/story/elder-text";
 import { languages } from "@/lib/languages";
+import { clothOf, Place } from "@/ui/art/places";
 import { Button, ButtonLink } from "@/ui/button";
 import { Field, Select } from "@/ui/field";
 import { Problem } from "@/ui/layout";
@@ -95,18 +96,18 @@ export function TryStory() {
 
   if (made) {
     return (
-      <div className="animate-arrive mx-auto flex w-full max-w-3xl flex-1 flex-col">
+      <div className="animate-arrive flex w-full flex-1 flex-col short:[--above:6.75rem]">
         <p role="status" className="text-sm text-soft transition-colors duration-500 group-has-data-[night=true]/page:text-day/80">
           Your story is ready. It is only on this page, and gone when you leave it.
         </p>
-        <Deck story={made.story} url={made.url} />
+        <Deck story={made.story} url={made.url} cloth={clothOf("tree")} pictures={[<Place key="tree" name="tree" />]} />
       </div>
     );
   }
 
   if (recorder.state === "recording") {
     return (
-      <div className="animate-arrive fixed inset-0 z-10 flex flex-col items-center justify-between gap-6 overflow-y-auto bg-night px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))] text-center text-day">
+      <div className="animate-arrive fixed inset-0 z-10 flex flex-col items-center justify-between gap-6 overflow-y-auto bg-night px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))] short:grid short:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] short:content-center-safe short:items-center short:gap-x-8 short:px-[max(2rem,env(safe-area-inset-left),env(safe-area-inset-right))] short:py-4 text-center text-day">
         <div>
           <p role="timer" className="font-heading text-6xl font-bold tabular-nums">
             {clock(Math.ceil(longestTrySeconds - recorder.seconds))}
@@ -116,25 +117,25 @@ export function TryStory() {
         <div className="w-full max-w-3xl">
           <VoiceLine sound={recorder.sound} />
         </div>
-        <button type="button" autoFocus onClick={recorder.stop} className="flex flex-col items-center gap-5 text-day">
+        <button type="button" autoFocus onClick={recorder.stop} className="flex flex-col items-center gap-5 text-day short:col-start-2 short:row-span-2 short:row-start-1 short:gap-3">
           <span className="grid size-32 place-items-center rounded-full border-4 border-lamp transition-transform active:scale-95">
             <span className="size-12 rounded-xl bg-lamp" />
           </span>
-          <span className="text-2xl font-semibold">{text.stop}</span>
+          <span className="text-2xl font-semibold short:text-xl">{text.stop}</span>
         </button>
       </div>
     );
   }
 
   return (
-    <div className="grid flex-1 content-center gap-x-16 gap-y-8 lg:grid-cols-2 lg:items-center">
-      <div>
-        <h1 className="text-[2.6rem] sm:text-5xl">Tell half a story</h1>
-        <p className="mt-3 max-w-[46ch] text-lg text-soft">
+    <div className="grid flex-1 content-center gap-x-10 gap-y-6 lg:grid-cols-2 lg:items-center">
+      <div className="rounded-3xl md:stitched md:bg-indigo md:print-dots md:p-9 md:text-day lg:self-stretch lg:p-12 short:p-6">
+        <h1 className="text-[2.6rem] leading-[1.05] md:text-6xl short:text-4xl">Tell half a story</h1>
+        <p className="mt-3 max-w-[46ch] text-lg text-soft md:text-day/90">
           Tell the start of any story, in your own language, for up to half a minute. Stop just before the ending. You get story cards with your own voice.
         </p>
-        <h2 className="mt-7 text-xl">Before you start</h2>
-        <ul className="mt-2 flex max-w-[50ch] list-disc flex-col gap-1.5 pl-5 text-soft">
+        <h2 className="mt-7 text-xl md:text-2xl">Before you start</h2>
+        <ul className="mt-2 flex max-w-[50ch] list-disc flex-col gap-1.5 pl-5 text-soft md:text-day/90">
           <li>This is for a grown-up.</li>
           <li>When you tap “{makeCardsLabel}”, the recording goes through our server to a company called Sarvam, which turns it into text. Sarvam has its own rules about what it keeps.</li>
           <li>Nearhome keeps nothing: no recording, no text, no cards. They are gone when you leave this page.</li>

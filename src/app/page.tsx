@@ -1,31 +1,84 @@
-import { ButtonLink } from "@/ui/button";
-import { Page } from "@/ui/layout";
-import { StoryLoop } from "@/ui/story-loop";
+import type { Viewport } from "next";
+import type { ReactNode } from "react";
 
-/** On a phone the picture stands between the words and the buttons. Where there is room, it stands beside them. */
+import { clothLook, type Cloth } from "@/ui/art/cloth";
+import { Hoop } from "@/ui/art/hoop";
+import { EveningTall, EveningWide, MeeraPicture, NaniPicture, TogetherPicture } from "@/ui/art/scenes";
+import { ButtonLink } from "@/ui/button";
+import { Wordmark } from "@/ui/layout";
+
+export const viewport: Viewport = { themeColor: "#34418f" };
+
+const idea = "A grandmother tells a story into her phone. In another home a child hears it in bed. The thread between them stops just before it arrives: the ending is told on a call.";
+
+/**
+ * Three pictures of one evening. A phone shows both of them in one round hoop. An upright tablet has
+ * the evening above the words. On a wide screen the words stand in its sky.
+ */
 export default function Welcome() {
   return (
-    <Page wide aside={<ButtonLink href="/start?have=account" look="quiet">Sign in</ButtonLink>}>
-      <div className="grid flex-1 content-start gap-x-16 md:grid-cols-2 md:content-center md:pb-16 short:pb-0">
-        <div className="md:self-end">
-          <h1 className="text-[2.6rem] md:text-5xl lg:text-7xl short:text-4xl">Stories that stop before the ending</h1>
-          <p className="mt-3 max-w-[34ch] text-lg text-soft lg:mt-5 lg:text-xl">
-            Grandparents tell a story in their own language. Kids hear it at bedtime, then call to learn how it ends.
-          </p>
-        </div>
-        <div className="mx-auto my-4 w-full max-w-lg md:row-span-2 md:my-0 md:self-center short:max-w-xs">
-          <StoryLoop />
-        </div>
-        <div className="md:mt-8 md:self-start short:mt-4">
-          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:flex">
-            <ButtonLink href="/start">Start your family</ButtonLink>
-            <ButtonLink href="/demo" look="plain">See a sample story</ButtonLink>
+    <div className="flex min-h-dvh flex-col">
+      <div className="relative isolate flex flex-col overflow-hidden bg-indigo print-dots text-day [&_:focus-visible]:outline-day lg:min-h-[min(54rem,90svh)] short:min-h-0">
+        <header className="mx-auto flex w-full max-w-[82rem] items-center justify-between gap-4 px-5 pt-[max(1rem,env(safe-area-inset-top))] md:px-10 lg:px-14 short:pt-2">
+          <Wordmark />
+          <ButtonLink href="/start?have=account" look="quiet" className="-mr-3 text-day! hover:text-sheet">
+            Sign in
+          </ButtonLink>
+        </header>
+
+        <EveningTall className="hidden h-[min(46svh,36rem)] w-full md:block lg:hidden short:hidden" />
+        <EveningWide className="absolute inset-x-0 bottom-0 -z-10 hidden h-[70%] w-full lg:block short:hidden" />
+
+        <main className="mx-auto grid w-full max-w-[82rem] gap-x-12 px-5 pt-5 pb-9 md:grid-cols-2 md:bg-ink/15 md:px-10 md:py-12 lg:block lg:bg-transparent lg:px-14 lg:pt-8 short:grid short:grid-cols-[minmax(0,1fr)_auto] short:bg-transparent short:py-3">
+          <h1 className="max-w-[12ch] text-[clamp(2.3rem,11.5vw,3.2rem)] leading-[1.02] tracking-[-0.02em] md:text-6xl lg:text-[4rem] xl:text-[5rem] short:text-[2.6rem]">Stories that stop before the ending</h1>
+          <div className="contents md:block lg:max-w-[27rem] short:contents">
+            <p className="mt-3 max-w-[36ch] text-lg text-day/90 md:mt-0 lg:mt-5 lg:text-xl short:col-start-1 short:mt-2 short:text-base">
+              Grandparents tell a story in their own language. Kids hear it at bedtime, then call to learn how it ends.
+            </p>
+            <div role="img" aria-label={idea} className="mx-auto my-4 md:m-0 md:block short:col-start-2 short:row-span-3 short:row-start-1 short:self-center">
+              <Hoop dark className="w-[min(82vw,36svh,calc(100svh-26rem))] md:hidden short:block short:w-[min(18rem,70svh)]">
+                <TogetherPicture />
+              </Hoop>
+            </div>
+            <div className="mt-1 grid gap-3 min-[430px]:grid-cols-2 md:mt-6 md:grid-cols-1 lg:mt-7 lg:flex short:mt-3 short:flex short:justify-start">
+              <ButtonLink href="/start" className="whitespace-nowrap">Start your family</ButtonLink>
+              <ButtonLink href="/demo" look="light" className="whitespace-nowrap bg-indigo">
+                See a sample story
+              </ButtonLink>
+            </div>
           </div>
-          <p className="mt-8 border-t-2 border-line pt-5 text-soft md:max-w-[46ch] short:mt-4 short:pt-3">
-            Only your family can open your family&apos;s stories. A parent hears each one first.
-          </p>
-        </div>
+        </main>
       </div>
-    </Page>
+
+      <section aria-label="How it goes" className="mx-auto w-full max-w-[82rem] flex-1 px-5 pt-8 pb-10 md:px-10 md:pt-10 lg:px-14">
+        <ul className="grid gap-4 md:grid-cols-3 lg:gap-6">
+          <Patch cloth="kokum" picture={<NaniPicture />} title="Nani tells a story">
+            In her own language, into her phone. She stops just before the ending.
+          </Patch>
+          <Patch cloth="jamun" picture={<MeeraPicture />} title="Meera hears it in bed">
+            The screen goes dark. The voice stops at the best part.
+          </Patch>
+          <Patch cloth="peacock" title="“And then?”">
+            Only Nani knows how it ends. So Meera calls her.
+          </Patch>
+        </ul>
+        <p className="mt-8 max-w-[75ch] text-soft">Only your family can open your family&apos;s stories. A parent hears each one first.</p>
+      </section>
+    </div>
+  );
+}
+
+/** A row on a phone, an upright patch on a tablet, and a wide one on a laptop. */
+function Patch({ cloth, picture, title, children }: { cloth: Cloth; picture?: ReactNode; title: string; children: ReactNode }) {
+  return (
+    <li className={`stitched flex items-center gap-4 rounded-3xl p-5 text-day md:flex-col md:items-start md:p-7 lg:flex-row lg:items-center lg:gap-6 ${clothLook[cloth]}`}>
+      <Hoop dark lamp={!picture} className="w-24 md:w-32 xl:w-36">
+        {picture}
+      </Hoop>
+      <div className="min-w-0">
+        <h2 className="text-2xl">{title}</h2>
+        <p className="mt-1.5 text-day/90">{children}</p>
+      </div>
+    </li>
   );
 }

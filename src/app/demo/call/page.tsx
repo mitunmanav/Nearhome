@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 
-import { PhoneMark } from "@/features/call/call-screen";
+
 import { SampleFrame } from "@/features/sample/frame";
 import { child, teller } from "@/features/sample/sample";
+import { Hoop } from "@/ui/art/hoop";
+import { NaniPicture } from "@/ui/art/scenes";
 import { ButtonLink } from "@/ui/button";
 
 export const metadata: Metadata = { title: "Sample call" };
@@ -12,17 +14,17 @@ export default function SampleCallPage() {
   return (
     <SampleFrame step="The call">
       <div aria-hidden="true" className="fixed inset-0 -z-10 bg-night" />
-      <div data-night className="flex flex-1 flex-col justify-center gap-8 text-day md:flex-row md:items-center md:justify-start md:gap-12">
-        <span className="grid size-28 shrink-0 place-items-center rounded-full border-4 border-lamp text-lamp md:size-40">
-          <PhoneMark big />
-        </span>
+      <div data-night className="flex flex-1 flex-col justify-center gap-6 text-day md:items-center md:gap-10 md:text-center lg:flex-row lg:justify-start lg:gap-16 lg:text-left short:flex-row short:items-center short:gap-8 short:text-left">
+        <Hoop dark className="w-[min(60vw,28dvh)] md:w-[min(24rem,40dvh)] lg:w-[min(30rem,58dvh,38vw)] short:w-[min(16rem,62dvh)]">
+          <NaniPicture />
+        </Hoop>
         <div className="max-w-[44ch]">
-          <h1 className="text-[2.4rem]">Here {teller} would pick up</h1>
-          <p className="mt-3 text-xl">
+          <h1 className="text-[2.4rem] leading-[1.05] md:text-6xl lg:text-[3.6rem] short:text-3xl">Here {teller} would pick up</h1>
+          <p className="mt-3 text-lg md:text-xl short:mt-2 short:text-base">
             In a real family this rings the grandparent&apos;s phone. {teller} tells {child} the ending, and nobody else listens. No AI joins, and nothing is recorded.
           </p>
-          <p className="mt-3 text-lg text-day/80">This is a sample, so nobody is rung and your microphone stays off. We don&apos;t tell the ending either. Draw what you think happened.</p>
-          <ButtonLink href="/demo/draw" className="mt-7 min-h-16 px-8 text-xl">
+          <p className="mt-3 text-day/80 md:text-lg short:mt-2 short:text-base">This is a sample, so nobody is rung and your microphone stays off. We don&apos;t tell the ending either. Draw what you think happened.</p>
+          <ButtonLink href="/demo/draw" className="mt-6 min-h-16 px-8 text-xl short:mt-3 short:min-h-13">
             Draw the ending
           </ButtonLink>
           <p className="mt-3 text-day/80">Your drawing stays in this browser.</p>
