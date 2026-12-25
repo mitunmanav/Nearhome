@@ -32,8 +32,8 @@ export default async function OpenLink({ params }: PageProps<"/j/[token]">) {
 
   if (!person) {
     return (
-      <Page>
-        <h1 className="text-4xl">This link has stopped working</h1>
+      <Page place="pond">
+        <h1 className="text-4xl md:text-5xl">This link has stopped working</h1>
         <p className="mt-3 text-lg text-soft">It may be older than 7 days, or a newer one was made. Ask your family to send a new link.</p>
       </Page>
     );
@@ -41,8 +41,8 @@ export default async function OpenLink({ params }: PageProps<"/j/[token]">) {
 
   if (person.role === "child") {
     return (
-      <Page>
-        <h1 className="text-5xl">Hi {person.name}!</h1>
+      <Page place="yard">
+        <h1 className="text-5xl wrap-anywhere md:text-6xl">Hi {person.name}!</h1>
         <p className="mt-3 mb-8 text-lg text-soft">This is your story room. Your family&apos;s stories wait for you here.</p>
         <Join token={token} label="Open my room" busyLabel="Opening" />
       </Page>
@@ -52,10 +52,10 @@ export default async function OpenLink({ params }: PageProps<"/j/[token]">) {
   const { text, lang } = elderText(person.language);
   const children = person.child_names ?? [];
   return (
-    <Page>
+    <Page place="tree">
       <div lang={lang}>
         <p className="font-heading text-2xl font-bold text-leaf">{person.called_as ?? person.name},</p>
-        <h1 className="mt-1 text-[2.4rem]">{text.asks(joinNames(children, lang), children.length > 1)}</h1>
+        <h1 className="mt-1 text-[2.2rem] wrap-anywhere md:text-5xl">{text.asks(joinNames(children, lang), children.length > 1)}</h1>
         <p className="mt-4 mb-8 text-xl">{text.how}</p>
         <Join token={token} label={text.agree} busyLabel={text.opening} />
         <p className="mt-6 text-soft">{text.voiceNote}</p>

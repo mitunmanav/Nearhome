@@ -38,15 +38,18 @@ export function TellRoom({ questions, drawing, ownPhone, call, openLine, ...tell
   return (
     <>
       {line && call && <Incoming {...line} call={call} />}
-      <Questions
-        tellerId={tell.teller.id}
-        language={tell.teller.language}
-        waiting={questions}
-        ownPhone={ownPhone}
-        quiet={quiet}
-        call={room && call ? { label: callWords(call).text.call(call.name), start: room.call } : undefined}
-      />
-      {ownPhone && <NewDrawing language={tell.teller.language} newest={drawing} quiet={quiet} />}
+      {/* On a wide screen they stand side by side, so that the record button stays near. */}
+      <div className="gap-5 md:landscape:flex">
+        <Questions
+          tellerId={tell.teller.id}
+          language={tell.teller.language}
+          waiting={questions}
+          ownPhone={ownPhone}
+          quiet={quiet}
+          call={room && call ? { label: callWords(call).text.call(call.name), start: room.call } : undefined}
+        />
+        {ownPhone && <NewDrawing language={tell.teller.language} newest={drawing} quiet={quiet} />}
+      </div>
       {ownPhone && <WaitingRecipes tellerId={tell.teller.id} language={tell.teller.language} childName={tell.childName} hold={quiet} />}
       <Tell {...tell} hold={calling} onRecording={setRecording} />
     </>

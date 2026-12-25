@@ -47,7 +47,7 @@ export function Phone({ memberId, name, isIn, waitsUntil, message, actions = rea
       />
       {waitsUntil && (
         <div>
-          <Button look="quiet" className="-ml-6" disabled={busy} onClick={() => run(actions.switchOffLink)}>
+          <Button look="quiet" className="-ml-3" disabled={busy} onClick={() => run(actions.switchOffLink)}>
             Switch off the link
           </Button>
           <p className="text-sm text-soft">
@@ -59,7 +59,7 @@ export function Phone({ memberId, name, isIn, waitsUntil, message, actions = rea
         <div>
           <Button
             look="alarm"
-            className="-ml-6"
+            className="-ml-3"
             disabled={busy}
             onClick={() => {
               if (window.confirm(`Sign ${name}'s phone out? To come back, it needs a new link.`)) run(actions.signOutPhone);

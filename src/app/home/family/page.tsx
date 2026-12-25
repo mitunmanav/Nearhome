@@ -12,6 +12,8 @@ import { callName, requireRole } from "@/features/family/queries";
 import { findLanguage } from "@/lib/languages";
 import { serverClient } from "@/lib/supabase/server";
 import type { Member } from "@/lib/supabase/types";
+import { clothLook, type Cloth } from "@/ui/art/cloth";
+import { clothAt } from "@/ui/art/places";
 import { ButtonLink } from "@/ui/button";
 import { Page } from "@/ui/layout";
 
@@ -40,13 +42,13 @@ export default async function FamilySettings() {
 
   return (
     <Page wide home="/home" aside={<ButtonLink href="/home" look="quiet">Back to stories</ButtonLink>}>
-      <h1 className="text-4xl wrap-anywhere">{name}</h1>
+      <h1 className="text-[2.2rem] leading-[1.05] wrap-anywhere md:text-5xl xl:text-6xl">{name}</h1>
       <RenameFamily key={name} name={name} />
 
-      <div className="mt-6 grid items-start gap-x-12 gap-y-10 md:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-8">
-          {people.filter((p) => p.role === "child").map((child) => (
-            <Person key={child.id} title={child.display_name} note="Hears only the stories you approve">
+      <div className="mt-6 grid items-start gap-x-4 gap-y-8 md:grid-cols-2 lg:gap-x-6">
+        <div className="flex min-w-0 flex-col items-start gap-4">
+          {people.filter((p) => p.role === "child").map((child, i) => (
+            <Person key={child.id} cloth={clothAt(i + 2)} title={child.display_name} note="Hears only the stories you approve">
               {phone(child)}
               <PersonFormButton label="Change the name" role="child" person={facts(child)} />
               <AloudSwitch childId={child.id} childName={child.display_name} on={drawings.includes(child.id)} />
@@ -55,9 +57,9 @@ export default async function FamilySettings() {
           ))}
           <PersonFormButton label="Add another child" role="child" />
         </div>
-        <div className="flex min-w-0 flex-col gap-8">
-          {people.filter((p) => p.role === "grandparent").map((elder) => (
-            <Person key={elder.id} title={callName(elder)} note={`${elder.display_name}, tells stories in ${findLanguage(elder.language).english}`}>
+        <div className="flex min-w-0 flex-col items-start gap-4">
+          {people.filter((p) => p.role === "grandparent").map((elder, i) => (
+            <Person key={elder.id} cloth={clothAt(i)} title={callName(elder)} note={`${elder.display_name}, tells stories in ${findLanguage(elder.language).english}`}>
               {phone(elder)}
               <PersonFormButton label="Change names or language" role="grandparent" person={facts(elder)} />
               <CallsSwitch elderId={elder.id} name={callName(elder)} childName={childName} off={elder.calls_off} />
@@ -67,7 +69,7 @@ export default async function FamilySettings() {
         </div>
       </div>
 
-      <section className="mt-12 border-t-2 border-line pt-6">
+      <section className="mt-8 rounded-3xl bg-sheet p-5 md:p-7">
         <h2 className="text-2xl">You</h2>
         <p className="mt-0.5 text-soft">{me.display_name}, parent</p>
         <PersonFormButton label="Change your name" role="parent" person={facts(me)} />
@@ -77,11 +79,16 @@ export default async function FamilySettings() {
   );
 }
 
-function Person({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
+function Person({ title, cloth, note, children }: { title: string; cloth: Cloth; note: string; children: React.ReactNode }) {
   return (
-    <section className="border-t-2 border-line pt-6">
-      <h2 className="text-2xl wrap-anywhere">{title}</h2>
-      <p className="mt-0.5 mb-3 text-soft wrap-anywhere">{note}.</p>
+    <section className="w-full rounded-3xl bg-sheet p-5 md:p-7">
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-full font-heading text-2xl font-bold text-day ${clothLook[cloth]}`}>
+          {[...title][0]}
+        </span>
+        <h2 className="min-w-0 self-center text-2xl wrap-anywhere">{title}</h2>
+      </div>
+      <p className="mt-2 mb-3 text-soft wrap-anywhere">{note}.</p>
       <div className="flex flex-col items-start gap-1">{children}</div>
     </section>
   );

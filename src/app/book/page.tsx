@@ -28,7 +28,7 @@ export default async function BookPage() {
         </ButtonLink>
       }
     >
-      <h1 lang={lang} className="mb-6 text-4xl">
+      <h1 lang={lang} className="mb-6 text-4xl md:text-6xl short:text-3xl">
         {text.book.link}
       </h1>
       {stories ? (

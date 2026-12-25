@@ -64,15 +64,15 @@ export function NewDrawing({ language, newest, quiet, check = checkDrawing }: Pr
       href="/book"
       lang={lang}
       onClick={() => noteSeen(latest.id)}
-      className={`animate-arrive mb-10 flex flex-col gap-4 rounded-3xl bg-night p-5 text-day no-underline transition-transform active:scale-[0.98] ${quiet ? "invisible" : ""}`}
+      className={`animate-arrive mx-auto mb-10 flex w-full max-w-3xl items-center gap-4 rounded-3xl md:gap-6 bg-night p-5 text-day no-underline transition-transform active:scale-[0.98] ${quiet ? "invisible" : ""}`}
     >
-      <span className="flex items-center gap-4">
-        <UnfinishedLine night width={4} done={1} open={false} closed="before" className="size-14 shrink-0" />
-        <span className="font-heading text-2xl leading-tight font-bold wrap-anywhere">{latest.by ? text.book.drew(latest.by) : text.book.drewNew}</span>
-      </span>
       {/* eslint-disable-next-line @next/next/no-img-element -- a private address that changes each time, already small */}
-      <img src={latest.url} alt="" width={latest.width} height={latest.height} className="h-auto max-h-60 w-full rounded-2xl bg-sheet object-contain" />
-      <span className="text-lg font-semibold underline underline-offset-4">{text.book.see}</span>
+      <img src={latest.url} alt="" width={latest.width} height={latest.height} className="aspect-4/5 h-auto w-28 shrink-0 rounded-2xl bg-sheet object-contain min-[375px]:w-32 md:w-40" />
+      <span className="flex min-w-0 flex-col items-start gap-2">
+        <UnfinishedLine night width={4} done={1} open={false} closed="before" className="size-10 shrink-0" />
+        <span className="font-heading text-xl leading-tight font-bold wrap-anywhere md:text-2xl">{latest.by ? text.book.drew(latest.by) : text.book.drewNew}</span>
+        <span className="text-lg leading-snug font-semibold underline underline-offset-4">{text.book.see}</span>
+      </span>
     </Link>
   );
 }

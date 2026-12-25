@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { elderText, type ElderText } from "@/features/story/elder-text";
 import { oneAtATime, useSendAgain } from "@/lib/send-again";
+import { Hoop } from "@/ui/art/hoop";
+import { MicMark } from "@/ui/art/marks";
 import { Button } from "@/ui/button";
 import { Problem } from "@/ui/layout";
 import { PlayMark } from "@/ui/play-mark";
@@ -128,17 +130,17 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
 
   if (recorder.state === "recording") {
     return (
-      <div lang={lang} className="animate-arrive fixed inset-0 z-10 flex flex-col items-center justify-between gap-6 bg-night px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))] text-center text-day">
+      <div lang={lang} className="animate-arrive fixed inset-0 z-10 flex flex-col items-center justify-between gap-6 overflow-y-auto bg-night px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))] short:grid short:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] short:content-center-safe short:items-center short:gap-x-8 short:px-[max(2rem,env(safe-area-inset-left),env(safe-area-inset-right))] short:py-4 text-center text-day">
         <div>
           <p className="font-heading text-6xl font-bold tabular-nums">{clock(recorder.seconds)}</p>
           <p className="mt-2 text-xl text-day/80">{text.hint}</p>
         </div>
         <VoiceLine sound={recorder.sound} />
-        <button type="button" onClick={recorder.stop} className="flex flex-col items-center gap-5 text-day">
+        <button type="button" onClick={recorder.stop} className="flex flex-col items-center gap-5 text-day short:col-start-2 short:row-span-2 short:row-start-1 short:gap-3">
           <span className="grid size-36 place-items-center rounded-full border-4 border-lamp transition-transform active:scale-95">
             <span className="size-14 rounded-xl bg-lamp" />
           </span>
-          <span className="text-2xl font-semibold">{text.stop}</span>
+          <span className="text-2xl font-semibold short:text-xl">{text.stop}</span>
         </button>
       </div>
     );
@@ -146,8 +148,9 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
 
   if (recording && sending === "sent") {
     return (
-      <div lang={lang} className="animate-arrive">
-        <h1 className="mb-8 text-[2.4rem]">{text.sent(childName)}</h1>
+      <div lang={lang} className="animate-arrive mx-auto w-full max-w-2xl">
+        <Hoop className="mb-6 w-32 md:w-44" />
+        <h1 className="mb-8 text-[2.2rem] wrap-anywhere md:text-5xl">{text.sent(childName)}</h1>
         {calls && <p className="-mt-5 mb-8 text-xl">{text.sentMore}</p>}
         <Button look="plain" onClick={begin} className="w-full">
           {text.another}
@@ -158,7 +161,7 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
 
   if (recording) {
     return (
-      <div lang={lang} className="animate-arrive flex flex-col gap-4">
+      <div lang={lang} className="animate-arrive mx-auto flex w-full max-w-2xl flex-col gap-4">
         {found && <h1 className="text-3xl">{recording.wanted && sending === "busy" ? text.leaving : text.kept}</h1>}
         <Listen key={recording.id} recording={recording} text={text} />
         {waits && sending !== "busy" && <Problem>{text.noSignal}</Problem>}
@@ -173,25 +176,31 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
   }
 
   return (
-    <div lang={lang}>
-      <h1 className="text-[2.4rem]">{text.asks(childName, several)}</h1>
-      <p className="mt-3 text-xl">{calls ? text.how : text.howOnly}</p>
-      <button type="button" onClick={begin} disabled={recorder.state === "asking"} className="mt-10 flex w-full flex-col items-center gap-5 disabled:opacity-60">
-        <span className="grid size-40 place-items-center rounded-full bg-lamp transition-transform active:scale-95">
-          <svg viewBox="0 0 24 24" className="size-18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-            <rect x="9" y="3" width="6" height="11" rx="3" />
-            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
-          </svg>
-        </span>
-        <span className="text-2xl font-semibold">{text.record}</span>
+    // The microphone stands in the hoop: under the words on a phone, large in the middle of an upright
+    // tablet, and beside the words on a wide screen.
+    <div
+      lang={lang}
+      className="grid items-center gap-y-7 md:portrait:gap-y-12 md:portrait:pt-6 md:portrait:text-center lg:gap-x-20 md:landscape:grid-cols-2 short:grid-cols-[minmax(0,1fr)_auto] short:gap-x-8"
+    >
+      <div className="md:landscape:row-span-3">
+        <h1 className="text-[clamp(1.9rem,8.6vw,2.4rem)] wrap-anywhere md:text-5xl xl:text-6xl short:text-3xl">{text.asks(childName, several)}</h1>
+        <p className="mt-3 text-xl md:mt-5 lg:text-2xl short:mt-2 short:text-lg">{calls ? text.how : text.howOnly}</p>
+      </div>
+      <button type="button" onClick={begin} disabled={recorder.state === "asking"} className="group mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-3xl disabled:opacity-60 short:gap-2">
+        <Hoop className="w-[min(70vw,17rem)] md:w-[min(26rem,40dvh)] md:landscape:w-[min(24rem,48dvh)] short:w-[min(11rem,46dvh)]">
+          <span className="grid scale-[0.86] place-items-center rounded-full bg-lamp transition-transform duration-150 ease-settle group-active:scale-[0.82]">
+            <MicMark className="size-[42%]" />
+          </span>
+        </Hoop>
+        <span className="text-2xl font-semibold wrap-anywhere lg:text-3xl short:max-w-64 short:text-xl">{text.record}</span>
       </button>
-      <div className="mt-6">
+      <div className="empty:hidden md:landscape:col-start-2">
         {recorder.state === "blocked" && <Problem>{text.noMic}</Problem>}
         {tooShort && <Problem>{text.tooShort}</Problem>}
         {badFile && <Problem>This file didn&apos;t open. Pick a sound file under 10 minutes.</Problem>}
       </div>
       {canUseFile && (
-        <label lang="en" className="mx-auto mt-4 flex min-h-13 w-fit cursor-pointer items-center font-semibold text-leaf underline underline-offset-4 focus-within:outline-3 focus-within:outline-leaf">
+        <label lang="en" className="mx-auto flex min-h-13 w-fit cursor-pointer items-center font-semibold text-leaf underline underline-offset-4 focus-within:outline-3 focus-within:outline-leaf md:landscape:col-start-2">
           Use a voice note from this phone
           <input
             type="file"

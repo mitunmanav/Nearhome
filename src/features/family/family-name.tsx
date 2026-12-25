@@ -31,7 +31,7 @@ export function RenameFamily({ name, save = renameFamily }: { name: string; save
 
   return (
     <div>
-      <Button ref={button} look="quiet" className="-ml-6" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button ref={button} look="quiet" className="-ml-3" aria-expanded={open} onClick={() => setOpen(!open)}>
         Change the family&apos;s name
       </Button>
       {open && (
@@ -62,7 +62,7 @@ export function DeleteFamily({ name, remove = deleteFamily }: { name: string; re
 
   return (
     <div>
-      <Button look="alarm" className="-ml-6" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button look="alarm" className="-ml-3" aria-expanded={open} onClick={() => setOpen(!open)}>
         Delete this family
       </Button>
       {open && (

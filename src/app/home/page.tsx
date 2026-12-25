@@ -10,6 +10,10 @@ import { recipeLine, statusLine } from "@/features/story/status";
 import { findLanguage } from "@/lib/languages";
 import { serverClient } from "@/lib/supabase/server";
 import type { Member, Story } from "@/lib/supabase/types";
+import { clothAt, clothOf, Place, placeFor, type PlaceName } from "@/ui/art/places";
+import { clothLook, type Cloth } from "@/ui/art/cloth";
+import { Hoop } from "@/ui/art/hoop";
+import { BookMark, GearMark } from "@/ui/art/marks";
 import { Button, ButtonLink } from "@/ui/button";
 import { Empty, Page } from "@/ui/layout";
 
@@ -17,6 +21,10 @@ export const metadata: Metadata = { title: "Family" };
 
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
+/**
+ * A parent's page. What waits for them comes first, as patches. The rest is a calm list, and the
+ * people stand beside it from tablet width on.
+ */
 export default async function Home() {
   const { me, people, childName, several } = await requireRole("parent");
   const db = await serverClient();
@@ -39,6 +47,10 @@ export default async function Home() {
   const children = people.filter((p) => p.role === "child");
   const isMarked = (id: string) => marked?.some((card) => card.story_id === id) ?? false;
   const tellerName = (id: string) => callName(people.find((p) => p.id === id) ?? me);
+  const waits = (story: Pick<Story, "id" | "status" | "approved_at">) => isMarked(story.id) || story.status === "failed" || (story.status === "ready" && !story.approved_at);
+  const titleOf = (story: Pick<Story, "title" | "teller_id">) => story.title ?? `A story from ${tellerName(story.teller_id)}`;
+  const waiting = stories?.filter(waits) ?? [];
+  const calm = stories?.filter((story) => !waits(story)) ?? [];
 
   return (
     <Page
@@ -52,30 +64,66 @@ export default async function Home() {
         </form>
       }
     >
-      <h1 className="text-4xl wrap-anywhere">{family?.name ?? `${childName}'s family`}</h1>
-      <ButtonLink href="/home/family" look="quiet" className="-ml-6 self-start">
-        People and settings
-      </ButtonLink>
+      <div className="flex flex-col gap-x-10 gap-y-4 lg:flex-row lg:items-end lg:justify-between">
+        <h1 className="text-[2.2rem] leading-[1.05] wrap-anywhere md:text-5xl xl:text-6xl">{family?.name ?? `${childName}'s family`}</h1>
+        <div className="flex shrink-0 flex-wrap gap-2.5">
+          <ButtonLink href="/book" look="plain" className="px-5">
+            <BookMark />
+            Family book
+          </ButtonLink>
+          <ButtonLink href="/home/family" look="plain" className="px-5">
+            <GearMark />
+            People and settings
+          </ButtonLink>
+        </div>
+      </div>
 
-      <div className="mt-8 grid items-start gap-x-14 gap-y-10 md:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex min-w-0 flex-col gap-10">
-          <section>
-            <div className="mb-3 flex items-center justify-between gap-4">
-              <h2 className="text-2xl">Stories</h2>
-              <ButtonLink href="/book" look="quiet" className="-mr-5 md:-mr-6">
-                Family book
-              </ButtonLink>
-            </div>
+      <div className="mt-7 grid items-start gap-x-6 gap-y-10 md:mt-9 md:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-12">
+        <div className="flex min-w-0 flex-col gap-9">
+          {waiting.length > 0 && (
+            <section>
+              <h2 className="mb-3 text-2xl md:text-3xl">Waiting for you</h2>
+              <ul className={`grid gap-3 lg:gap-4 ${waiting.length > 1 ? "xl:grid-cols-2" : ""}`}>
+                {waiting.map((story) => {
+                  const place = placeFor(story.id);
+                  return (
+                    <li key={story.id}>
+                      <Link
+                        href={`/home/stories/${story.id}`}
+                        className={`stitched flex h-full items-center gap-4 rounded-3xl p-5 text-day no-underline transition-transform duration-150 ease-settle active:scale-[0.98] ${clothLook[clothOf(place)]}`}
+                      >
+                        <Hoop dark lamp={false} className="w-24 xl:w-28">
+                          <Place name={place} />
+                        </Hoop>
+                        <span className="min-w-0">
+                          <span className="block font-heading text-xl leading-tight font-bold wrap-anywhere">{titleOf(story)}</span>
+                          <span className="mt-1 block text-sm text-day/90 wrap-anywhere">
+                            {story.title ? `${tellerName(story.teller_id)}, ` : ""}
+                            {day.format(new Date(story.created_at))}
+                          </span>
+                          <span className="mt-2.5 inline-block rounded-full bg-day px-3 py-1 text-sm font-semibold text-ink">{isMarked(story.id) ? "Look at a card" : statusLine(story)}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          <section className={waiting.length > 0 && !calm.length ? "hidden" : ""}>
+            <h2 className="mb-3 text-2xl md:text-3xl">Stories</h2>
             {stories?.length ? (
               <List>
-                {stories.map((story) => (
+                {calm.map((story) => (
                   <Item
                     key={story.id}
                     item={story}
+                    place={placeFor(story.id)}
                     href={`/home/stories/${story.id}`}
-                    title={story.title ?? `A story from ${tellerName(story.teller_id)}`}
+                    title={titleOf(story)}
                     from={tellerName(story.teller_id)}
-                    line={isMarked(story.id) ? "Look at a card" : statusLine(story)}
+                    line={statusLine(story)}
                   />
                 ))}
               </List>
@@ -90,12 +138,13 @@ export default async function Home() {
 
           {recipes && recipes.length > 0 && (
             <section>
-              <h2 className="mb-3 text-2xl">Recipes</h2>
+              <h2 className="mb-3 text-2xl md:text-3xl">Recipes</h2>
               <List>
                 {recipes.map((recipe) => (
                   <Item
                     key={recipe.id}
                     item={recipe}
+                    place="kitchen"
                     href={`/home/recipes/${recipe.id}`}
                     title={recipe.title ?? `A recipe from ${tellerName(recipe.teller_id)}`}
                     from={tellerName(recipe.teller_id)}
@@ -108,19 +157,19 @@ export default async function Home() {
         </div>
 
         {/* The people stand beside the stories, and under them on a phone. */}
-        <div className="flex min-w-0 flex-col gap-10 *:border-t-2 *:border-line *:pt-6 md:pt-2 md:*:first:border-t-0 md:*:first:pt-0">
-          {elders.map((elder) => (
-            <Person key={elder.id} person={elder} note={`${elder.display_name}, tells stories in ${findLanguage(elder.language).english}`}>
+        <div className="grid min-w-0 gap-4">
+          {elders.map((elder, i) => (
+            <Person key={elder.id} person={elder} cloth={clothAt(i)} note={`${elder.display_name}, tells stories in ${findLanguage(elder.language).english}`}>
               {/* For a phone that is in, a new link is among the settings, beside signing it out. */}
               {!elder.user_id && <LinkButton memberId={elder.id} label={`Send ${callName(elder)} a link`} message={linkMessage(elder, childName, several)} />}
-              <ButtonLink href={`/tell?for=${elder.id}`} look="quiet" className="-ml-6">
+              <ButtonLink href={`/tell?for=${elder.id}`} look="quiet" className="-ml-3 min-h-11">
                 Record on this phone
               </ButtonLink>
-              <ButtonLink href={`/recipes/new?for=${elder.id}`} look="quiet" className="-ml-6">
+              <ButtonLink href={`/recipes/new?for=${elder.id}`} look="quiet" className="-ml-3 min-h-11">
                 Add a recipe on paper
               </ButtonLink>
               {!elder.calls_off && (
-                <ButtonLink href={callAddress(elder.id)} look="quiet" className="-ml-6 justify-start text-left">
+                <ButtonLink href={callAddress(elder.id)} look="quiet" className="-ml-3 min-h-11 justify-start text-left">
                   Call {callName(elder)}
                 </ButtonLink>
               )}
@@ -128,7 +177,7 @@ export default async function Home() {
           ))}
 
           {children.length > 0 && (
-            <section>
+            <section className="rounded-3xl bg-sky p-5 lg:p-6">
               <h2 className="text-2xl wrap-anywhere">{childName}</h2>
               <p className="mt-0.5 mb-4 text-soft">{several ? "They hear" : "Hears"} only the stories you approve.</p>
               <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
@@ -146,35 +195,45 @@ export default async function Home() {
 }
 
 function List({ children }: { children: React.ReactNode }) {
-  return <ul className="divide-y-2 divide-line rounded-3xl bg-sheet px-5">{children}</ul>;
+  return <ul className="divide-y-2 divide-line rounded-3xl bg-sheet px-4 md:px-5">{children}</ul>;
 }
 
-type ItemProps = { item: Pick<Story, "status" | "approved_at" | "created_at">; href: string; title: string; from: string; line: string };
+type ItemProps = { place: PlaceName; item: Pick<Story, "status" | "approved_at" | "created_at">; href: string; title: string; from: string; line: string };
 
-function Item({ item, href, title, from, line }: ItemProps) {
+function Item({ item, place, href, title, from, line }: ItemProps) {
   return (
     <li>
-      <Link href={href} className="flex min-h-18 items-center justify-between gap-4 py-3 text-ink no-underline">
+      {/* Where the row is narrow, the state stands under the title instead of squeezing it. */}
+      <Link href={href} className="grid min-h-20 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 py-3 text-ink no-underline lg:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <span className="size-14 overflow-hidden rounded-full max-lg:row-span-2 max-lg:self-start *:size-full">
+          <Place name={place} />
+        </span>
         <span className="min-w-0 wrap-anywhere">
           <span className="block font-semibold">{title}</span>
           <span className="block text-sm text-soft">
             {from}, {day.format(new Date(item.created_at))}
           </span>
         </span>
-        <span className={`shrink-0 text-right text-sm font-semibold ${item.approved_at ? "text-leaf" : item.status === "failed" ? "text-alarm" : "text-soft"}`}>{line}</span>
+        <span className={`text-sm lg:text-right font-semibold ${item.approved_at ? "text-leaf" : item.status === "failed" ? "text-alarm" : "text-soft"}`}>{line}</span>
       </Link>
     </li>
   );
 }
 
-function Person({ person, note, children }: { person: Member; note: string; children: React.ReactNode }) {
+function Person({ person, cloth, note, children }: { person: Member; cloth: Cloth; note: string; children: React.ReactNode }) {
+  const name = callName(person);
   return (
-    <section>
-      <h2 className="text-2xl wrap-anywhere">{callName(person)}</h2>
-      <p className="mt-0.5 mb-4 text-soft">
+    <section className="rounded-3xl bg-sheet p-5 lg:p-6">
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-full font-heading text-2xl font-bold text-day ${clothLook[cloth]}`}>
+          {[...name][0]}
+        </span>
+        <h2 className="min-w-0 self-center text-2xl wrap-anywhere">{name}</h2>
+      </div>
+      <p className="mt-2 mb-3 text-soft">
         {note}. {person.user_id ? "Their phone is in." : ""}
       </p>
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">{children}</div>
+      <div className="flex flex-col items-start gap-1">{children}</div>
     </section>
   );
 }

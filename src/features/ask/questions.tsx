@@ -79,7 +79,7 @@ export function Questions({ tellerId, language, waiting, ownPhone, quiet, call, 
 
   const { text, lang } = elderText(language);
   return (
-    <div lang={lang} className={`mb-10 flex flex-col gap-4 ${quiet ? "invisible" : ""}`}>
+    <div lang={lang} className={`mx-auto mb-10 flex w-full max-w-3xl flex-col gap-4 ${quiet ? "invisible" : ""}`}>
       {shown.map((question) => (
         <QuestionCard
           key={question.id}
@@ -121,8 +121,8 @@ function QuestionCard({ question, language, ownPhone, quiet, call, done, onHeard
   };
 
   return (
-    <section className="animate-arrive rounded-3xl bg-night p-5 text-day">
-      <h2 className="text-2xl">{text.question(question.who)}</h2>
+    <section className="animate-arrive rounded-3xl bg-night p-5 text-day md:p-8">
+      <h2 className="text-2xl md:text-3xl">{text.question(question.who)}</h2>
       <p className="mt-1 text-lg text-day/80">
         {text.toldOn(question.day)}
         {question.opening && (

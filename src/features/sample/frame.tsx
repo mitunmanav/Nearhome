@@ -7,20 +7,20 @@ import { Wordmark } from "@/ui/layout";
 import { steps, type StepName } from "./sample";
 
 /**
- * Around the sample's screens. Like `Page`, but it uses a wide screen: the steps stand beside
- * the content on a laptop, and above it on a phone or tablet.
+ * Around the sample's screens. Like `Page`, with the steps as knots on one thread: beside the
+ * content on a laptop, above it on a phone or tablet, and in the top line of a phone on its side.
  */
 export function SampleFrame({ step, children }: { step?: StepName; children: ReactNode }) {
   return (
-    <div className="group/page mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] md:px-10">
-      <header className="mb-2 md:mb-4 flex items-center justify-between gap-4 transition-colors duration-500 group-has-data-[night=true]/page:text-day group-has-data-[night=true]/page:[&_a]:text-day lg:mb-8">
+    <div className="group/page relative mx-auto flex min-h-dvh w-full max-w-[82rem] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] [--above:10rem] md:px-10 md:[--above:12.5rem] lg:px-14 lg:[--above:9.5rem] short:pt-2 short:pb-4 short:[--above:4.75rem]">
+      <header className="mb-2 flex items-center justify-between gap-4 transition-colors duration-500 group-has-data-[night=true]/page:text-day group-has-data-[night=true]/page:[&_a]:text-day md:mb-4 lg:mb-8 short:mb-2">
         <Wordmark />
-        <ButtonLink href="/start" look="quiet" className="-mr-5 md:-mr-6 min-[375px]:whitespace-nowrap">
+        <ButtonLink href="/start" look="quiet" className="-mr-3 max-[374px]:text-sm max-[374px]:leading-tight min-[375px]:whitespace-nowrap">
           Start your family
         </ButtonLink>
       </header>
       {step ? (
-        <div className="flex flex-1 flex-col gap-3 md:gap-5 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-16">
+        <div className="flex flex-1 flex-col gap-3 md:gap-6 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12">
           <Steps now={step} />
           <main className="flex min-w-0 flex-1 flex-col">{children}</main>
         </div>
@@ -33,21 +33,25 @@ export function SampleFrame({ step, children }: { step?: StepName; children: Rea
 
 function Steps({ now }: { now: StepName }) {
   return (
-    <nav aria-label="Sample family" className="transition-colors duration-500 group-has-data-[night=true]/page:text-day lg:pt-6">
-      <p className="mb-2 hidden font-semibold lg:block">Sample family</p>
-      <ol className="flex items-center md:justify-between lg:flex-col lg:items-stretch">
+    <nav aria-label="Sample family" className="transition-colors duration-500 group-has-data-[night=true]/page:text-day lg:pt-6 short:absolute short:top-3 short:left-1/2 short:-translate-x-1/2">
+      <p className="mb-3 hidden font-heading text-xl font-bold lg:block">Sample family</p>
+      <ol className="flex items-center justify-between lg:flex-col lg:items-stretch lg:justify-start short:justify-start">
         {steps.map(({ name, href }, i) => {
           const here = name === now;
           return (
-            <li key={href}>
+            // The thread from one knot to the next.
+            <li
+              key={href}
+              className="relative flex items-center not-last:flex-1 after:mx-0.5 after:h-0 after:min-w-1 after:flex-1 after:border-t-2 after:border-dashed after:border-current after:opacity-30 last:after:hidden lg:not-last:flex-none lg:not-last:pb-4 lg:after:absolute lg:after:top-12 lg:after:bottom-1 lg:after:left-[0.95rem] lg:after:h-auto lg:after:min-w-0 lg:after:border-t-0 lg:after:border-l-2 short:not-last:flex-none"
+            >
               <Link href={href} aria-current={here ? "step" : undefined} className="flex min-h-11 min-w-11 items-center gap-2 rounded-full text-current no-underline hover:underline">
                 <span
-                  className={`grid size-9 shrink-0 place-items-center rounded-full border-2 border-current text-sm font-semibold ${here ? "bg-ink text-sheet group-has-data-[night=true]/page:bg-day group-has-data-[night=true]/page:text-ink" : ""}`}
+                  className={`grid size-9 shrink-0 place-items-center rounded-full border-2 border-current text-sm font-semibold transition-colors duration-500 ${here ? "bg-ink text-sheet group-has-data-[night=true]/page:bg-day group-has-data-[night=true]/page:text-ink" : ""}`}
                 >
                   {i + 1}
                 </span>
-                {/* A phone has room for one name only. */}
-                <span className={`min-[375px]:whitespace-nowrap md:text-sm lg:text-base ${here ? "pr-1 font-semibold" : "sr-only md:not-sr-only"}`}>{name}</span>
+                {/* A phone has room for one name only, and none on its side. */}
+                <span className={`whitespace-nowrap max-[374px]:sr-only md:text-sm lg:text-base short:sr-only ${here ? "font-semibold" : "sr-only md:not-sr-only md:whitespace-nowrap!"}`}>{name}</span>
               </Link>
             </li>
           );

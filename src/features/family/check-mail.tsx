@@ -40,7 +40,7 @@ export function CheckMail({ kind, email, onChangeEmail }: Props) {
   return (
     <div className="animate-arrive flex flex-col gap-5">
       <div>
-        <h1 className="text-4xl">Check your mail</h1>
+        <h1 className="text-4xl md:text-5xl">Check your mail</h1>
         <p className="mt-3 text-lg">
           {kind === "signup" ? "We sent a link to " : "If this email has an account, a link is on its way to "}
           <strong className="break-words">{email}</strong>.
@@ -87,7 +87,7 @@ export function AskForLink({ kind, title, text }: { kind: MailKind; title: strin
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div>
-        <h1 className="text-4xl">{title}</h1>
+        <h1 className="text-4xl md:text-5xl">{title}</h1>
         <p className="mt-2 text-soft">{text}</p>
       </div>
       <Field

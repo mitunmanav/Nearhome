@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Confirm", robots: { index: false }, 
 export default async function ConfirmPage({ searchParams }: PageProps<"/confirm">) {
   const { token_hash: token, type, for: goal } = await searchParams;
   return (
-    <Page>
+    <Page place="roofs">
       <Confirm kind={type === "recovery" || goal === "password" ? "recovery" : "signup"} token={typeof token === "string" && token ? token : null} />
     </Page>
   );

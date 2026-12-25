@@ -1,9 +1,10 @@
 "use client";
 
 import { Bedtime } from "@/features/kid/bedtime";
-import { UnfinishedLine } from "@/features/kid/unfinished-line";
+import { Hoop } from "@/ui/art/hoop";
 import { ButtonLink } from "@/ui/button";
 
+import { CrowPicture } from "./pictures";
 import { sampleStory, sampleVoice, teller, voiceNote } from "./sample";
 import { usePretendAsk } from "./use-pretend-ask";
 
@@ -14,7 +15,7 @@ export function SampleBedtime() {
   const ask = usePretendAsk();
   if (!sampleVoice) return <WithoutVoice />;
   const { url, until } = sampleVoice;
-  return <Bedtime title={sampleStory.title} teller={teller} url={url} until={until} freshUrl={async () => url} back={cards} ask={ask} note={voiceNote} />;
+  return <Bedtime title={sampleStory.title} teller={teller} url={url} until={until} freshUrl={async () => url} back={cards} ask={ask} note={voiceNote} picture={<CrowPicture card={0} />} />;
 }
 
 /** While there is no sound file: the same dark room, with words in place of a play button that would do nothing. */
@@ -26,7 +27,7 @@ function WithoutVoice() {
         <h1 className="text-[2.6rem]">{sampleStory.title}</h1>
         <p className="mt-2 text-xl text-day/80">{teller} tells it</p>
       </div>
-      <UnfinishedLine night width={3} done={1} open className="size-[min(14rem,35dvh)]" />
+      <Hoop dark className="w-[min(14rem,35dvh)]" />
       <div className="max-w-md text-lg">
         <p>At bedtime the screen goes dark, and {teller}&apos;s voice tells the story. It stops just before the ending.</p>
         <p className="mt-3 text-day/80">{voiceNote}</p>

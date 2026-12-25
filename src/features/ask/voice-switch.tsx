@@ -27,12 +27,12 @@ export function VoiceSwitch({ childId, childName, on, save = setVoiceConsent }: 
       {on ? (
         <>
           <p className="text-soft">{childName} can ask &quot;And then?&quot; with their own voice. The grandparent hears the recording.</p>
-          <Button look="quiet" className="-ml-6" onClick={() => change(false)} disabled={busy}>
+          <Button look="quiet" className="-ml-3" onClick={() => change(false)} disabled={busy}>
             Stop, and delete the recordings
           </Button>
         </>
       ) : open ? (
-        <div className="animate-arrive max-w-[60ch] rounded-3xl bg-sheet p-5">
+        <div className="animate-arrive max-w-[60ch] rounded-3xl bg-sky p-5">
           <h3 className="text-xl">Let {childName} ask in their own voice</h3>
           <p className="mt-2">
             After a story, {childName} can record a question of up to 15 seconds, hear it, and send it. The grandparent who told the story hears it. The button that asks with a computer&apos;s voice stays too.
@@ -50,7 +50,7 @@ export function VoiceSwitch({ childId, childName, on, save = setVoiceConsent }: 
           </div>
         </div>
       ) : (
-        <Button look="quiet" className="-ml-6" onClick={() => setOpen(true)}>
+        <Button look="quiet" className="-ml-3" onClick={() => setOpen(true)}>
           Let {childName} ask in their own voice
         </Button>
       )}
@@ -58,7 +58,7 @@ export function VoiceSwitch({ childId, childName, on, save = setVoiceConsent }: 
       {result === "left" && (
         <>
           <Problem>It is off, and no grandparent can hear the recordings. But some of them weren&apos;t deleted yet.</Problem>
-          <Button look="quiet" className="-ml-6" onClick={() => change(false)} disabled={busy}>
+          <Button look="quiet" className="-ml-3" onClick={() => change(false)} disabled={busy}>
             Delete them now
           </Button>
         </>

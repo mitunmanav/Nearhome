@@ -32,7 +32,7 @@ export function Incoming({ room, view, call }: { room: Room; view: View; call: C
   const { incoming } = view;
   if (view.recording || (!incoming && !view.blocked)) return null;
   return (
-    <section lang={lang} role="alert" className="animate-arrive sticky top-3 z-20 mb-8 flex flex-col gap-4 rounded-3xl bg-night p-5 text-day shadow-xl shadow-ink/20">
+    <section lang={lang} role="alert" className="animate-arrive sticky top-3 z-20 mx-auto mb-8 flex w-full max-w-2xl flex-col gap-4 rounded-3xl bg-night p-5 text-day shadow-xl shadow-ink/20">
       {incoming && <h2 className="text-3xl">{text.calling(call.names[incoming.who] ?? call.name)}</h2>}
       {view.blocked && <p className="text-lg">{text.noMic}</p>}
       {incoming ? (

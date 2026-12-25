@@ -8,6 +8,9 @@ import { isWorking, recipeReasonFor } from "@/features/story/status";
 import { useProgress } from "@/features/story/use-progress";
 import { htmlLang } from "@/lib/languages";
 import type { Card, Story } from "@/lib/supabase/types";
+import { clothLook } from "@/ui/art/cloth";
+import { Hoop } from "@/ui/art/hoop";
+import { Place } from "@/ui/art/places";
 import { Button, ButtonLink } from "@/ui/button";
 import { Problem, Waiting } from "@/ui/layout";
 
@@ -57,35 +60,40 @@ export function RecipeReview({ recipe, cards, photo, childName, cookName, action
       </div>
 
       <div className="flex min-w-0 flex-col gap-6">
-        <header>
-          <h1 className="text-4xl wrap-anywhere">{recipe.title ?? `A recipe from ${cookName}`}</h1>
-          {isReady && !approved && (
-            <Button
-              look="quiet"
-              className="-ml-6"
-              disabled={busy}
-              onClick={() => {
-                const title = window.prompt("Name this recipe", recipe.title ?? "");
-                if (title) run(() => actions.renameStory(recipe.id, title));
-              }}
-            >
-              Change name
-            </Button>
-          )}
+        <header className={`stitched flex items-center gap-4 rounded-3xl p-5 text-day md:gap-6 md:p-6 ${clothLook.peacock}`}>
+          <Hoop dark lamp={false} className="w-20 md:w-28">
+            <Place name="kitchen" />
+          </Hoop>
+          <div className="min-w-0">
+            <h1 className="text-2xl wrap-anywhere md:text-4xl">{recipe.title ?? `A recipe from ${cookName}`}</h1>
+            {isReady && !approved && (
+              <Button
+                look="quiet"
+                className="-ml-3 text-day! hover:text-sheet"
+                disabled={busy}
+                onClick={() => {
+                  const title = window.prompt("Name this recipe", recipe.title ?? "");
+                  if (title) run(() => actions.renameStory(recipe.id, title));
+                }}
+              >
+                Change name
+              </Button>
+            )}
+          </div>
         </header>
 
         {working && (
-          <section aria-live="polite">
+          <section aria-live="polite" className="rounded-3xl bg-sheet p-5">
             <h2 className="mb-3 text-2xl">Reading the paper</h2>
             <Waiting label="Reading the paper" className="h-28" />
             <p className="mt-3 text-soft">You can close this page. The work goes on without it.</p>
           </section>
         )}
 
-        {recipe.status === "uploading" && <p className="rounded-3xl border-2 border-line p-5">The photo didn&apos;t arrive whole. Remove this recipe below, then take the photo again.</p>}
+        {recipe.status === "uploading" && <p className="rounded-3xl bg-blush p-5">The photo didn&apos;t arrive whole. Remove this recipe below, then take the photo again.</p>}
 
         {reason && (
-          <section className="rounded-3xl border-2 border-line p-5">
+          <section className="rounded-3xl bg-blush p-5">
             <p className="font-semibold">{reason}</p>
             <Button look="plain" className="mt-4" disabled={busy} onClick={() => run(() => actions.retryStory(recipe.id))}>
               Try again
@@ -121,13 +129,13 @@ export function RecipeReview({ recipe, cards, photo, childName, cookName, action
         )}
 
         {isReady && (
-          <section className={`rounded-3xl p-5 ${approved ? "bg-leaf text-sheet" : "bg-sheet"}`}>
+          <section className={`rounded-3xl p-5 ${approved ? "bg-leaf text-sheet" : "bg-mint"}`}>
             <h2 className="text-2xl">{approved ? `In ${childName}'s room` : "Does it match the paper?"}</h2>
             <p className="mt-1 mb-4">{approved ? "To change a card, take the recipe out first." : `${childName} can't see this recipe until you say yes.`}</p>
             {approved ? (
               <div className="flex flex-wrap gap-2">
                 <ButtonLink href={`/recipes/${recipe.id}`}>Cook together</ButtonLink>
-                <Button look="quiet" className="text-sheet hover:text-day" disabled={busy} onClick={() => run(() => actions.takeOut(recipe.id))}>
+                <Button look="quiet" className="text-sheet! hover:text-day" disabled={busy} onClick={() => run(() => actions.takeOut(recipe.id))}>
                   Take it out
                 </Button>
               </div>
@@ -206,7 +214,7 @@ function CardRow({ card, language, locked, save }: { card: ReviewCard; language:
                 Yes, exactly this
               </Button>
             )}
-            <Button look="quiet" className={asked ? "mt-3" : "-ml-6"} disabled={locked} onClick={() => setDraft(card.text_original)}>
+            <Button look="quiet" className={asked ? "mt-3" : "-ml-3"} disabled={locked} onClick={() => setDraft(card.text_original)}>
               {asked ? "No, change it" : "Change"}
             </Button>
           </div>

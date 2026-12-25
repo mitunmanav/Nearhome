@@ -68,8 +68,8 @@ export default async function SetupCheck() {
   const missing = checks.filter((check) => check.state === "missing").length;
 
   return (
-    <Page>
-      <h1 className="text-4xl">{missing ? `${missing} ${missing === 1 ? "thing is" : "things are"} left to set up` : "Everything is set up"}</h1>
+    <Page place="bridge">
+      <h1 className="text-4xl md:text-5xl">{missing ? `${missing} ${missing === 1 ? "thing is" : "things are"} left to set up` : "Everything is set up"}</h1>
       <ul className="mt-6 divide-y-2 divide-line rounded-3xl bg-sheet px-5">
         {checks.map((check) => (
           <li key={check.name} className="py-4">

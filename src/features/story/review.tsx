@@ -5,6 +5,9 @@ import { useState, useTransition } from "react";
 
 import { htmlLang } from "@/lib/languages";
 import type { Story } from "@/lib/supabase/types";
+import { clothLook } from "@/ui/art/cloth";
+import { Hoop } from "@/ui/art/hoop";
+import { clothOf, Place, placeFor } from "@/ui/art/places";
 import { Button, ButtonLink } from "@/ui/button";
 import { Problem, Waiting } from "@/ui/layout";
 import { letIn, renameStory, retryStory, setStopPoint, skipCards, takeOut } from "./actions";
@@ -69,26 +72,34 @@ export function Review({ story, cards, words, transcript, url, childName, teller
   };
 
   const hasText = cards.length > 0 || words.length > 0 || transcript !== null;
+  const place = placeFor(story.id);
+  const title = story.title ?? `A story from ${tellerName}`;
 
   return (
-    // On a laptop the voice and the yes stand beside what the computer wrote.
-    <div className={`grid items-start gap-x-14 gap-y-8 ${hasText ? "lg:grid-cols-2" : "max-w-2xl"}`}>
-      <div className="flex min-w-0 flex-col gap-8">
-        <header>
-          <h1 className="text-4xl wrap-anywhere">{story.title ?? `A story from ${tellerName}`}</h1>
-          {isReady && (
-            <Button
-              look="quiet"
-              className="-ml-6"
-              disabled={busy}
-              onClick={() => {
-                const title = window.prompt("Name this story", story.title ?? "");
-                if (title) run(() => renameStory(story.id, title));
-              }}
-            >
-              Change name
-            </Button>
-          )}
+    // On a laptop the voice and the yes stay in view beside what the computer wrote. On a tablet
+    // the voice stands beside the yes, and the cards lie two by two below.
+    <div className={`grid items-start gap-x-12 gap-y-9 ${hasText ? "lg:grid-cols-2" : "max-w-3xl"}`}>
+      <div className="flex min-w-0 flex-col gap-5 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:items-start lg:[@media(min-height:52rem)]:sticky lg:[@media(min-height:52rem)]:top-6">
+        <header className={`stitched flex items-center gap-4 rounded-3xl p-5 text-day md:col-span-2 md:gap-7 md:p-7 ${clothLook[clothOf(place)]}`}>
+          <Hoop dark className="w-20 md:w-36">
+            <Place name={place} />
+          </Hoop>
+          <div className="min-w-0">
+            <h1 className={`wrap-anywhere ${title.length > 40 ? "text-[1.35rem] md:text-3xl" : "text-[1.35rem] min-[375px]:text-3xl md:text-4xl xl:text-5xl"}`}>{title}</h1>
+            {isReady && (
+              <Button
+                look="quiet"
+                className="-ml-3 text-day! hover:text-sheet"
+                disabled={busy}
+                onClick={() => {
+                  const name = window.prompt("Name this story", story.title ?? "");
+                  if (name) run(() => renameStory(story.id, name));
+                }}
+              >
+                Change name
+              </Button>
+            )}
+          </div>
         </header>
 
         <StopPicker
@@ -100,7 +111,7 @@ export function Review({ story, cards, words, transcript, url, childName, teller
         />
 
         {working && (
-          <section aria-live="polite">
+          <section aria-live="polite" className="rounded-3xl bg-sheet p-5">
             <h2 className="mb-3 text-2xl">Making the cards</h2>
             <Waiting label="Making the cards" className="h-28" />
             <p className="mt-3 text-soft">You can close this page. The work goes on without it.</p>
@@ -108,7 +119,7 @@ export function Review({ story, cards, words, transcript, url, childName, teller
         )}
 
         {reason && (
-          <section className="rounded-3xl border-2 border-line p-5">
+          <section className="rounded-3xl bg-blush p-5">
             <p className="font-semibold">{reason}</p>
             <p className="mt-1 text-soft">You can also use this story without cards. Mark above where bedtime stops.</p>
             <Button look="plain" className="mt-4" disabled={busy} onClick={() => run(() => retryStory(story.id))}>
@@ -118,7 +129,7 @@ export function Review({ story, cards, words, transcript, url, childName, teller
         )}
 
         {copying && (
-          <section aria-live="polite" className="rounded-3xl border-2 border-line p-5">
+          <section aria-live="polite" className="rounded-3xl bg-sky p-5">
             <p className="font-semibold">Making {childName}&apos;s copy, without the ending.</p>
             <p className="mt-1 text-soft">Keep this page open. A long story can take a minute.</p>
           </section>
@@ -129,7 +140,7 @@ export function Review({ story, cards, words, transcript, url, childName, teller
         {isReady && story.stop_at_seconds !== null && <StoryCheck storyId={story.id} stopAt={story.stop_at_seconds} check={check} childName={childName} />}
 
         {isReady && (
-          <section className={`rounded-3xl p-5 ${story.approved_at ? "bg-leaf text-sheet" : "bg-sheet"}`}>
+          <section className={`rounded-3xl p-5 md:p-6 ${story.approved_at ? "bg-leaf text-sheet" : "bg-mint"}`}>
             <h2 className="text-2xl">{story.approved_at ? `In ${childName}'s room` : `Ready for ${childName}?`}</h2>
             <p className="mt-1 mb-4">
               {story.approved_at ? "It plays at bedtime and stops before the ending." : `${childName} can't see this story until you say yes.`}
@@ -137,7 +148,7 @@ export function Review({ story, cards, words, transcript, url, childName, teller
             {story.approved_at ? (
               <div className="flex flex-wrap gap-2">
                 <ButtonLink href={`/kid/stories/${story.id}`}>See it as {childName}</ButtonLink>
-                <Button look="quiet" className="text-sheet hover:text-day" disabled={busy} onClick={() => run(() => takeOut(story.id))}>
+                <Button look="quiet" className="text-sheet! hover:text-day" disabled={busy} onClick={() => run(() => takeOut(story.id))}>
                   Take it out
                 </Button>
               </div>

@@ -7,6 +7,7 @@ import type { BookDrawing } from "@/features/book/book-story";
 import { Button, ButtonLink } from "@/ui/button";
 
 import { findMine, forgetMine } from "./mine";
+import { CrowPicture } from "./pictures";
 import { child, sampleStory, sampleVoice, storyId, teller } from "./sample";
 
 /** Meera's own idea, not the ending. The picture itself says that it is a sample. */
@@ -32,9 +33,10 @@ export function SampleBook({ children }: { children: ReactNode }) {
 
   const drawings = mine ? [mine, meeras] : [meeras];
   return (
-    <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_16rem] md:gap-8">
+    <div className="grid items-start gap-6 lg:gap-8 xl:grid-cols-[minmax(0,1fr)_16rem]">
       <Book
         role="child"
+        covers={{ [storyId]: <CrowPicture card={0} /> }}
         language="en-IN"
         stories={[{ id: storyId, title: sampleStory.title, teller, day: "a winter evening", voice: sampleVoice, drawings }]}
         actions={{
@@ -52,7 +54,7 @@ export function SampleBook({ children }: { children: ReactNode }) {
           {mine ? (
             <Button
               look="quiet"
-              className="-ml-6"
+              className="-ml-3"
               onClick={() => {
                 setMine(null);
                 void forgetMine();
@@ -61,7 +63,7 @@ export function SampleBook({ children }: { children: ReactNode }) {
               Take my drawing out
             </Button>
           ) : (
-            <ButtonLink href="/demo/draw" look="quiet" className="-ml-6">
+            <ButtonLink href="/demo/draw" look="quiet" className="-ml-3">
               Draw your own idea
             </ButtonLink>
           )}

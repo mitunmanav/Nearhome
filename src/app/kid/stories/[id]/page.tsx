@@ -9,6 +9,7 @@ import { Deck } from "@/features/kid/deck";
 import { recordingUrl } from "@/features/story/files";
 import { endsInTime } from "@/features/story/shape";
 import { serverClient } from "@/lib/supabase/server";
+import { clothOf, Place, placeFor } from "@/ui/art/places";
 import { ButtonLink } from "@/ui/button";
 import { Page } from "@/ui/layout";
 
@@ -36,11 +37,14 @@ export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[
 
   const stopAt = story.stop_at_seconds ?? 0;
   const teller = people.find((p) => p.id === story.teller_id);
+  const place = placeFor(id);
   const [url, ask] = await Promise.all([recordingUrl(db, story.kid_audio_path), askFor(id, teller)]);
   return (
     <Page wide home="/open" aside={<ButtonLink href="/kid" look="quiet">All stories</ButtonLink>}>
       <Deck
         url={url}
+        cloth={clothOf(place)}
+        pictures={[<Place key={place} name={place} />]}
         ask={ask}
         draw={drawAddress(id)}
         bedtime={story.kid_audio_path ? `/kid/stories/${id}/bedtime` : undefined}
