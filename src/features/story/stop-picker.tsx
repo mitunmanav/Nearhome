@@ -80,7 +80,7 @@ export function StopPicker({ url, seconds, stopAt, busy, onPick }: Props) {
         )}
       </p>
       <Button look="plain" className="mt-3 w-full" disabled={busy || at < 1} onClick={() => onPick(at)}>
-        Stop bedtime at {clock(at)}
+        {at < 1 ? "Play the story to pick a place" : `Stop bedtime at ${clock(at)}`}
       </Button>
       {problem && (
         <div className="mt-3">

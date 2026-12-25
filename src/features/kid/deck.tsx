@@ -54,7 +54,7 @@ export function Deck({ story, url }: { story: KidStory; url: string | null }) {
         <Slide label="The story">
           <h1 className="text-[2.6rem]">{story.title}</h1>
           <p className="mt-2 text-xl text-soft">{story.teller} tells it</p>
-          <BigPlay on={playing === "all"} disabled={!url} label={`Listen to ${story.teller}`} onClick={() => toggle("all", 0, story.stopAt)} />
+          {url && <BigPlay on={playing === "all"} label={`Listen to ${story.teller}`} onClick={() => toggle("all", 0, story.stopAt)} />}
         </Slide>
 
         {story.cards.map((card) => (
@@ -65,12 +65,13 @@ export function Deck({ story, url }: { story: KidStory; url: string | null }) {
                 {card.text_original}
               </p>
             )}
-            <BigPlay
-              on={playing === `card ${card.position}`}
-              disabled={!url}
-              label={`Hear ${story.teller}`}
-              onClick={() => toggle(`card ${card.position}`, card.start_seconds, Math.min(card.end_seconds, story.stopAt))}
-            />
+            {url && (
+              <BigPlay
+                on={playing === `card ${card.position}`}
+                label={`Hear ${story.teller}`}
+                onClick={() => toggle(`card ${card.position}`, card.start_seconds, Math.min(card.end_seconds, story.stopAt))}
+              />
+            )}
           </Slide>
         ))}
 
@@ -138,9 +139,9 @@ function Loop({ done, open }: { done: number; open: boolean }) {
   const whole = 88;
   return (
     <svg viewBox="0 0 64 64" className="mx-auto size-24" aria-hidden="true">
-      <path d="M46.8 12.9 A24 24 0 1 0 55.9 30.3" pathLength="100" fill="none" className={open ? "stroke-day/15" : "stroke-line"} strokeWidth="5" strokeLinecap="round" transform="matrix(-1 0 0 1 64 0)" />
+      <path d="M55.9 30.3 A24 24 0 1 1 46.8 12.9" pathLength="100" fill="none" className={open ? "stroke-day/15" : "stroke-line"} strokeWidth="5" strokeLinecap="round" />
       <path
-        d="M46.8 12.9 A24 24 0 1 0 55.9 30.3"
+        d="M55.9 30.3 A24 24 0 1 1 46.8 12.9"
         pathLength="100"
         fill="none"
         className="stroke-current transition-[stroke-dashoffset] duration-500 ease-settle"
@@ -148,16 +149,16 @@ function Loop({ done, open }: { done: number; open: boolean }) {
         strokeLinecap="round"
         strokeDasharray="100"
         strokeDashoffset={100 - whole * Math.max(done, 0.02) - (open ? 12 : 0)}
-        transform="matrix(-1 0 0 1 64 0)"
+       
       />
-      <circle cx="13.2" cy="21" r="5" className={`fill-lamp transition-opacity duration-500 ${open ? "opacity-100" : "opacity-0"}`} />
+      <circle cx="53" cy="20.6" r="5" className={`fill-lamp transition-opacity duration-500 ${open ? "opacity-100" : "opacity-0"}`} />
     </svg>
   );
 }
 
-function BigPlay({ on, disabled, label, onClick }: { on: boolean; disabled: boolean; label: string; onClick: () => void }) {
+function BigPlay({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="mt-8 flex items-center gap-4 self-start disabled:opacity-45">
+    <button type="button" onClick={onClick} className="mt-8 flex items-center gap-4 self-start">
       <span className={`grid size-20 place-items-center rounded-full transition-[transform,background-color] active:scale-95 ${on ? "bg-ink text-sheet" : "bg-lamp"}`}>
         <PlayMark playing={on} />
       </span>
