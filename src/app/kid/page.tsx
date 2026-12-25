@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { callAddress, callProps } from "@/features/call/call-props";
 import { CallWatch } from "@/features/call/incoming";
+import { endingsOf } from "@/features/draw/endings";
 import { callName, requireRole } from "@/features/family/queries";
 import { serverClient } from "@/lib/supabase/server";
 import { ButtonLink } from "@/ui/button";
@@ -16,14 +17,17 @@ export default async function KidRoom() {
   const db = await serverClient();
   const { data: stories } = await db
     .from("stories")
-    .select("id, title, teller_id")
+    .select("id, title, teller_id, kind")
     .eq("family_id", me.family_id)
     .not("approved_at", "is", null)
     .order("approved_at", { ascending: false })
     .limit(50);
 
   const elders = people.filter((p) => p.role === "grandparent");
-  const lines = elders.flatMap((elder) => callProps(me, people, elder) ?? []);
+  const lines = elders.flatMap((elder) => {
+    const line = callProps(me, people, elder);
+    return line ? { ...line, endings: endingsOf(stories ?? [], elder.id) } : [];
+  });
   const teller = (id: string) => elders.find((p) => p.id === id);
 
   return (
@@ -54,15 +58,16 @@ export default async function KidRoom() {
           <p>When {elders[0] ? callName(elders[0]) : "your grandparent"} tells one, it waits for you here.</p>
         </Empty>
       )}
-      {lines.length > 0 && (
-        <div className="mt-8 flex flex-wrap gap-3">
-          {lines.map((line) => (
-            <ButtonLink key={line.elderId} href={callAddress(line.elderId)} look="plain" className="min-h-16 px-8 text-xl">
-              Call {line.name}
-            </ButtonLink>
-          ))}
-        </div>
-      )}
+      <div className="mt-8 flex flex-wrap gap-3">
+        {lines.map((line) => (
+          <ButtonLink key={line.elderId} href={callAddress(line.elderId)} look="plain" className="min-h-16 px-8 text-xl">
+            Call {line.name}
+          </ButtonLink>
+        ))}
+        <ButtonLink href="/book" look="plain" className="min-h-16 px-8 text-xl">
+          Family book
+        </ButtonLink>
+      </div>
     </Page>
   );
 }

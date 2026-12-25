@@ -46,7 +46,7 @@ export default async function StoryPage({ params }: PageProps<"/home/stories/[id
         <RemoveButton
           storyId={story.id}
           label="Remove this story"
-          sure="Remove this story and its recording for everyone? It can't be brought back."
+          sure="Remove this story, its recording and its drawings for everyone? It can't be brought back."
           goTo="/home"
         />
       </div>

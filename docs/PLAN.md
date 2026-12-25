@@ -67,7 +67,7 @@ Spoken setup joins number 1 later. Cloned voice for translated messages comes on
 
 **Website call.** Voice only, over WebRTC. Both phones join a private Supabase Realtime channel to swap connection details, then talk directly. If that fails, a relay carries the encrypted sound. The server fetches relay details, so their key never reaches a phone. After 45 seconds with no answer, offer a WhatsApp link and a normal phone call. When the call ends, open the drawing screen.
 
-**Drawing.** Make the picture smaller on the phone. Save WebP, or JPEG where the browser can't. Load pictures in the family book only on scroll.
+**Drawing.** Make the picture smaller on the phone. Save WebP, or JPEG where the browser can't. Load pictures in the family book only on scroll. At most 10 drawings for one story. A grandparent who can't be called still has drawings: the child draws what they think happened.
 
 **Recipes.** Use the story and card tables, with `kind` set to `recipe`. Unclear words become questions, never guesses.
 

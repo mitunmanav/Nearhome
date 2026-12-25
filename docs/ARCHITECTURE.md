@@ -83,13 +83,23 @@ sequenceDiagram
 - **Taps:** microphone and sound start inside the tap, because iPhones demand it.
 - **Calls off:** `calls_off` on a grandparent takes away call buttons, "Ask Nani" and the line itself.
 
-Phase 5 opens when a call ends. A comment in `call-screen.tsx` marks the place for "Draw the ending".
+When a call ends well, the family's side offers "Draw the ending". The address of the call can carry the story (`&story=<id>`). It counts only if it is an approved story of that grandparent. Otherwise the newest three are offered. Code: `endings.ts` in `src/features/draw`.
+
+## The drawing and the family book
+
+- **A drawing is a list of strokes** on a sheet of 1280 by 1600, or the other way round. The screen only shows it larger or smaller, so turning the phone loses nothing, and undo leaves out the last stroke. An empty sheet turns with the phone. Once something is on it, it keeps its shape.
+- **A photo is painted anew** at 1600 pixels or less, and only the paint is saved. So place and camera details never leave the phone.
+- **Kept on the phone** in its own storage after each stroke, until it is saved. `src/lib/shelf.ts` does this for recordings and drawings.
+- **Saving is safe to repeat.** The phone picks the drawing's id. First the row, then the file. If the answer got lost, the phone checks whether the picture can be opened. A changed drawing gets a new id.
+- **The book** asks for all private addresses at once. Pictures load when they come near, voices on a tap. When an address is too old, picture and voice each ask for a new one by themselves.
+- **The book plays only the bedtime copy,** for grown-ups too.
+- **`/tell`** shows the newest drawing of the last 7 days, and looks once a minute like it does for questions. The phone remembers which one was opened, so the card goes away.
 
 ## Where code lives
 
 ```
 src/app          pages and routes, kept thin
-src/features     one folder for each part: family, record, story, kid, ask, call
+src/features     one folder for each part: family, record, story, kid, ask, call, draw, book
 src/lib          Sarvam and Supabase clients, languages, settings
 src/ui           shared buttons, fields, layout
 supabase         tables, access rules, their tests, mails
@@ -108,7 +118,9 @@ Pages call features, features call lib. Never the other way.
 | `/tell` | Grandparent, or a parent beside them | Records a story |
 | `/kid`, `/kid/stories/<id>` | Child, or a parent | Story room and cards |
 | `/kid/stories/<id>/bedtime` | Child, or a parent | Dark screen that plays the bedtime copy |
-| `/call` | Child, parent, grandparent | The call screen. `?with=<member id>` picks a grandparent if there are several |
+| `/kid/stories/<id>/draw` | Child, or a parent | Draw the ending, or use a photo |
+| `/book` | Child, parent, grandparent | Family book: stories and drawings |
+| `/call` | Child, parent, grandparent | The call screen. `?with=<member id>` picks a grandparent if there are several, `&story=<id>` says which ending to draw after it |
 | `/setup-check` | Whoever runs the site | Says what is missing |
 | `/api/stories/<id>/work` | The app | Turns a recording into cards |
 | `/api/call/relay` | The app, for family members | How two phones can reach each other |

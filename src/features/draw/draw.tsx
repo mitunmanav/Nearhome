@@ -1,0 +1,205 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
+
+import { Button } from "@/ui/button";
+import { Problem } from "@/ui/layout";
+
+import { Canvas } from "./canvas";
+import { Closing } from "./closing";
+import { findWork, forgetWork, keepWork, type Work } from "./kept";
+import { drawnPicture, photoPicture, type Picture } from "./picture";
+import { sendDrawing, type Place } from "./send";
+import { colours, eraser, isBlank, sizes, tallSheet, wideSheet } from "./strokes";
+import { Tools, type Brush } from "./tools";
+
+const says = {
+  photo: "This picture didn't open. Try another one, or take a new photo.",
+  empty: "There's nothing on the paper yet.",
+  failed: "It isn't saved yet. Your drawing is safe on this phone. Check the internet, then tap again.",
+  full: "This story can't hold more drawings. A grown-up can take one out of the family book. Yours waits here.",
+  closed: "This story isn't in the room right now. Your drawing waits here on this phone.",
+};
+
+const sideways = "(orientation: landscape)";
+function watchTurn(changed: () => void) {
+  const screen = window.matchMedia(sideways);
+  screen.addEventListener("change", changed);
+  return () => screen.removeEventListener("change", changed);
+}
+
+const fresh = (): Work => ({ drawingId: crypto.randomUUID(), sheet: null, strokes: [], photo: null });
+
+type Props = {
+  place: Place;
+  back: string;
+  /** For a grandparent who can't be called. The child draws what they think, and nothing asks about a call. */
+  rests: boolean;
+  send?: typeof sendDrawing;
+};
+
+/** Draw the ending with a finger, or use a photo of a paper drawing. Nothing leaves the phone before "Save". */
+export function Draw({ place, back, rests, send = sendDrawing }: Props) {
+  const key = `${place.storyId}:${place.saverId}`;
+  // Empty until something is on the paper.
+  const [work, setWork] = useState<Work | null>(null);
+  const touched = useRef(false);
+  const [brush, setBrush] = useState<Brush>({ colour: colours[0].value, size: sizes[1].value, rubbing: false });
+  const [state, setState] = useState<"open" | "reading" | "saving" | "saved">("open");
+  const [problem, setProblem] = useState<keyof typeof says | null>(null);
+  const turned = useSyncExternalStore(watchTurn, () => window.matchMedia(sideways).matches, () => false);
+
+  useEffect(() => {
+    let current = true;
+    void findWork(key).then((kept) => {
+      if (kept && current && !touched.current) setWork(kept);
+    });
+    return () => {
+      current = false;
+    };
+  }, [key]);
+
+  /** Every change makes it a new drawing, so a try that arrived halfway can't be mixed up with this one. */
+  const change = (next: Partial<Work>) => {
+    touched.current = true;
+    const changed = { ...(work ?? fresh()), ...next, drawingId: crypto.randomUUID() };
+    setProblem(null);
+    if (!changed.photo && !changed.strokes.length) {
+      setWork(null);
+      return forgetWork(key);
+    }
+    setWork(changed);
+    keepWork(key, changed);
+  };
+
+  // An empty sheet turns with the phone. Once something is on it, it keeps its shape.
+  const sheet = work?.sheet ?? (turned ? wideSheet : tallSheet);
+  const strokes = work?.strokes ?? none;
+  const photo = work?.photo ?? null;
+  const busy = state !== "open";
+
+  const usePhoto = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setState("reading");
+    setProblem(null);
+    try {
+      change({ photo: await photoPicture(file), sheet: null, strokes: [] });
+    } catch {
+      setProblem("photo");
+    }
+    setState("open");
+  };
+
+  const save = async () => {
+    if (!work || busy) return;
+    setState("saving");
+    setProblem(null);
+    try {
+      const picture = work.photo ?? (isBlank(work.strokes) ? null : await drawnPicture(sheet, work.strokes));
+      const sent = picture ? await send(work.drawingId, picture, place) : "empty";
+      if (sent === "saved") {
+        forgetWork(key);
+        return setState("saved");
+      }
+      setProblem(sent);
+    } catch {
+      setProblem("failed");
+    }
+    setState("open");
+  };
+
+  if (state === "saved") return <Closing rests={rests} />;
+
+  return (
+    <div className="fixed inset-0 flex touch-none flex-col gap-2 overscroll-none bg-day pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] select-none">
+      <header className="flex items-center gap-1">
+        <Link href={back} aria-label="Back to the story" className="grid size-12 shrink-0 place-items-center rounded-full text-ink">
+          <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m15 5-7 7 7 7" />
+          </svg>
+        </Link>
+        <h1 className="text-2xl">{rests ? "What happened next?" : "Draw the ending"}</h1>
+      </header>
+
+      <main className="flex min-h-0 flex-1 flex-col gap-3 landscape:flex-row">
+        <div className="grid min-h-0 min-w-0 flex-1 place-items-center [container-type:size]">
+          {photo ? (
+            <Photo picture={photo} />
+          ) : (
+            // As large as fits, in the shape of the sheet.
+            <div className="relative" style={{ width: `min(100cqw, 100cqh * ${sheet.width / sheet.height})`, aspectRatio: `${sheet.width} / ${sheet.height}` }}>
+              <Canvas
+                sheet={sheet}
+                strokes={strokes}
+                brush={brush.rubbing ? eraser(brush.size) : { colour: brush.colour, size: brush.size }}
+                disabled={busy}
+                onBegin={() => {
+                  touched.current = true;
+                  if (!work) setWork({ ...fresh(), sheet });
+                }}
+                onStroke={(stroke) => change({ sheet, strokes: [...strokes, stroke] })}
+              />
+              {!work && <p className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center text-xl text-soft">Draw here with your finger</p>}
+            </div>
+          )}
+        </div>
+
+        <div className="flex shrink-0 flex-col justify-end gap-2 landscape:w-80 landscape:justify-center landscape:overflow-y-auto">
+          {problem && <Problem>{says[problem]}</Problem>}
+          {photo ? (
+            <Button look="quiet" disabled={busy} onClick={() => change({ photo: null })}>
+              Not this picture
+            </Button>
+          ) : (
+            <Tools
+              brush={brush}
+              onBrush={(change) => setBrush((old) => ({ ...old, ...change }))}
+              started={work !== null}
+              canUndo={strokes.length > 0 && !busy}
+              onUndo={() => change({ strokes: strokes.slice(0, -1), ...(strokes.length === 1 && { sheet: null }) })}
+              onClear={() => !busy && change({ strokes: [], sheet: null })}
+            />
+          )}
+
+          {/* Both share one place, so the paper doesn't jump when the first line is drawn. */}
+          <div className="grid *:col-start-1 *:row-start-1">
+            <div className={`flex items-center justify-center gap-2 ${work ? "invisible" : ""}`}>
+              <PhotoButton camera label={state === "reading" ? "One moment" : "Take a photo"} disabled={busy} onChange={usePhoto} />
+              <PhotoButton label="Choose a photo" disabled={busy} onChange={usePhoto} />
+            </div>
+            <Button className={`min-h-16 text-xl ${work ? "" : "invisible"}`} disabled={busy || !work} onClick={save}>
+              {state === "saving" ? "Saving" : problem === "failed" ? "Try again" : "Save my drawing"}
+            </Button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+const none: Work["strokes"] = [];
+
+/** Two buttons, because some phones offer only the camera or only the pictures behind a single one. */
+function PhotoButton({ label, camera = false, disabled, onChange }: { label: string; camera?: boolean; disabled: boolean; onChange: (event: ChangeEvent<HTMLInputElement>) => void }) {
+  return (
+    <label className={`inline-flex min-h-16 flex-1 cursor-pointer items-center justify-center rounded-full border-2 border-ink px-3 text-center leading-tight font-semibold focus-within:outline-3 focus-within:outline-leaf ${disabled ? "opacity-50" : ""}`}>
+      {label}
+      <input type="file" accept="image/*" capture={camera ? "environment" : undefined} disabled={disabled} onChange={onChange} className="sr-only" />
+    </label>
+  );
+}
+
+function Photo({ picture }: { picture: Picture }) {
+  const image = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    if (!image.current) return;
+    const url = URL.createObjectURL(picture.file);
+    image.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [picture]);
+  // eslint-disable-next-line @next/next/no-img-element -- it is on this phone only
+  return <img ref={image} alt="Your drawing" width={picture.width} height={picture.height} className="size-auto max-h-[100cqh] max-w-[100cqw] rounded-2xl" />;
+}

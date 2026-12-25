@@ -8,7 +8,7 @@ On each push, `.github/workflows/check.yml` runs all of these.
 | --- | --- |
 | `npm run typecheck` | Types |
 | `npm run lint` | Style and common mistakes |
-| `npm test` | "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again. Every step of a call between pretend phones, lost messages included, and the relay |
+| `npm test` | "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again. Every step of a call between pretend phones, lost messages included, and the relay. Drawing: file names, photo sizes, strokes, the empty sheet, which story a call was about, and who sees what in the book |
 | `npm run build` | The site builds |
 | `npm run test:db` | Access rules, links and limits, on a throwaway Postgres |
 
@@ -32,9 +32,11 @@ On each push, `.github/workflows/check.yml` runs all of these.
 7. Tap "Ask Nani", in the light and again in the dark. On the grandparent's phone the question shows, plays with sound, and is gone after opening the page again. Then the child's screen says it was heard.
 8. Call. One phone on Wi-Fi, one on mobile data, then both on mobile data. Call from each side. Answer from `/tell`, and from the WhatsApp message with the page closed. Try: sound on both sides, mute, no answer for 45 seconds, a call while a story is recorded, Wi-Fi off in the middle, a normal phone call in the middle, a third phone, and an iPhone on each side. The screen stays on.
 9. As a parent, open "If Nani can't be called" and turn calls off. Call buttons and "Ask Nani" are gone, `/call` leads back, and stories still play. Turn it on again.
-10. Open the used link on a third phone. It must refuse.
-11. Repeat with Android recording and iPhone listening, and the other way round.
-12. Watch a grandparent do step 3 without help.
+10. After a call, tap "Draw the ending". Draw with a finger, turn the phone, undo, reload the page, save. The line closes. Then again with a camera photo held sideways, with the internet off, and on an iPhone. The page must not scroll or zoom while drawing.
+11. Open the family book as child, parent and grandparent. Leave it open for over an hour, then scroll and play. The drawing shows on `/tell`. Remove it as the parent.
+12. Open the used link on a third phone. It must refuse.
+13. Repeat with Android recording and iPhone listening, and the other way round.
+14. Watch a grandparent do step 3 without help.
 
 Microphones work only on `localhost` and on https, so use the live site or a preview on phones.
 

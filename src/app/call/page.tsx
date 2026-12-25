@@ -4,19 +4,37 @@ import { redirect } from "next/navigation";
 import { CallPage } from "@/features/call/call-page";
 import { callAddress, callProps } from "@/features/call/call-props";
 import { CallWatch } from "@/features/call/incoming";
+import { endingsOf } from "@/features/draw/endings";
 import { requireRole } from "@/features/family/queries";
+import { serverClient } from "@/lib/supabase/server";
 import { ButtonLink } from "@/ui/button";
 import { Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "Call" };
 export const viewport: Viewport = { themeColor: "#17143a" };
 
+async function approvedStories(familyId: string) {
+  const db = await serverClient();
+  const { data } = await db
+    .from("stories")
+    .select("id, title, teller_id, kind")
+    .eq("family_id", familyId)
+    .not("approved_at", "is", null)
+    .order("approved_at", { ascending: false })
+    .limit(50);
+  return data ?? [];
+}
+
 /** Both sides open the same plain address. Who is signed in decides what it shows. */
 export default async function Call({ searchParams }: PageProps<"/call">) {
   const { me, people } = await requireRole("child", "parent", "grandparent");
-  const { with: wanted } = await searchParams;
+  const { with: wanted, story } = await searchParams;
 
-  const lines = people.flatMap((person) => callProps(me, people, person) ?? []);
+  const stories = me.role === "grandparent" ? [] : await approvedStories(me.family_id);
+  const lines = people.flatMap((person) => {
+    const line = callProps(me, people, person);
+    return line ? { ...line, endings: endingsOf(stories, person.id, story) } : [];
+  });
   const line = lines.length === 1 ? lines[0] : lines.find((one) => one.elderId === wanted);
   if (line) return <CallPage key={line.elderId} call={line} />;
   // Calls are off, or there is nobody to call.

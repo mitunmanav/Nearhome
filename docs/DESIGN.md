@@ -4,7 +4,7 @@
 
 The line draws itself, and stops before it closes. The gap is the ending. Only a call can fill it. When the child draws the ending, the line closes into a loop, once. That is the one big moment.
 
-You see it today in the logo, on the front page, in the voice line while recording, above the story cards, and around the play button at bedtime.
+You see it today in the logo, on the front page, in the voice line while recording, above the story cards, around the play button at bedtime, and beside each story in the family book. There a story with a drawing has a closed line. The piece that closes it is lamp yellow, because the ending was the missing piece.
 
 ## Screens
 
@@ -53,12 +53,14 @@ Baloo 2 for headings, with its Bengali and Tamil sisters. Noto Sans for text. Bo
 - Each move has a job: the voice line shows that the phone hears you, a button presses in, cards slide with the finger.
 - Most take under a third of a second. Night and the line are slower on purpose.
 - Bedtime dims over about 45 seconds. A tap brings the light and the buttons back for a few seconds. In the dark, the first tap does nothing else.
+- When a drawing is saved, the missing piece draws itself in about 2 seconds, once. In the book it is simply closed.
 - With reduced motion set on the phone, moves are switched off, and bedtime dims in a few steps.
 - No confetti, no bouncing. No sound starts by itself, except two soft notes when someone calls.
 
 ## Words
 
 - Plain and short. Say what happens when you tap.
+- What can't be undone takes two taps, and a quick double tap counts as one: start over, remove a drawing.
 - Problems say what went wrong and what to do, and that the story is safe when it is.
-- Calls off: no word about why, and nothing that asks to call. "The story rests here."
+- Calls off: no word about why, and nothing that asks to call. "The story rests here." The child may still draw what they think happened next.
 - Grandparents read their own language. Say it so that it fits any grandmother or grandfather, and any faith.

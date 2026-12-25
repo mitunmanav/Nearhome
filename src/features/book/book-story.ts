@@ -1,0 +1,25 @@
+export type BookDrawing = {
+  id: string;
+  width: number;
+  height: number;
+  url: string | null;
+  /** The row is there, but its picture never arrived. Only a parent sees this, to clear it away. */
+  missing: boolean;
+};
+
+export type BookStory = {
+  id: string;
+  title: string | null;
+  teller: string;
+  day: string;
+  /** The bedtime copy, up to the stop point. */
+  voice: { url: string | null } | null;
+  drawings: BookDrawing[];
+};
+
+export type NewestDrawing = Pick<BookDrawing, "id" | "width" | "height"> & { url: string };
+
+/** What this person sees of a story's drawings, and whether its line is closed. */
+export function drawingsFor(drawings: BookDrawing[], isParent: boolean) {
+  return { shown: drawings.filter((d) => isParent || !d.missing), closed: drawings.some((d) => !d.missing) };
+}

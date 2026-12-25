@@ -45,7 +45,12 @@ export default async function Home() {
       <h1 className="text-4xl">{childName}&apos;s family</h1>
 
       <section className="mt-8">
-        <h2 className="mb-3 text-2xl">Stories</h2>
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <h2 className="text-2xl">Stories</h2>
+          <ButtonLink href="/book" look="quiet">
+            Family book
+          </ButtonLink>
+        </div>
         {stories?.length ? (
           <ul className="divide-y-2 divide-line rounded-3xl bg-sheet px-5">
             {stories.map((story) => (

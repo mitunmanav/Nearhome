@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { askFor } from "@/features/ask/ask-for";
+import { drawAddress } from "@/features/draw/address";
 import { callName, requireRole } from "@/features/family/queries";
 import { Deck } from "@/features/kid/deck";
 import { recordingUrl } from "@/features/story/files";
@@ -23,7 +24,7 @@ export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[
     // Only the bedtime copy. The full recording holds the ending.
     db
       .from("stories")
-      .select("title, language, stop_at_seconds, kid_audio_path, teller_id")
+      .select("title, kind, language, stop_at_seconds, kid_audio_path, teller_id")
       .eq("id", id)
       .not("approved_at", "is", null)
       .maybeSingle(),
@@ -40,6 +41,7 @@ export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[
       <Deck
         url={url}
         ask={ask}
+        draw={story.kind === "story" ? drawAddress(id) : undefined}
         bedtime={story.kid_audio_path ? `/kid/stories/${id}/bedtime` : undefined}
         story={{
           title: story.title ?? "A new story",

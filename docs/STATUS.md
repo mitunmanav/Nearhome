@@ -1,6 +1,6 @@
 # Status
 
-As of Dec 25, 2026, with the website call. If code and this page differ, the code is right. Fix the page.
+As of Dec 25, 2026, with the drawing and the family book. If code and this page differ, the code is right. Fix the page.
 
 ## Built and really tested
 
@@ -11,7 +11,7 @@ Seen working on the live site, or proven by a test that runs the real thing.
 - **Start and forgot password pages:** open and read well at phone width.
 - **Old mail links:** a bad or expired link gets a clear message and a way to ask for a new one.
 - **Setup check page:** reads the live settings and says what is missing.
-- **Database access rules:** another family, a stranger, a child before approval, and used or replaced links are all refused. Tested on a real Postgres, outside Supabase.
+- **Database access rules:** another family, a stranger, a child before approval, and used or replaced links are all refused. The ending stays out of the child's reach. Daily limits, "And then?" and call lines hold too. Tested on a real Postgres in GitHub Actions, outside Supabase. No real person has used them yet. The rules for drawings are newer, see below.
 - **Live deploy:** each push to `main` goes live by itself.
 - **Automatic checks:** types, style, unit tests, build and database rules run on each push.
 
@@ -29,22 +29,23 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 - **Recording to cards:** speech to text, cards, English, 3 words, stop point. Tested only with pretend Sarvam answers.
 - **Parent check:** listen, move the stop point, rename, approve, take out, remove.
 - **Bedtime copy:** made on the parent's phone when they approve, and stops before the ending. The WAV maker has unit tests. Not tried on a real phone, or with a 10 minute story.
-- **The ending is out of the child's reach:** rules for transcript, full recording and later cards. Tests are written, but have not run yet.
-- **Daily limits:** cost worked out in the database, limit by owner, 6 tries for each story. Tests are written, but have not run yet.
+- **The ending is out of the child's reach:** rules for transcript, full recording and later cards. Their tests pass on a real Postgres. Not tried signed in.
+- **Daily limits:** cost worked out in the database, limit by owner, 6 tries for each story. Their tests pass on a real Postgres. Not tried with real Sarvam costs.
 - **Story without cards:** voice only, if Sarvam can't be used.
 - **Child's room:** approved stories, swipe cards, tap to hear the voice.
 - **Bedtime screen:** dark, dims slowly, stops by itself at "And then?". Tried in a desktop browser at phone width with a made-up sound: play, pause, dimming, wake by tap, the end, a slow start, lost internet and an address that stopped working. Not tried signed in, with a real story, or on a real phone. Keeping the screen awake and the lock screen buttons need a real phone.
-- **"And then?" message:** child taps "Ask Nani" on the last card or at the end of bedtime, and can tell the grandparent on WhatsApp. The grandparent's screen shows the question on top and plays it aloud. Tried in a desktop browser at phone width with pretend data and a pretend sound: sending, a failed send, asking in the dark, playing, languages without speech, a parent looking in, and recording while a question waits. Not tried signed in, on a real phone, or with Sarvam's real voice. Its database rules have tests that have not run yet.
-- **Website call:** private voice call between the family's phones and one grandparent. Tried in a desktop browser at phone width, with several pages of one browser, a pretend line between them and a made-up tone as the microphone. Sound arrived on both sides. Also tried: calling and joining from each side, no answer for 45 seconds, a third phone, hanging up, leaving the page, mute, a blocked microphone, a call during a recording, starting the connection again after a pretend drop, and a phone that vanishes. Not tried: Supabase Realtime, signed in, a relay, two real phones, two networks, an iPhone, the ring sound. Its database rules have tests that have not run yet.
+- **"And then?" message:** child taps "Ask Nani" on the last card or at the end of bedtime, and can tell the grandparent on WhatsApp. The grandparent's screen shows the question on top and plays it aloud. Tried in a desktop browser at phone width with pretend data and a pretend sound: sending, a failed send, asking in the dark, playing, languages without speech, a parent looking in, and recording while a question waits. Not tried signed in, on a real phone, or with Sarvam's real voice. The tests of its database rules pass.
+- **Website call:** private voice call between the family's phones and one grandparent. Tried in a desktop browser at phone width, with several pages of one browser, a pretend line between them and a made-up tone as the microphone. Sound arrived on both sides. Also tried: calling and joining from each side, no answer for 45 seconds, a third phone, hanging up, leaving the page, mute, a blocked microphone, a call during a recording, starting the connection again after a pretend drop, and a phone that vanishes. Not tried: Supabase Realtime, signed in, a relay, two real phones, two networks, an iPhone, the ring sound. The tests of its database rules pass.
 - **Calls off:** a parent can switch off everything that asks to call or write to a grandparent. Stories stay. The words and the switch were tried with pretend data, not with the database.
-- **Grandparent's screens in Hindi, Tamil and Bengali:** need a native speaker's check. So do the spoken questions in all 10 Indian languages, in `src/features/ask/question.ts`. Other languages show English there.
+- **Draw the ending:** with a finger, or a photo of a paper drawing. The line closes into a loop when it is saved. Ways in: the end of a website call, the last story card, and the book. Tried in a desktop browser at phone width with pretend data: drawing, a second finger, rubber, undo, start over, turning the phone, a reload, a photo that lies on its side, a broken file, an empty sheet, a failed save and trying again, and less motion. Not tried: signed in, a real save to Supabase, a real finger or camera, an iPhone, a browser that can't make WebP.
+- **Family book:** stories, voice up to the stop point, and drawings, for child, parent and grandparent. A parent can remove a drawing. A new drawing shows on the grandparent's screen. Tried in the same way: many pictures, none, long names, an address that stopped working, Hindi, Tamil and Bengali. Not tried with real files.
+- **Database rules for drawings:** tests are written, but have not run yet. They run on the next push. Two phones that save the tenth drawing at the same moment can't be tried by these tests.
+- **Grandparent's screens in Hindi, Tamil and Bengali:** need a native speaker's check, now with the words of the family book. So do the spoken questions in all 10 Indian languages, in `src/features/ask/question.ts`. Other languages show English there.
 
 ## Not built
 
 **Main loop**
 
-- **Draw the ending:** and the line that closes into a loop.
-- **Family book:** stories and drawings in one place.
 - **Full sample family:** with voice, and a safe way for visitors to try recording.
 
 **Extras**
@@ -81,6 +82,6 @@ Steps are in the [main README](../README.md#set-up-your-own). `/setup-check` sho
 1. Finish setup. Then run the whole loop on two real phones: sign up, link, record, approve, listen.
 2. Send one real story through Sarvam. Compare its answers with the shapes in `src/lib/sarvam`, and fix what differs.
 3. Make a call between two real phones, one on Wi-Fi and one on mobile data.
-4. Drawing and family book.
+4. Draw an ending on a real phone, with a finger and with the camera, and look at the book on another phone.
 5. Full sample family.
 6. Extras, in the order in the [plan](PLAN.md#if-time-runs-out).

@@ -42,6 +42,14 @@ create function t.story(story text, fam text, teller text) returns void language
     values (story::uuid, t.get(fam)::uuid, t.get(teller)::uuid, 'hi-IN', t.get(fam) || '/stories/' || story || '/recording.webm', 'audio/webm') $$;
 create function t.ask(fam text, story text, who text) returns void language sql as $$
   insert into public.questions (family_id, story_id, asker_id) values (t.get(fam)::uuid, story::uuid, t.get(who)::uuid) $$;
+create function t.drawing(n int, fam text default 'famA', story text default '11111111-1111-1111-1111-111111111111') returns text language sql as $$
+  select t.get(fam) || '/stories/' || story || '/drawing-dddddddd-dddd-dddd-dddd-' || lpad(n::text, 12, '0') || '.webp' $$;
+create function t.draw(n int, who text, fam text default 'famA', story text default '11111111-1111-1111-1111-111111111111', path text default null) returns void language sql as $$
+  insert into public.drawings (id, family_id, story_id, saver_id, file_path, width, height)
+    values (('dddddddd-dddd-dddd-dddd-' || lpad(n::text, 12, '0'))::uuid, t.get(fam)::uuid, story::uuid, t.get(who)::uuid,
+            coalesce(path, t.drawing(n, fam, story)), 1280, 1600) $$;
+create function t.send(path text) returns void language sql as $$
+  insert into storage.objects (bucket_id, name) values ('family', path) $$;
 
 -- Realtime reads and writes a trial message in the name of the phone that joins.
 create function t.hears(line text, kind text default 'broadcast') returns boolean language plpgsql as $$
@@ -82,6 +90,7 @@ select t.keep('linkKid', public.create_invite(t.get('meera')::uuid));
 select t.login('b1');
 select t.keep('famB', public.create_family('Das family', 'Rik', 'Tuli', 'Mina', 'Thakuma', 'bn-IN')::text);
 select t.keep('mina', (select id::text from public.members where role = 'grandparent'));
+select t.keep('rik', (select id::text from public.members where role = 'parent'));
 select t.refused(format('select public.create_invite(%L)', t.get('nani')), 'other parent makes link', 'not allowed');
 
 -- Links
@@ -150,6 +159,8 @@ select t.check((select count(*) from public.stories) = 0, 'child sees nothing be
 select t.check((select count(*) from public.cards) = 0, 'child sees no cards before approval');
 select t.check((select count(*) from public.words) = 0, 'child sees no words before approval');
 select t.check((select count(*) from storage.objects) = 0, 'child hears nothing before approval');
+select t.refused($$select t.draw(1, 'meera')$$, 'child draws before approval', 'row-level security');
+select t.refused($$select t.send(t.drawing(1))$$, 'child sends a picture before approval', 'row-level security');
 select t.check((select count(*) from public.invites) = 0, 'child sees no links');
 select t.login('a1');
 update public.stories set approved_at = now(), kid_audio_path = t.get('cut1');
@@ -225,6 +236,80 @@ select t.login('a1');
 select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'anu');
 select t.check((select count(*) = 2 and count(heard_at) = 1 from public.questions), 'parent may ask again once it was heard');
 
+-- Drawings: child or parent adds, the family sees, only a parent removes
+select t.login('a3', true);
+select t.refused($$select t.send(t.drawing(1))$$, 'picture without a row', 'row-level security');
+select t.refused($$select t.draw(1, 'anu')$$, 'child draws in the parent''s name', 'row-level security');
+select t.refused($$select t.draw(1, 'meera', 'famB')$$, 'drawing in another family', 'row-level security');
+select t.refused($$select t.draw(1, 'meera', path => t.get('folder') || '/bedtime-aaaaaaaa-0009.wav')$$, 'drawing that poses as a bedtime copy', 'drawings_file_path_check');
+select t.refused($$select t.draw(1, 'meera', path => t.drawing(2))$$, 'drawing with another one''s path', 'drawings_file_path_check');
+select t.refused($$select t.draw(1, 'meera', path => t.drawing(1, story => '99999999-9999-9999-9999-999999999999'))$$, 'drawing in another story''s folder', 'drawings_file_path_check');
+select t.refused($$select t.draw(1, 'meera', path => replace(t.drawing(1), '.webp', '.svg'))$$, 'another kind of file', 'drawings_file_path_check');
+select t.refused($$select t.draw(1, 'meera', story => '99999999-9999-9999-9999-999999999999')$$, 'drawing for no story', 'row-level security');
+select t.refused(format($$insert into public.drawings (id, family_id, story_id, saver_id, file_path, width, height, created_at)
+  values ('dddddddd-dddd-dddd-dddd-000000000001', %L, '11111111-1111-1111-1111-111111111111', %L, t.drawing(1), 1, 1, now())$$, t.get('famA'), t.get('meera')), 'drawing with a time picked by hand', 'permission denied');
+select t.draw(1, 'meera');
+select t.refused($$select t.draw(1, 'meera')$$, 'same drawing twice', 'duplicate key');
+select t.refused($$select t.send(t.drawing(2))$$, 'picture that no row names', 'row-level security');
+select t.refused($$select t.send(replace(t.drawing(1), '.webp', '.jpg'))$$, 'second picture for one row', 'row-level security');
+select t.refused($$select t.send(t.drawing(1) || '.webp')$$, 'picture with a longer name', 'row-level security');
+select t.refused($$select t.send(upper(t.drawing(1)))$$, 'picture in capital letters', 'row-level security');
+select t.refused($$insert into storage.objects (bucket_id, name) values ('other', t.drawing(1))$$, 'picture in another bucket', 'row-level security');
+select t.login('a1');
+select t.refused($$select t.send(t.drawing(1))$$, 'parent sends the picture for the child''s row', 'row-level security');
+select t.login('a3', true);
+select t.send(t.drawing(1));
+select t.refused($$select t.send(t.drawing(1))$$, 'picture sent twice', 'duplicate key');
+select t.refused($$insert into storage.objects (bucket_id, name) values ('family', t.drawing(1)) on conflict (bucket_id, name) do update set name = excluded.name$$, 'picture put over another', 'row-level security');
+select t.refused($$update storage.objects set name = name$$, 'child changes a file');
+select t.check((select array_agg(name order by name) from storage.objects) = (select array_agg(n order by n) from unnest(array[t.get('cut2'), t.drawing(1)]) as n), 'child opens the bedtime copy and the drawing, nothing else');
+select t.refused($$update public.drawings set width = 2$$, 'child changes a drawing', 'permission denied');
+select t.refused($$delete from public.drawings$$, 'child removes a drawing');
+select t.refused($$delete from storage.objects$$, 'child removes a picture');
+select t.login('a2', true);
+select t.check((select count(*) from public.drawings) = 1 and (select count(*) from storage.objects where name = t.drawing(1)) = 1, 'grandparent sees the drawing');
+select t.refused($$select t.draw(2, 'nani')$$, 'grandparent draws', 'row-level security');
+select t.refused($$select t.draw(2, 'meera')$$, 'grandparent draws as the child', 'row-level security');
+select t.refused($$delete from public.drawings$$, 'grandparent removes a drawing');
+select t.refused($$update public.drawings set width = 2$$, 'grandparent changes a drawing', 'permission denied');
+select t.login('b1');
+select t.refused($$select t.draw(2, 'meera')$$, 'other parent draws', 'row-level security');
+select t.refused($$select t.draw(2, 'rik', 'famB')$$, 'other parent uses a story of this family', 'row-level security');
+select t.refused($$select t.send(t.drawing(2))$$, 'other parent sends a picture', 'row-level security');
+select t.refused($$delete from public.drawings$$, 'other parent removes a drawing');
+select t.login('c1', true);
+select t.refused($$select t.draw(2, 'meera')$$, 'stranger draws', 'row-level security');
+select t.login('a1');
+select t.draw(2, 'anu');
+select t.send(t.drawing(2));
+select t.refused($$update public.drawings set width = 2$$, 'parent changes a drawing', 'permission denied');
+-- Two phones at the same moment can't be tried here. The lock in cap_drawings is for that.
+do $$ begin for i in 3..10 loop perform t.draw(i, 'anu'); end loop; end $$;
+select t.refused($$select t.draw(11, 'anu')$$, 'eleventh drawing', 'too_many_drawings');
+select t.login('a3', true);
+select t.refused($$select t.draw(11, 'meera')$$, 'eleventh drawing by the child', 'too_many_drawings');
+select t.login('b1');
+select t.refused($$select t.draw(11, 'meera')$$, 'outsider learns nothing about the cap', 'row-level security');
+select t.login('a1');
+delete from storage.objects where name = t.drawing(2);
+delete from public.drawings where file_path <> t.drawing(1);
+select t.check((select count(*) from public.drawings) = 1, 'parent removes drawings');
+-- Out of the room: the child loses drawings too, and nobody adds one
+update public.stories set approved_at = null;
+select t.refused($$select t.draw(3, 'anu')$$, 'parent draws a story that is not approved', 'row-level security');
+select t.login('a3', true);
+select t.check((select count(*) from public.drawings) + (select count(*) from storage.objects) = 0, 'child loses the drawing with its story');
+select t.refused($$select t.draw(3, 'meera')$$, 'child draws after approval is taken back', 'row-level security');
+select t.login('a1');
+update public.stories set approved_at = now(), kind = 'recipe';
+select t.refused($$select t.draw(3, 'anu')$$, 'drawing the ending of a recipe', 'row-level security');
+update public.stories set kind = 'story';
+select t.draw(3, 'anu');
+update public.stories set approved_at = null;
+select t.refused($$select t.send(t.drawing(3))$$, 'picture after approval is taken back', 'row-level security');
+update public.stories set approved_at = now();
+delete from public.drawings where file_path = t.drawing(3);
+
 -- The call line: the grandparent's own phone, and child and parents of the same family
 reset role;
 insert into realtime.messages (topic, extension) values ('x', 'broadcast'), ('x', 'presence'), ('x', 'postgres_changes');
@@ -299,6 +384,7 @@ begin
   perform t.check(not exists (select 1 from public.words where family_id = t.get('famA')::uuid), label || ' words');
   perform t.check(not exists (select 1 from public.usage_events where family_id = t.get('famA')::uuid), label || ' usage');
   perform t.check(not exists (select 1 from public.questions where family_id = t.get('famA')::uuid), label || ' questions');
+  perform t.check(not exists (select 1 from public.drawings where family_id = t.get('famA')::uuid), label || ' drawings');
   perform t.check(not exists (select 1 from storage.objects), label || ' files');
 end $$;
 set role authenticated;
@@ -327,6 +413,9 @@ select t.refused('select * from public.story_transcripts', 'signed out reads wha
 select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story')$$, 'signed out spends', 'permission denied');
 select t.refused('select * from public.questions', 'signed out reads questions', 'permission denied');
 select t.refused(format('select public.hear_question(%L)', t.get('q1')), 'signed out marks a question heard', 'permission denied');
+select t.refused('select * from public.drawings', 'signed out reads drawings', 'permission denied');
+select t.refused($$select t.draw(4, 'meera')$$, 'signed out draws', 'permission denied');
+select t.refused($$select t.send(t.drawing(1))$$, 'signed out sends a picture', 'row-level security');
 select t.line_shut(t.get('line'), 'signed out');
 select t.refused(format('select private.may_use_call(%L)', t.get('line')), 'signed out asks about a line', 'permission denied');
 select t.check(public.peek_invite('x') is null, 'signed out may peek with a token only');
@@ -384,7 +473,11 @@ select t.check((select count(*) from public.families) = 0, 'old phone loses acce
 select t.login('c1', true);
 delete from storage.objects;
 reset role;
-select t.check((select count(*) from storage.objects) = 0, 'teller empties the folder of their own story');
+select t.check((select count(*) from storage.objects) = 0, 'teller empties the folder of their own story, drawings too');
+set role authenticated;
+delete from public.stories where id = '11111111-1111-1111-1111-111111111111';
+reset role;
+select t.check((select count(*) from public.drawings) = 0, 'drawings go with their story');
 insert into storage.objects (bucket_id, name) values ('family', t.get('famA') || '/stories/99999999-9999-9999-9999-999999999999/recording.webm');
 set role authenticated;
 select t.refused($$delete from storage.objects$$, 'teller removes files of no story of theirs');
@@ -394,7 +487,7 @@ select t.login('a1');
 delete from public.families where id = t.get('famA')::uuid;
 reset role;
 select t.check((select count(*) from public.stories) + (select count(*) from public.cards) + (select count(*) from public.words)
-  + (select count(*) from public.story_transcripts) + (select count(*) from public.questions) + (select count(*) from public.invites) + (select count(*) from public.consents) = 0, 'family delete is complete');
+  + (select count(*) from public.story_transcripts) + (select count(*) from public.questions) + (select count(*) from public.drawings) + (select count(*) from public.invites) + (select count(*) from public.consents) = 0, 'family delete is complete');
 
 -- ...except the notes of what was spent, so a new family doesn't get a fresh limit
 select t.check((select count(*) = 3 and count(family_id) = 0 from public.usage_events where owner_id = '00000000-0000-0000-0000-0000000000a1'), 'usage outlives the family');

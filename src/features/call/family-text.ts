@@ -5,6 +5,8 @@ export type CallText = ElderText["call"] & {
   /** Only the child's side can hear these. */
   telling?: (who: string) => string;
   later?: (who: string) => string;
+  draw?: string;
+  drawWhich?: string;
 };
 
 /** For the child, or a parent on their phone. */
@@ -37,6 +39,8 @@ export const familyText: CallText = {
   noLine: "The call line isn't open. Check the internet. It tries again by itself.",
   noMic: "The microphone is off. Tap the icon beside the web address, allow the microphone, then try again.",
   over: (who) => `That was a good talk with ${who}`,
-  overMore: "If you heard the ending, keep it in your head. It's yours now.",
+  overMore: "If you heard the ending, it's yours now.",
+  draw: "Draw the ending",
+  drawWhich: "Which ending did you hear? Draw it.",
   back: "Back",
 };

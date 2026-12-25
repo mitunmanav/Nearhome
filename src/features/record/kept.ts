@@ -1,3 +1,5 @@
+import { shelf } from "@/lib/shelf";
+
 /**
  * Keeps a recording on the phone until the server has it. A grandparent will
  * not tell the same story twice because a tab closed or the signal dropped.
@@ -13,36 +15,13 @@ export type Recording = {
   seconds: number;
 };
 
-const shelf = "recordings";
+const recordings = shelf<Recording>("nearhome", "recordings");
 
-function open(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open("nearhome", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(shelf, { keyPath: "id" });
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const db = await open();
-  try {
-    return await new Promise<T>((resolve, reject) => {
-      const transaction = db.transaction(shelf, mode);
-      const request = work(transaction.objectStore(shelf));
-      transaction.oncomplete = () => resolve(request.result);
-      transaction.onabort = () => reject(transaction.error);
-    });
-  } finally {
-    db.close();
-  }
-}
-
-export const keep = (recording: Recording) => run("readwrite", (store) => store.put(recording));
-export const forget = (id: string) => run("readwrite", (store) => store.delete(id));
+export const keep = recordings.put;
+export const forget = recordings.remove;
 
 /** The last unsent recording for this person, if there is one. */
 export async function findKept(tellerId: string): Promise<Recording | null> {
-  const all: Recording[] = await run("readonly", (store) => store.getAll());
+  const all = await recordings.all();
   return all.filter((r) => r.tellerId === tellerId).pop() ?? null;
 }

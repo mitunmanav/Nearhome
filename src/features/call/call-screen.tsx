@@ -2,9 +2,13 @@
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
+import { drawAddress } from "@/features/draw/address";
 import { UnfinishedLine } from "@/features/kid/unfinished-line";
 import { clock } from "@/features/record/format";
 import { elderText } from "@/features/story/elder-text";
+import { ButtonLink } from "@/ui/button";
+
+import type { Ending } from "@/features/draw/endings";
 
 import type { CallProps } from "./call-props";
 import { familyText, type CallText } from "./family-text";
@@ -161,8 +165,12 @@ export function CallScreen({ room, view, call, back }: Props) {
       } else if (view.end === "done") {
         title = text.over(who);
         more = <p>{text.overMore}</p>;
-        // Phase 5: "Draw the ending" comes here on the child's side (call.side === "family").
-        buttons = back;
+        buttons = (
+          <>
+            {call.side === "family" && <DrawEnding endings={call.endings ?? []} text={text} />}
+            {back}
+          </>
+        );
       } else {
         const why: Record<Exclude<End, "done">, string> = {
           busy: text.busy(who),
@@ -190,6 +198,29 @@ export function CallScreen({ room, view, call, back }: Props) {
       {middle}
       <div className="flex w-full max-w-md flex-col items-center gap-5">{buttons}</div>
     </div>
+  );
+}
+
+/** One button if the story is known. Otherwise the newest stories, because only the child knows which one it was. */
+function DrawEnding({ endings, text }: { endings: Ending[]; text: CallText }) {
+  if (endings.length === 1) {
+    return (
+      <ButtonLink href={drawAddress(endings[0].id)} className="min-h-18 w-full text-2xl">
+        {text.draw}
+      </ButtonLink>
+    );
+  }
+  return (
+    endings.length > 1 && (
+      <>
+        <p className="text-xl">{text.drawWhich}</p>
+        {endings.map(({ id, title }) => (
+          <ButtonLink key={id} href={drawAddress(id)} className="min-h-16 w-full py-2 text-xl">
+            <span className="line-clamp-2 wrap-anywhere">{title}</span>
+          </ButtonLink>
+        ))}
+      </>
+    )
   );
 }
 

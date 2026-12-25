@@ -82,6 +82,18 @@ type WordRow = {
 /** "And then?" for one story. What it says is a fixed sentence, so no words are kept. */
 type QuestionRow = { id: string; family_id: string; story_id: string; asker_id: string; asked_at: string; heard_at: string | null };
 
+/** One picture in the family book. Its file can be missing, if sending stopped halfway. */
+type DrawingRow = {
+  id: string;
+  family_id: string;
+  story_id: string;
+  saver_id: string | null;
+  file_path: string;
+  width: number;
+  height: number;
+  created_at: string;
+};
+
 type Link<Name extends string, Column extends string, Target extends string> = {
   foreignKeyName: Name;
   columns: [Column, "family_id"];
@@ -120,6 +132,11 @@ export type Database = {
         QuestionRow,
         "family_id" | "story_id" | "asker_id",
         [Link<"questions_story_id_family_id_fkey", "story_id", "stories">, Link<"questions_asker_id_family_id_fkey", "asker_id", "members">]
+      >;
+      drawings: Table<
+        DrawingRow,
+        "id" | "family_id" | "story_id" | "saver_id" | "file_path" | "width" | "height",
+        [Link<"drawings_story_id_family_id_fkey", "story_id", "stories">, Link<"drawings_saver_id_family_id_fkey", "saver_id", "members">]
       >;
     };
     Views: Record<never, never>;

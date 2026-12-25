@@ -7,6 +7,7 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 - Only family members can open a family's stories. The database checks this on each request. See [Database](DATABASE.md#who-may-do-what).
 - The parent hears each story first. It shows in the child's room only after a yes.
 - The child's phone gets a separate copy of the recording that stops before the ending. It can't open the full recording, the written story, or cards from after that point.
+- Drawings are seen by the family only. A photo of a paper drawing is painted anew on the phone, so the place and the camera's details never leave it. Nothing about a drawing goes to Sarvam or any other AI.
 - Nothing is public. There is no feed, no search and no ranking.
 
 ## What we ask for
@@ -39,12 +40,13 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 
 ## Removing things
 
-- A parent can remove any story, and a grandparent their own. The recording, the child's copy and questions about it go too.
+- A parent can remove any story, and a grandparent their own. The recording, the child's copy, drawings and questions about it go too.
+- A parent can remove a single drawing for everyone.
 - Notes of what was spent stay, even if the family is deleted, so that daily limits can't be reset. They hold the parent's account number, a story number, length, cost, tries and date. No names, and nothing that was said.
 - Removing a whole family from the app is not built yet.
 
 ## Rules for parts still to come
 
-- **Child's voice and drawing:** go to Sarvam only if the parent says yes.
+- **Child's voice, and a drawing that is to be read aloud:** go to Sarvam only if the parent says yes.
 - **Cloned voice:** never for a child. A grandparent must say yes, and can switch it off.
 - **Sample family:** made-up people. Visitors' tries are deleted after a day.

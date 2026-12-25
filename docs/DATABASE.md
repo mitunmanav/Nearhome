@@ -15,10 +15,11 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | `cards` | Order, original text, English, start and end second |
 | `words` | Word, how to say it, meaning, start and end second |
 | `questions` | "And then?": which story, who asked, when, and when it was heard. No words, since the question is a fixed sentence |
+| `drawings` | A picture for a story: file path, width, height, who saved it, when. At most 10 for one story |
 | `usage_events` | What was used, for which story, estimated cost, number of tries, and the family's owner. Stays when the family is deleted |
 | `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, 6 tries for one item, 3 families for one parent |
 
-Still to add: drawings. Calls leave no trace in the database.
+Calls leave no trace in the database.
 
 ## Who may do what
 
@@ -40,6 +41,9 @@ Row level security is on for every table. Someone outside the family can read an
 | See questions | Yes | Yes | Yes |
 | Ask "And then?" about an approved story | As themselves | No | As themselves |
 | Mark a question heard | No | About own stories | No |
+| See drawings | Yes | Yes | While the story is approved |
+| Add a drawing to an approved story | As themselves | No | As themselves |
+| Remove a drawing | Yes | Only with their own story | No |
 | Use a grandparent's call line | Yes | Their own | Yes |
 | Switch calls off or on | Yes | No | No |
 | See usage | Yes | No | No |
@@ -49,6 +53,11 @@ A visitor who is not signed in can do one thing: look up a private link with its
 **Approval and the bedtime copy go together.** A trigger on `stories` refuses approval without `kid_audio_path`. If the stop point moves and no new copy comes with it, the trigger clears both, so the child never hears an old cut.
 
 **One waiting question for a story.** A unique index refuses a second one, so asking twice or on two screens is harmless. Once it is heard, the family may ask again. Nobody can change or remove a question by hand. Questions go when their story or their asker is removed.
+
+**Drawings: row first, then file.** The row names one exact file, and the file rule accepts only a file that the person's own row names. So the cap of 10 rows is also the cap for files, and nobody can fill the storage by hand. A trigger counts after each new row and holds a lock for that story, so two phones take turns. Counting files in a storage rule would not be safe, because Supabase checks the rule first and writes the file later. If sending stops in between, a row without a picture stays. Only a parent sees it, and can clear it away.
+
+- Nobody can change a row or overwrite a file. [Supabase asks only for `INSERT`](https://supabase.com/docs/guides/storage/security/permissions) when a file is uploaded without `upsert`.
+- A teller may empty the folder of their own story, because they may remove the story. By hand they could therefore remove a drawing's file and keep the story. The app doesn't offer it.
 
 **The call line** is a private Realtime channel named `call:<member id>`. Two policies on `realtime.messages` ask `private.may_use_call`, for listening and for speaking. A topic that isn't exactly in this form is refused.
 
@@ -78,8 +87,9 @@ One private bucket, `family`, for sound and pictures up to 25 MB. Files open thr
 
 - `<family id>/stories/<story id>/recording.<ext>`: the full recording
 - `<family id>/stories/<story id>/bedtime-<random>.wav`: the child's copy, up to the stop point
+- `<family id>/stories/<story id>/drawing-<drawing id>.webp` or `.jpg`: a drawing
 
-File rules look at the story row, so remove files before the story. A grandparent who removes their own story may remove both files.
+File rules look at the story row, so remove files before the story. A grandparent who removes their own story may remove every file in its folder, drawings too.
 
 ## Changing the database
 

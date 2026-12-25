@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { waitingQuestions } from "@/features/ask/queries";
 import { TellRoom } from "@/features/ask/tell-room";
+import { newestDrawing } from "@/features/book/queries";
 import { callProps } from "@/features/call/call-props";
 import { requireRole } from "@/features/family/queries";
 import { elderText } from "@/features/story/elder-text";
@@ -22,8 +23,9 @@ export default async function TellPage({ searchParams }: PageProps<"/tell">) {
   if (!teller) redirect("/home");
 
   const db = await serverClient();
-  const [questions, { data: told }] = await Promise.all([
+  const [questions, drawing, { data: told }] = await Promise.all([
     waitingQuestions(teller.id),
+    isParent ? null : newestDrawing().catch(() => null),
     db
       .from("stories")
       .select("id, title, created_at")
@@ -40,6 +42,7 @@ export default async function TellPage({ searchParams }: PageProps<"/tell">) {
     <Page home="/open" aside={isParent && <ButtonLink href="/home" look="quiet">Back to family</ButtonLink>}>
       <TellRoom
         questions={questions ?? []}
+        drawing={drawing}
         ownPhone={!isParent}
         childName={child?.display_name ?? ""}
         teller={{ id: teller.id, familyId: teller.family_id, language: teller.language }}
@@ -60,6 +63,11 @@ export default async function TellPage({ searchParams }: PageProps<"/tell">) {
             ))}
           </ul>
         </section>
+      )}
+      {!isParent && (
+        <ButtonLink href="/book" look="plain" lang={lang} className="mt-10 min-h-16 self-center px-8 text-xl">
+          {text.book.link}
+        </ButtonLink>
       )}
     </Page>
   );

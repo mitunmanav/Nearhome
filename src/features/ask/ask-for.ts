@@ -17,6 +17,6 @@ export async function askFor(storyId: string, teller: Member | undefined): Promi
     asked: !data ? "no" : data.heard_at ? "heard" : "waiting",
     nudge: elderText(teller.language).text.nudge,
     send: askEnding.bind(null, storyId),
-    call: callAddress(teller.id),
+    call: callAddress(teller.id, storyId),
   };
 }

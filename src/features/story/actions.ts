@@ -22,7 +22,7 @@ const stopPoint = z
   .transform((seconds) => Math.round(seconds * 100) / 100);
 
 const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
-const pages = ["/home", "/kid", "/tell"];
+const pages = ["/home", "/kid", "/tell", "/book"];
 
 async function change(id: string, values: Database["public"]["Tables"]["stories"]["Update"]): Result {
   if (!storyId.safeParse(id).success) return tryAgain;
@@ -125,7 +125,7 @@ export async function removeStory(id: string, goTo?: string): Result {
   const story = await readStory(id);
   if (story) {
     // Files go first. Their rule looks at the story, so the other order would leave them behind.
-    // The folder is listed too, to catch a bedtime copy that was sent but never used.
+    // The folder is listed too, to catch drawings and a bedtime copy that was sent but never used.
     const files = db.storage.from(bucket);
     const folder = folderOf(story.audio_path);
     const { data: found, error: listError } = await files.list(folder);

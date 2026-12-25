@@ -1,3 +1,4 @@
+import type { Ending } from "@/features/draw/endings";
 import type { Member } from "@/lib/supabase/types";
 
 import type { Side } from "./message";
@@ -14,13 +15,16 @@ export type CallProps = {
   name: string;
   /** Everyone in the family, by member id. */
   names: Record<string, string>;
+  /** Endings that the child may draw after the call. Only for the family's side. */
+  endings?: Ending[];
 };
 
 type Person = Pick<Member, "id" | "role" | "display_name" | "called_as" | "language" | "calls_off">;
 
 const nameOf = (person: Person) => (person.role === "grandparent" ? (person.called_as ?? person.display_name) : person.display_name);
 
-export const callAddress = (elderId: string) => `/call?with=${elderId}`;
+/** With a story, the end of the call leads straight to drawing its ending. */
+export const callAddress = (elderId: string, storyId?: string) => `/call?with=${elderId}${storyId ? `&story=${storyId}` : ""}`;
 
 /** The line between this person and one grandparent, or nothing if the two can't call each other. */
 export function callProps(me: Person, people: Person[], elder: Person): CallProps | null {

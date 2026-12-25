@@ -17,6 +17,7 @@ Many children cannot speak their grandparents' language well, and calls get shor
 3. Sarvam turns the recording into story cards with English, and three words to learn.
 4. The parent listens first and says yes.
 5. The child hears the real voice, and calls to find out what happened. The call runs in the browser, straight between two phones.
+6. The child draws the ending. The drawing goes into the family book, next to the grandparent's voice.
 
 ## Built with
 

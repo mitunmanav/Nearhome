@@ -88,6 +88,11 @@
     transform: scale(0.4);
   }
 }
+@keyframes melt {
+  to {
+    opacity: 0;
+  }
+}
 @keyframes breathe {
   50% {
     opacity: 0.45;
@@ -107,6 +112,13 @@
   animation: lamp-on 500ms var(--ease-settle) 1300ms both;
   transform-box: fill-box;
   transform-origin: center;
+}
+/* The one big moment: the missing piece draws itself, and the lamp in the gap becomes part of the line. */
+@utility animate-close {
+  animation: draw-line 1800ms var(--ease-settle) 700ms both;
+}
+@utility animate-melt {
+  animation: melt 900ms ease-out 1100ms both;
 }
 @utility animate-breathe {
   animation: breathe 1600ms ease-in-out infinite;

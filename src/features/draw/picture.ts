@@ -1,0 +1,70 @@
+import type { PictureKind } from "./address";
+import { paint, white, type Sheet, type Stroke } from "./strokes";
+
+export type Picture = Sheet & { file: Blob };
+
+const longestSide = 1600;
+
+/** The size a photo is saved at. Small ones stay as they are. */
+export function fit(width: number, height: number, longest = longestSide): Sheet {
+  const scale = Math.min(1, longest / Math.max(width, height));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+
+export const kindOf = (type: string): PictureKind | null => (type === "image/webp" ? "webp" : type === "image/jpeg" ? "jpg" : null);
+
+/** True if anything on the sheet isn't white. `pixels` are red, green, blue and alpha in turn. */
+export function hasInk(pixels: ArrayLike<number>) {
+  for (let i = 0; i < pixels.length; i += 4) if (pixels[i] < 250 || pixels[i + 1] < 250 || pixels[i + 2] < 250) return true;
+  return false;
+}
+
+function canvasOf({ width, height }: Sheet) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const pen = canvas.getContext("2d");
+  if (!pen) throw new Error("no canvas");
+  return { canvas, pen };
+}
+
+const encode = (canvas: HTMLCanvasElement, type: string) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85));
+
+/** WebP is smaller. A browser that can't make it hands back a PNG without a word, so look at what really came. */
+async function toPicture(canvas: HTMLCanvasElement): Promise<Picture> {
+  for (const type of ["image/webp", "image/jpeg"]) {
+    const file = await encode(canvas, type);
+    if (file?.type === type) return { file, width: canvas.width, height: canvas.height };
+  }
+  throw new Error("picture not made");
+}
+
+/** The drawing as a file, or nothing if everything on it was rubbed out. */
+export async function drawnPicture(sheet: Sheet, strokes: Stroke[]): Promise<Picture | null> {
+  const { canvas, pen } = canvasOf(sheet);
+  paint(pen, sheet, strokes);
+  return hasInk(pen.getImageData(0, 0, sheet.width, sheet.height).data) ? toPicture(canvas) : null;
+}
+
+/**
+ * A photo of a paper drawing, made smaller. It is always painted anew, and only the paint is saved,
+ * so the place and the camera's details never leave the phone. An `<img>` turns the photo upright.
+ */
+export async function photoPicture(photo: File): Promise<Picture> {
+  const url = URL.createObjectURL(photo);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error("empty photo");
+    const { canvas, pen } = canvasOf(fit(image.naturalWidth, image.naturalHeight));
+    // JPEG has no see-through parts and would turn them black.
+    pen.fillStyle = white;
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.imageSmoothingQuality = "high";
+    pen.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return await toPicture(canvas);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 
 import { Ask, type AskProps } from "@/features/ask/ask";
@@ -27,9 +28,9 @@ export type KidStory = {
  * never closes: the missing piece is the ending, and only a call has it.
  *
  * `ask` is missing for the sample family, who has nobody to ask. It is null for a grandparent
- * who isn't to be asked or called.
+ * who isn't to be asked or called. `draw` is the way to the drawing screen.
  */
-export function Deck({ story, url, bedtime, ask }: { story: KidStory; url: string | null; bedtime?: string; ask?: AskProps | null }) {
+export function Deck({ story, url, bedtime, ask, draw }: { story: KidStory; url: string | null; bedtime?: string; ask?: AskProps | null; draw?: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const { play, stop, playing, problem } = useClip(url);
@@ -130,6 +131,12 @@ export function Deck({ story, url, bedtime, ask }: { story: KidStory; url: strin
             <div className="mt-8">
               <Ask {...ask} teller={story.teller} />
             </div>
+          )}
+          {/* For a family that called on a normal phone, or that doesn't call. */}
+          {draw && (
+            <Link href={draw} className="mt-6 inline-flex min-h-13 items-center self-start text-lg font-semibold text-day underline underline-offset-4">
+              {ask === null ? "Draw what you think" : "Heard the ending? Draw it"}
+            </Link>
           )}
         </Slide>
       </div>
