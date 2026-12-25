@@ -7,6 +7,9 @@ import { photoPicture, type Picture } from "@/features/draw/picture";
 import { elderText } from "@/features/story/elder-text";
 import { languages } from "@/lib/languages";
 import { oneAtATime, useSendAgain } from "@/lib/send-again";
+import { clothLook } from "@/ui/art/cloth";
+import { Hoop } from "@/ui/art/hoop";
+import { Place } from "@/ui/art/places";
 import { Button } from "@/ui/button";
 import { Select } from "@/ui/field";
 import { Problem } from "@/ui/layout";
@@ -135,7 +138,7 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
     <div lang={lang} className="grid items-start gap-8 md:grid-cols-2 md:gap-12">
       <div className="flex flex-col gap-6">
         <div>
-          <h1 className="text-[2.4rem]">{text.recipe.title}</h1>
+          <h1 className="text-[2.2rem] wrap-anywhere md:text-5xl short:text-3xl">{text.recipe.title}</h1>
           <p className="mt-3 text-xl">{text.recipe.how}</p>
         </div>
         <Select label={text.recipe.written} value={language} onChange={(event) => setLanguage(event.target.value)} disabled={busy || wanted !== null}>
@@ -154,6 +157,13 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
           </div>
         )}
       </div>
+      {!photo && (
+        <div aria-hidden="true" className={`stitched hidden h-full min-h-80 place-items-center rounded-3xl p-8 text-day md:grid short:hidden ${clothLook.peacock}`}>
+          <Hoop dark className="w-[min(100%,26rem)]">
+            <Place name="kitchen" />
+          </Hoop>
+        </div>
+      )}
       {photo && (
         <div ref={preview} className="animate-arrive flex flex-col gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element -- a photo that is still on this phone */}

@@ -5,6 +5,9 @@ import { useState } from "react";
 import { useAwake } from "@/features/kid/use-awake";
 import { htmlLang } from "@/lib/languages";
 import type { Card } from "@/lib/supabase/types";
+import { clothLook } from "@/ui/art/cloth";
+import { Hoop } from "@/ui/art/hoop";
+import { Place } from "@/ui/art/places";
 import { Button } from "@/ui/button";
 
 import type { freshPhoto } from "./actions";
@@ -25,10 +28,17 @@ export function Cook({ title, cookName, language, cards, photo, fresh }: Props) 
   return (
     <div className="grid flex-1 gap-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-10 lg:gap-14">
       <div className="flex min-w-0 flex-col">
-        <h1 className="text-3xl wrap-anywhere">{title}</h1>
-        <p className="mt-1 text-soft">{cookName}&apos;s recipe</p>
+        <header className={`stitched flex items-center gap-4 rounded-t-3xl p-4 text-day md:gap-6 md:p-6 ${clothLook.peacock}`}>
+          <Hoop dark lamp={false} className="w-20 md:w-32 short:w-20">
+            <Place name="kitchen" />
+          </Hoop>
+          <div className="min-w-0">
+            <h1 className="text-2xl wrap-anywhere md:text-4xl short:text-2xl">{title}</h1>
+            <p className="mt-1 text-day/90">{cookName}&apos;s recipe</p>
+          </div>
+        </header>
 
-        <section aria-live="polite" aria-atomic="true" className="mt-6 min-h-56 rounded-3xl bg-sheet p-6 md:p-8">
+        <section aria-live="polite" aria-atomic="true" className="min-h-56 flex-none rounded-b-3xl bg-sheet p-6 md:min-h-72 md:p-8 short:min-h-40">
           <div key={at} className="animate-arrive">
             <p className="mb-3 text-lg font-semibold text-soft">
               {card.part === "ingredients" ? "What you need" : "What to do"}, card {at + 1} of {cards.length}

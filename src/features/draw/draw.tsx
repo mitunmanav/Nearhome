@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type CSSProperties } from "react";
 
 import { oneAtATime, useSendAgain } from "@/lib/send-again";
 import { Button } from "@/ui/button";
@@ -12,7 +12,7 @@ import { Closing } from "./closing";
 import { findWork, forgetWork, keepWork, workKey, type Work } from "./kept";
 import { photoPicture, type Picture } from "./picture";
 import { sendDrawing, sendWork, type Place } from "./send";
-import { colours, eraser, sizes, tallSheet, wideSheet } from "./strokes";
+import { colours, eraser, sizes, tallSheet, wideSheet, type Sheet } from "./strokes";
 import { Tools, type Brush } from "./tools";
 
 const says = {
@@ -138,14 +138,14 @@ export function Draw({ place, back, rests, send = sendDrawing, book }: Props) {
   if (state === "saved") return <Closing rests={rests} book={book} />;
 
   return (
-    <div className="fixed inset-0 flex touch-none flex-col gap-2 overscroll-none bg-day pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] select-none">
+    <div className="fixed inset-0 flex touch-none flex-col gap-2 overscroll-none bg-sky pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] select-none">
       <header className="flex items-center gap-1">
         <Link href={back} aria-label="Back to the story" className="grid size-12 shrink-0 place-items-center rounded-full text-ink">
           <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m15 5-7 7 7 7" />
           </svg>
         </Link>
-        <h1 className="text-2xl">{rests ? "What happened next?" : "Draw the ending"}</h1>
+        <h1 className="text-2xl md:text-4xl short:text-2xl">{rests ? "What happened next?" : "Draw the ending"}</h1>
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col gap-3 landscape:flex-row">
@@ -154,7 +154,11 @@ export function Draw({ place, back, rests, send = sendDrawing, book }: Props) {
             <Photo picture={photo} />
           ) : (
             // As large as fits, in the shape of the sheet.
-            <div className="relative" style={{ width: `min(100cqw, 100cqh * ${sheet.width / sheet.height})`, aspectRatio: `${sheet.width} / ${sheet.height}` }}>
+            // An empty sheet takes the shape of the screen from the first moment, before this code runs.
+            <div
+              className="relative aspect-(--shape) w-[min(100cqw,100cqh*var(--shape))] [--shape:var(--tall)] landscape:[--shape:var(--wide)]"
+              style={work ? shape("--tall", sheet, "--wide", sheet) : shape("--tall", tallSheet, "--wide", wideSheet)}
+            >
               <Canvas
                 sheet={sheet}
                 strokes={strokes}
@@ -171,7 +175,7 @@ export function Draw({ place, back, rests, send = sendDrawing, book }: Props) {
           )}
         </div>
 
-        <div className="flex shrink-0 flex-col justify-end gap-2 landscape:w-80 landscape:justify-center landscape:overflow-y-auto">
+        <div className="flex shrink-0 flex-col justify-end gap-2 landscape:w-80 landscape:justify-center-safe landscape:overflow-y-auto lg:landscape:w-88 lg:landscape:gap-5 lg:landscape:self-center lg:landscape:rounded-3xl lg:landscape:bg-sheet lg:landscape:p-6">
           {problem && <Problem>{says[problem]}</Problem>}
           {photo ? (
             <Button look="quiet" disabled={busy} onClick={() => change({ photo: null })}>
@@ -205,6 +209,7 @@ export function Draw({ place, back, rests, send = sendDrawing, book }: Props) {
 }
 
 const none: Work["strokes"] = [];
+const shape = (one: string, a: Sheet, other: string, b: Sheet) => ({ [one]: a.width / a.height, [other]: b.width / b.height }) as CSSProperties;
 
 /** Two buttons, because some phones offer only the camera or only the pictures behind a single one. */
 function PhotoButton({ label, camera = false, disabled, onChange }: { label: string; camera?: boolean; disabled: boolean; onChange: (event: ChangeEvent<HTMLInputElement>) => void }) {
