@@ -2,7 +2,7 @@
 
 Only the server calls Sarvam. Code is in `src/lib/sarvam`, one file for each product, with plain web requests. Every answer is checked with Zod before use.
 
-Facts below come from Sarvam's docs, read on Dec 25, 2026. No live call has been made from this app yet, so check them on the first real run.
+Facts below come from Sarvam's docs, read on Dec 25, 2026. The direct speech call and Bulbul have answered real requests since then. It isn't known yet if 105B planned the first real cards, or if the even split stepped in. The batch job hasn't run for real, so check it on the first real story.
 
 ## In the app now
 

@@ -10,7 +10,7 @@ Seen working on the live site, or proven by a test that runs the real thing.
 - **Start and forgot password pages:** open and read well at phone width.
 - **Old mail links:** a bad or expired link gets a clear message and a way to ask for a new one.
 - **Setup check page:** reads the live settings and says what is missing.
-- **Database access rules:** another family, a stranger, a child before approval, and used or replaced links are all refused. The ending stays out of the child's reach. Daily limits, "And then?", call lines and drawings hold too. Tested on a real Postgres in GitHub Actions, outside Supabase. No real person has used them yet. The rules for visitors are newer, see below.
+- **Database access rules:** another family, a stranger, a child before approval, and used or replaced links are all refused. The ending stays out of the child's reach. Daily limits, "And then?", call lines, drawings and visitors' tries hold too. Tested on a real Postgres in GitHub Actions, outside Supabase. No real person has used them yet.
 - **Live deploy:** each push to `main` goes live by itself.
 - **Automatic checks:** types, style, unit tests, build and database rules run on each push.
 
@@ -39,9 +39,8 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 - **Draw the ending:** with a finger, or a photo of a paper drawing. The line closes into a loop when it is saved. Ways in: the end of a website call, the last story card, and the book. Tried in a desktop browser at phone width with pretend data: drawing, a second finger, rubber, undo, start over, turning the phone, a reload, a photo that lies on its side, a broken file, an empty sheet, a failed save and trying again, and less motion. Not tried: signed in, a real save to Supabase, a real finger or camera, an iPhone, a browser that can't make WebP. The tests of its database rules pass. Two phones that save the tenth drawing at the same moment can't be tried by these tests.
 - **Family book:** stories, voice up to the stop point, and drawings, for child, parent and grandparent. A parent can remove a drawing. A new drawing shows on the grandparent's screen. Tried in the same way: many pictures, none, long names, an address that stopped working, Hindi, Tamil and Bengali. Not tried with real files.
 - **Sample family:** `/demo` leads through bedtime, story cards, the call, drawing and the family book, without an account. Asking and calling are pretend, and the page says so. Tried in a desktop browser at phone, tablet and laptop width: every step, a drawing that is saved and shown in the book without anything being sent, the keyboard, and the reduced motion rules switched on by hand. Not tried on a real phone.
-- **Voice of the sample family:** not made yet. `npm run voice` makes it, see [Sarvam](SARVAM.md#the-sample-voice). The script and the screens with sound were tried with pretend answers and plain tones. No call to Bulbul has been made. Until the file is there, the sample shows no play buttons.
-- **A visitor's own story:** `/demo/try` turns up to 28 seconds into cards and keeps nothing. Tried in a desktop browser with a tone as the microphone and pretend cards, and in unit tests with pretend Sarvam answers. Not tried: a real voice, Sarvam's direct speech call, an iPhone, the database behind it.
-- **Database rules for visitors:** tests are written, but have not run yet, because this needs Postgres. They run on the next push. The change itself is applied to the live database.
+- **Voice of the sample family:** made by Bulbul with `npm run voice`, see [Sarvam](SARVAM.md#the-sample-voice). Played in a desktop browser. Not tried on a real phone, and no native speaker has checked it.
+- **A visitor's own story:** `/demo/try` turns up to 28 seconds into cards and keeps nothing. One real recording became cards on the live site on Dec 25, 2026, through Sarvam and the database. Its problem messages were tried only with pretend answers. Not tried: an iPhone, several languages.
 - **Grandparent's screens in Hindi, Tamil and Bengali:** need a native speaker's check, now with the words of the family book. So do the spoken questions in all 10 Indian languages, in `src/features/ask/question.ts`. Other languages show English there.
 
 ## Not built
@@ -70,7 +69,6 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 
 - The site address, in Supabase.
 - A mail service, then the two mail texts in `supabase/mail`.
-- The voice of the sample family: run `npm run voice` once.
 - The two Realtime steps for calls, and a relay account at Metered. Without the relay, some calls on mobile data won't connect.
 
 The Sarvam key is set on the live site, and anonymous sign-ins are on. Steps for the rest are in the [main README](../README.md#set-up-your-own). `/setup-check` shows what is left.
@@ -78,8 +76,8 @@ The Sarvam key is set on the live site, and anonymous sign-ins are on. Steps for
 ## What comes next
 
 1. Finish setup. Then run the whole loop on two real phones: sign up, link, record, approve, listen.
-2. Send one real story through Sarvam. Compare its answers with the shapes in `src/lib/sarvam`, and fix what differs.
+2. Send one real story of a family through Sarvam. It uses the batch job, which has not run for real yet. Compare its answers with the shapes in `src/lib/sarvam`, and fix what differs.
 3. Make a call between two real phones, one on Wi-Fi and one on mobile data.
 4. Draw an ending on a real phone, with a finger and with the camera, and look at the book on another phone.
-5. Make the sample voice, and try `/demo/try` with a real voice on an Android phone and an iPhone.
+5. Go through the sample family, and try `/demo/try`, on an Android phone and an iPhone.
 6. Extras, in the order in the [plan](PLAN.md#if-time-runs-out).

@@ -1,7 +1,41 @@
 {
-  "file": null,
+  "file": "/sample/voice.wav",
   "by": "computer",
-  "stopAt": 0,
-  "cards": [],
-  "words": []
+  "stopAt": 23.946,
+  "cards": [
+    {
+      "start": 0,
+      "end": 4.348
+    },
+    {
+      "start": 5.048,
+      "end": 8.672
+    },
+    {
+      "start": 9.372,
+      "end": 12.462
+    },
+    {
+      "start": 13.162,
+      "end": 18.737
+    },
+    {
+      "start": 19.437,
+      "end": 23.946
+    }
+  ],
+  "words": [
+    {
+      "start": 25.946,
+      "end": 26.544
+    },
+    {
+      "start": 27.144,
+      "end": 27.92
+    },
+    {
+      "start": 28.52,
+      "end": 29.207
+    }
+  ]
 }
