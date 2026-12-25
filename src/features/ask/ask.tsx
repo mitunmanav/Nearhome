@@ -65,7 +65,7 @@ export function Ask({ asked, nudge, send, call, teller, bedtime, pretend, voice 
   const quiet = "inline-flex min-h-13 items-center font-semibold text-day underline underline-offset-4";
 
   return (
-    <div className={`flex flex-col gap-2 text-lg ${bedtime ? "items-center" : "items-start"}`}>
+    <div className={`flex flex-col gap-2 text-lg ${bedtime ? "items-center lg:landscape:items-start" : "items-start"}`}>
       <p role="status" className="empty:hidden">
         {now === "waiting" && `Your question is waiting for ${teller}.`}
         {now === "heard" && `${teller} heard your question.`}

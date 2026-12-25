@@ -3,9 +3,10 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { drawAddress } from "@/features/draw/address";
-import { UnfinishedLine } from "@/features/kid/unfinished-line";
+
 import { clock } from "@/features/record/format";
 import { elderText } from "@/features/story/elder-text";
+import { Hoop } from "@/ui/art/hoop";
 import { ButtonLink } from "@/ui/button";
 
 import type { Ending } from "@/features/draw/endings";
@@ -37,7 +38,13 @@ function useNow() {
 
 type Props = { room: Room; view: View; call: CallProps; back: ReactNode };
 
-/** The whole call on one dark screen, for both sides. It fills the phone until the call is closed. */
+/** As large as the screen allows, and small enough that the buttons stay in sight. */
+const hoop = "w-[min(60vw,26dvh)] low:w-[18dvh] md:w-[min(24rem,38dvh)] landscape:w-[min(30rem,38vw,66dvh)]";
+
+/**
+ * The whole call on one dark screen, for both sides. It fills the phone until the call is closed.
+ * Upright, everything stands on one line. On its side or on a laptop the hoop stands on the left.
+ */
 export function CallScreen({ room, view, call, back }: Props) {
   const { text, lang } = callWords(call);
   const now = useNow();
@@ -52,7 +59,7 @@ export function CallScreen({ room, view, call, back }: Props) {
       href={`https://wa.me/?text=${encodeURIComponent(`${nudge} ${site}/call`)}`}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex min-h-16 items-center justify-center rounded-full border-2 border-lamp px-7 py-2 text-xl font-semibold text-day no-underline transition-transform active:scale-[0.97]"
+      className="inline-flex min-h-16 items-center justify-center rounded-full border-2 border-lamp px-7 py-2 text-xl font-semibold text-day no-underline low:text-lg low:leading-snug short:min-h-14 short:px-5 short:text-base short:leading-snug transition-transform active:scale-[0.97]"
     >
       {text.tell(who)}
     </a>
@@ -62,7 +69,7 @@ export function CallScreen({ room, view, call, back }: Props) {
 
   let title = "";
   let more: ReactNode = null;
-  let middle: ReactNode = <UnfinishedLine night width={3} done={1} open={view.stage === "talking"} className={`size-44 ${inCall(view) && view.stage !== "talking" ? "animate-breathe" : ""}`} />;
+  let middle: ReactNode = <Hoop dark lamp={view.stage === "talking"} className={`${hoop} ${inCall(view) && view.stage !== "talking" ? "animate-breathe" : ""}`} />;
   let buttons: ReactNode = null;
 
   const begin = view.incoming ? (
@@ -71,11 +78,11 @@ export function CallScreen({ room, view, call, back }: Props) {
     <Round label={text.call(call.name)} onClick={room.call} />
   );
   const hangUp = (
-    <button type="button" onClick={room.hangUp} className="flex flex-col items-center gap-3">
-      <span className="grid size-24 place-items-center rounded-full bg-alarm text-sheet transition-transform active:scale-95">
+    <button type="button" onClick={room.hangUp} className="flex flex-col items-center gap-3 max-md:flex-row short:flex-row">
+      <span className="grid size-24 shrink-0 place-items-center rounded-full bg-alarm low:size-18 short:size-16 text-sheet transition-transform active:scale-95">
         <PhoneMark down />
       </span>
-      <span className="text-xl font-semibold">{text.hangUp}</span>
+      <span className="text-xl font-semibold short:text-lg">{text.hangUp}</span>
     </button>
   );
 
@@ -132,7 +139,7 @@ export function CallScreen({ room, view, call, back }: Props) {
       middle = (
         <div className="grid place-items-center *:col-start-1 *:row-start-1">
           {middle}
-          <p role="timer" className="font-heading text-4xl font-bold tabular-nums">
+          <p role="timer" className="z-10 font-heading text-4xl font-bold tabular-nums md:text-6xl">
             {clock(passed)}
           </p>
         </div>
@@ -189,14 +196,14 @@ export function CallScreen({ room, view, call, back }: Props) {
   return (
     <div
       lang={lang}
-      className="animate-arrive fixed inset-0 z-30 flex flex-col items-center justify-between gap-6 overflow-y-auto bg-night px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-day"
+      className="animate-arrive fixed inset-0 z-30 flex flex-col items-center justify-between gap-6 low:gap-3 overflow-y-auto bg-night md:portrait:justify-center-safe md:portrait:gap-14 landscape:grid landscape:grid-cols-2 landscape:content-center-safe landscape:gap-x-16 landscape:gap-y-6 landscape:text-left short:gap-x-8 short:gap-y-3 px-6 pt-[max(2.5rem,env(safe-area-inset-top))] low:pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-day"
     >
-      <div role="status" className="w-full max-w-md">
-        <h1 className={title.length > 40 ? "text-3xl" : "text-[2.4rem]"}>{title}</h1>
-        <div className="mt-3 flex min-h-8 flex-col gap-3 text-xl text-day/85">{more}</div>
+      <div role="status" className="w-full max-w-md md:max-w-xl landscape:col-start-2 landscape:self-end">
+        <h1 className={`wrap-anywhere short:text-2xl ${title.length > 40 ? "text-3xl low:text-2xl md:text-4xl" : "text-[2.4rem] low:text-[1.75rem] md:text-6xl"}`}>{title}</h1>
+        <div className="mt-3 flex min-h-8 flex-col gap-3 text-xl text-day/85 low:mt-2 low:text-lg low:leading-snug short:mt-1 short:text-base short:leading-snug">{more}</div>
       </div>
-      {middle}
-      <div className="flex w-full max-w-md flex-col items-center gap-5">{buttons}</div>
+      <div className="grid place-items-center landscape:col-start-1 landscape:row-span-2 landscape:row-start-1 landscape:justify-self-end">{middle}</div>
+      <div className="flex w-full max-w-md flex-col items-center gap-5 landscape:col-start-2 landscape:items-start landscape:self-start short:gap-3">{buttons}</div>
     </div>
   );
 }
@@ -226,18 +233,20 @@ function DrawEnding({ endings, text }: { endings: Ending[]; text: CallText }) {
 
 function Round({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex flex-col items-center gap-5">
-      <span className="grid size-40 place-items-center rounded-full bg-lamp text-ink transition-transform active:scale-95">
-        <PhoneMark big />
-      </span>
-      <span className="text-2xl font-semibold">{label}</span>
+    <button type="button" onClick={onClick} className="group flex max-w-[30rem] flex-col items-center gap-4 short:gap-2">
+      <Hoop dark className={`${hoop} low:w-[26dvh]! short:w-[min(30vw,54dvh)]`}>
+        <span className="grid scale-[0.86] place-items-center rounded-full bg-lamp text-ink transition-transform duration-150 ease-settle group-active:scale-[0.82]">
+          <PhoneMark size="size-[42%]" />
+        </span>
+      </Hoop>
+      <span className="text-center text-2xl font-semibold low:text-xl wrap-anywhere md:text-3xl short:text-lg">{label}</span>
     </button>
   );
 }
 
-export function PhoneMark({ big = false, down = false }: { big?: boolean; down?: boolean }) {
+export function PhoneMark({ size = "size-10", down = false }: { size?: string; down?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className={`${big ? "size-18" : "size-10"} ${down ? "rotate-[135deg]" : ""}`} fill="currentColor" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={`${size} shrink-0 ${down ? "rotate-[135deg]" : ""}`} fill="currentColor" aria-hidden="true">
       <path d="M6.6 3.2 9 3.6c.5.1.9.5 1 1l.6 3c.1.5-.1 1-.5 1.3L8.5 10.2a13 13 0 0 0 5.3 5.3l1.3-1.6c.3-.4.8-.6 1.3-.5l3 .6c.5.1.9.5 1 1l.4 2.4c.1.7-.3 1.3-1 1.5-.8.2-1.6.3-2.4.3C10 19.2 4.8 14 4.8 6.6c0-.8.1-1.6.3-2.4.2-.7.8-1.1 1.5-1z" />
     </svg>
   );
