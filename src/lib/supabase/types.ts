@@ -131,6 +131,39 @@ type StoryCheckRow = { story_id: string; family_id: string; stop_at_seconds: num
 /** What a computer saw in a drawing, in the teller's language. The child can't read it. */
 type DrawingWordsRow = { drawing_id: string; family_id: string; language: string; text: string; created_at: string };
 
+/**
+ * "For grown-ups": up to 20 seconds of a grandparent's voice for the parents, that stops before the
+ * best part. Only parents and its teller can read it. Its file can be missing, if sending stopped halfway.
+ */
+type TeaserRow = {
+  id: string;
+  family_id: string;
+  teller_id: string;
+  audio_path: string;
+  audio_type: string;
+  duration_seconds: number;
+  sent_at: string;
+  /** When a parent heard it to the end. */
+  heard_at: string | null;
+};
+
+/** A parent's promise to call a grandparent at one moment. Each phone shows it in its own time zone. */
+type CallPlanRow = {
+  id: string;
+  family_id: string;
+  elder_id: string;
+  caller_id: string;
+  call_at: string;
+  teaser_id: string | null;
+  made_at: string;
+  cancelled_at: string | null;
+};
+
+export type DayPart = "morning" | "afternoon" | "evening";
+
+/** When a grandparent is usually free, in their own time zone. Empty means any part of the day. */
+type GoodTimesRow = { member_id: string; family_id: string; parts: DayPart[]; time_zone: string };
+
 type ConsentRow = {
   id: string;
   family_id: string;
@@ -199,6 +232,21 @@ export type Database = {
         [OneLink<"drawing_words_drawing_id_family_id_fkey", "drawing_id", "drawings">]
       >;
       consents: Table<ConsentRow, "family_id" | "member_id" | "kind", [Link<"consents_member_id_family_id_fkey", "member_id", "members">]>;
+      teasers: Table<
+        TeaserRow,
+        "id" | "family_id" | "teller_id" | "audio_path" | "audio_type" | "duration_seconds",
+        [Link<"teasers_teller_id_family_id_fkey", "teller_id", "members">]
+      >;
+      call_plans: Table<
+        CallPlanRow,
+        "id" | "family_id" | "elder_id" | "caller_id" | "call_at",
+        [
+          Link<"call_plans_elder_id_family_id_fkey", "elder_id", "members">,
+          Link<"call_plans_caller_id_family_id_fkey", "caller_id", "members">,
+          Link<"call_plans_teaser_id_family_id_fkey", "teaser_id", "teasers">,
+        ]
+      >;
+      good_times: Table<GoodTimesRow, "member_id" | "family_id", [OneLink<"good_times_member_id_family_id_fkey", "member_id", "members">]>;
     };
     Views: Record<never, never>;
     Functions: {
@@ -252,3 +300,5 @@ export type Member = Tables["members"]["Row"];
 export type Story = Tables["stories"]["Row"];
 export type Card = Tables["cards"]["Row"];
 export type Word = Tables["words"]["Row"];
+export type Teaser = Tables["teasers"]["Row"];
+export type CallPlan = Tables["call_plans"]["Row"];

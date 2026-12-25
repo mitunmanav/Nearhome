@@ -7,6 +7,9 @@ import { LinkButton } from "@/features/family/link-button";
 import { linkMessage } from "@/features/family/names";
 import { callName, requireRole } from "@/features/family/queries";
 import { recipeLine, statusLine } from "@/features/story/status";
+import { forParent } from "@/features/teaser/queries";
+import { TeaserCard } from "@/features/teaser/teaser-card";
+import { indiaZone } from "@/features/teaser/times";
 import { findLanguage } from "@/lib/languages";
 import { serverClient } from "@/lib/supabase/server";
 import type { Member, Story } from "@/lib/supabase/types";
@@ -37,14 +40,21 @@ export default async function Home() {
       .eq("kind", kind)
       .order("created_at", { ascending: false })
       .limit(50);
-  const [{ data: stories }, { data: recipes }, { data: family }, { data: marked }] = await Promise.all([
+  const [{ data: stories }, { data: recipes }, { data: family }, { data: marked }, grownUps] = await Promise.all([
     newest("story"),
     newest("recipe"),
     db.from("families").select("name").eq("id", me.family_id).maybeSingle(),
     db.from("cards").select("story_id").eq("family_id", me.family_id).not("marked_at", "is", null),
+    forParent(me.family_id),
   ]);
 
   const elders = people.filter((p) => p.role === "grandparent");
+  // "For grown-ups": what a grandparent left for the parents, or a call they promised.
+  const forYou = elders.flatMap((elder) => {
+    const teaser = grownUps.teasers.find((t) => t.tellerId === elder.id) ?? null;
+    const plan = grownUps.plans.find((p) => p.elderId === elder.id) ?? null;
+    return teaser || (plan && !elder.calls_off) ? { elder, teaser, plan } : [];
+  });
   const children = people.filter((p) => p.role === "child");
   const isMarked = (id: string) => marked?.some((card) => card.story_id === id) ?? false;
   const tellerName = (id: string) => callName(people.find((p) => p.id === id) ?? me);
@@ -78,6 +88,21 @@ export default async function Home() {
           </ButtonLink>
         </div>
       </div>
+
+      {forYou.length > 0 && (
+        <div className={`mt-7 grid gap-4 md:mt-9 ${forYou.length > 1 ? "xl:grid-cols-2" : ""}`}>
+          {forYou.map(({ elder, teaser, plan }) => (
+            <TeaserCard
+              key={elder.id}
+              elder={{ id: elder.id, name: callName(elder), language: elder.language, phone: grownUps.phones.get(elder.id), callsOff: elder.calls_off }}
+              teaser={teaser}
+              times={grownUps.times.get(elder.id) ?? { parts: [], zone: indiaZone }}
+              plan={plan && { id: plan.id, callAt: plan.callAt }}
+              callHref={callAddress(elder.id)}
+            />
+          ))}
+        </div>
+      )}
 
       <div className="mt-7 grid items-start gap-x-6 gap-y-10 md:mt-9 md:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-12">
         <div className="flex min-w-0 flex-col gap-9">

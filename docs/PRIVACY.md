@@ -14,6 +14,7 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 - **A question in the child's own voice** is heard by the grandparent who told the story, by parents, and by the child's own phone. The other grandparents' screens don't offer it, but the database lets every grandparent of the family open it.
 - A computer's guess about a story is seen by parents only. It holds two yes or no answers and no words of the story.
 - A recipe and its photo show in the child's room only after a parent's yes. The photo is painted anew on the phone, like a drawing.
+- **For grown-ups:** a short message from a grandparent to the parents is heard by parents and by the grandparent who recorded it. Never by children, and here the database refuses the other grandparents too. Its sound goes to no other company. A planned call, and the parts of the day when a grandparent is free, with their time zone, are seen by parents and that grandparent only.
 - Nothing is public. There is no feed, no search and no ranking.
 
 ## What we ask for
@@ -28,7 +29,8 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 - **Vercel** runs the site. What goes to Sarvam passes through our server there.
 - **Resend** sends the sign-up and password mails, since Dec 25, 2026. It gets the parent's email address and the mail, with its link that works once.
 - **Cloudflare** sees the internet address of both phones in a call. **Metered** would too, once its relay is set up. It is not yet.
-- **WhatsApp** gets a message only when somebody taps to send it, see [Links](#links).
+- **WhatsApp** gets a message only when somebody taps to send it, see [Links](#links). "Tell Nani on WhatsApp" after a planned call is the same: the parent sees the text and sends it themself.
+- **The parent's own calendar** gets a planned call only if they tap "Add to my calendar". The file is made on the phone, and Nearhome reads no calendar.
 - Sarvam gets the most, see below.
 
 ## What goes to Sarvam

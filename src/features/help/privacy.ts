@@ -38,6 +38,8 @@ export const privacyParts: Part[] = [
           { name: "A question in the child's own voice", text: "The grandparent who told the story, parents, and the phone it was recorded on. The database would also let other grandparents in the family open it." },
           { name: "A computer's guess about a story", text: "Parents only. It is two yes or no answers, and holds no words of the story." },
           { name: "Recipes and their photos", text: "Parents and grandparents. Children once a parent has said yes." },
+          { name: "A short message from a grandparent to the parents", text: "Parents, and the grandparent who recorded it. Never children, and not the other grandparents." },
+          { name: "A planned call, and when a grandparent is free", text: "Parents, and that grandparent." },
         ],
       },
       "A parent's phone can open everything. If your child uses your phone, they could find the full recording there too.",
