@@ -82,8 +82,9 @@ export function TryStory() {
 
   if (made) {
     return (
-      <div className="animate-arrive flex w-full flex-1 flex-col short:[--above:6.75rem]">
-        <p role="status" className="text-sm text-soft transition-colors duration-500 group-has-data-[night=true]/page:text-day/80">
+      // No moving in on this one: a transform here would shrink the night of the last page to this box.
+      <div className="flex w-full flex-1 flex-col short:[--above:6.75rem]">
+        <p role="status" className="animate-arrive text-sm text-soft transition-colors duration-500 group-has-data-[night=true]/page:text-day/80">
           Your story is ready. It is only on this page, and gone when you leave it.
         </p>
         <Deck story={made.story} url={made.url} cloth={clothOf("tree")} pictures={[<Place key="tree" name="tree" />]} />

@@ -151,14 +151,15 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props)
                       disabled={!audible}
                       // A little room on both sides, so the word isn't clipped.
                       onClick={() => toggle(name, Math.max(0, (from ?? 0) - 0.12), (to ?? 0) + 0.12)}
-                      className={`flex w-full items-center gap-4 rounded-3xl py-3 pr-5 pl-3 text-left text-ink transition-transform ease-settle active:scale-[0.98] short:py-2 ${tints[i % tints.length]}`}
+                      className={`flex w-full items-center gap-4 rounded-3xl py-3 pr-5 pl-3 text-left text-ink transition-transform ease-settle active:scale-[0.98] max-md:py-2 short:py-2 ${tints[i % tints.length]}`}
                     >
                       {audible && (
-                        <span className={`grid size-12 shrink-0 place-items-center rounded-full transition-colors ${playing === name ? "bg-ink text-sheet" : "bg-lamp"}`}>
+                        <span className={`grid size-12 shrink-0 place-items-center rounded-full transition-colors max-md:size-10 short:size-10 ${playing === name ? "bg-ink text-sheet" : "bg-lamp"}`}>
                           <PlayMark playing={playing === name} small />
                         </span>
                       )}
-                      <span className="min-w-0">
+                      {/* On a phone, upright or on its side, the word and its meaning share a line, so three words fit without scrolling. */}
+                      <span className="min-w-0 max-md:flex max-md:flex-wrap max-md:items-baseline max-md:gap-x-2 short:flex short:flex-wrap short:items-baseline short:gap-x-2">
                         <span lang={lang} className="block text-xl leading-snug font-bold wrap-anywhere md:text-2xl">
                           {word.word}
                         </span>

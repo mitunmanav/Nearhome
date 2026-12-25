@@ -1,8 +1,8 @@
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
 
-import { ForReal } from "@/features/sample/for-real";
 import { clothLook, type Cloth } from "@/ui/art/cloth";
+import { DrawingScene, RingScene } from "@/ui/art/features";
 import { Hoop } from "@/ui/art/hoop";
 import { EveningTall, EveningWide, MeeraPicture, NaniPicture, TogetherPicture } from "@/ui/art/scenes";
 import { ButtonLink } from "@/ui/button";
@@ -54,7 +54,8 @@ export default function Welcome() {
       </div>
 
       <section aria-label="How it goes" className="mx-auto w-full max-w-[82rem] flex-1 px-5 pt-8 pb-10 md:px-10 md:pt-10 lg:px-14">
-        <ul className="grid gap-4 md:grid-cols-3 lg:gap-6">
+        {/* One evening in five steps. The call and the drawing are its two big moments, so they get the large pictures. */}
+        <ol className="grid gap-4 md:grid-cols-6 lg:gap-6">
           <Patch cloth="kokum" picture={<NaniPicture />} title="Nani tells a story">
             In her own language, into her phone. She stops just before the ending.
           </Patch>
@@ -62,12 +63,20 @@ export default function Welcome() {
             The screen goes dark. The voice stops at the best part.
           </Patch>
           <Patch cloth="peacock" title="“And then?”">
-            Only Nani knows how it ends. So Meera calls her.
+            Only Nani knows how it ends. So Meera asks her.
           </Patch>
-        </ul>
-        <div className="mt-10">
-          <ForReal />
-        </div>
+          <Patch cloth="jamun" scene={<RingScene className={bigPicture} />} title="She calls Nani">
+            Nani tells the ending, and nobody else listens. A phone with buttons works too.
+          </Patch>
+          <Patch cloth="indigo" scene={<DrawingScene className={bigPicture} />} title="Meera draws the ending">
+            The drawing closes the line. It goes into the family book, next to Nani&apos;s voice.
+          </Patch>
+        </ol>
+        <p className="mt-6">
+          <ButtonLink href="/demo" look="plain" className="min-h-14 text-lg">
+            Walk through a sample story
+          </ButtonLink>
+        </p>
         <p className="mt-8 max-w-[75ch] text-soft">Only your family can open your family&apos;s stories. A parent hears each one first.</p>
         <SiteFooter />
       </section>
@@ -75,10 +84,25 @@ export default function Welcome() {
   );
 }
 
-/** A row on a phone, an upright patch on a tablet, and a wide one on a laptop. */
-function Patch({ cloth, picture, title, children }: { cloth: Cloth; picture?: ReactNode; title: string; children: ReactNode }) {
+const bigPicture = "h-auto w-full max-w-[26rem] self-center md:max-w-none lg:max-h-[19rem] short:max-w-[20rem]";
+
+/**
+ * A row on a phone, an upright patch on a tablet, and a wide one on a laptop. A `scene` patch takes
+ * half the width from a tablet on, with its large picture above the words.
+ */
+function Patch({ cloth, picture, scene, title, children }: { cloth: Cloth; picture?: ReactNode; scene?: ReactNode; title: string; children: ReactNode }) {
+  if (scene)
+    return (
+      <li className={`stitched flex flex-col gap-4 overflow-hidden rounded-3xl p-5 text-day md:col-span-3 md:p-7 lg:gap-5 ${clothLook[cloth]}`}>
+        {scene}
+        <div className="min-w-0">
+          <h2 className="text-2xl md:text-3xl">{title}</h2>
+          <p className="mt-1.5 text-day/90">{children}</p>
+        </div>
+      </li>
+    );
   return (
-    <li className={`stitched flex items-center gap-4 rounded-3xl p-5 text-day md:flex-col md:items-start md:p-7 lg:flex-row lg:items-center lg:gap-6 ${clothLook[cloth]}`}>
+    <li className={`stitched flex items-center gap-4 rounded-3xl p-5 text-day md:col-span-2 md:flex-col md:items-start md:p-7 lg:flex-row lg:items-center lg:gap-6 ${clothLook[cloth]}`}>
       <Hoop dark lamp={!picture} className="w-24 md:w-32 xl:w-36">
         {picture}
       </Hoop>

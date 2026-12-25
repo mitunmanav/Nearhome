@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Ask } from "@/features/ask/ask";
+import { askFor } from "@/features/ask/ask-for";
 import { callAddress, callProps } from "@/features/call/call-props";
 import { PhoneMark } from "@/features/call/call-screen";
 import { CallWatch } from "@/features/call/incoming";
+import { drawAddress } from "@/features/draw/address";
 import { endingsOf } from "@/features/draw/endings";
 import { WaitingDrawings } from "@/features/draw/waiting";
 import { callName, requireRole } from "@/features/family/queries";
@@ -43,6 +46,33 @@ export default async function KidRoom() {
   });
   const teller = (id: string) => elders.find((p) => p.id === id);
 
+  // The newest story's next step, from what is saved: ask, then draw, then the book. A call is
+  // not saved for a story, so it is no step here.
+  const newest = stories?.[0];
+  const newestTeller = newest && teller(newest.teller_id);
+  const [ask, drawn] = newest
+    ? await Promise.all([
+        askFor(newest.id, newestTeller),
+        db
+          .from("drawings")
+          .select("id")
+          .eq("story_id", newest.id)
+          .limit(1)
+          .then(({ data }) => Boolean(data?.length)),
+      ])
+    : [null, false];
+  const next = !newest ? null : drawn ? (
+    <ButtonLink href="/book" className="min-h-14 self-start text-lg">
+      See it in the family book
+    </ButtonLink>
+  ) : ask?.asked === "no" && newestTeller ? (
+    <Ask {...ask} teller={callName(newestTeller)} />
+  ) : (
+    <ButtonLink href={drawAddress(newest.id)} className="min-h-14 self-start text-lg">
+      Draw the ending
+    </ButtonLink>
+  );
+
   return (
     <Page wide home="/open" aside={me.role === "parent" && <ButtonLink href="/home" look="quiet">Back to family</ButtonLink>}>
       {lines.map((line) => (
@@ -69,26 +99,35 @@ export default async function KidRoom() {
             const person = teller(story.teller_id);
             const place = placeFor(story.id);
             const first = i === 0;
-            return (
-              // The newest one is the big one.
-              <li key={story.id} className={first ? "md:col-span-2 lg:row-span-2" : ""}>
-                <Link
-                  href={`/kid/stories/${story.id}`}
-                  className={`stitched flex h-full rounded-3xl text-day no-underline transition-transform duration-150 ease-settle active:scale-[0.98] ${clothLook[clothOf(place)]} ${
-                    first
-                      ? "flex-col justify-between gap-5 p-6 pt-7 md:flex-row-reverse md:items-center md:gap-8 md:p-9 lg:flex-col lg:items-start lg:justify-between short:flex-row-reverse short:items-center"
-                      : "items-center gap-4 p-4 lg:flex-col lg:items-start lg:justify-between lg:gap-5 lg:p-6"
-                  }`}
-                >
-                  <Hoop dark lamp={false} className={first ? "w-[min(62vw,16rem)] self-center md:w-64 lg:w-[min(80%,21rem)] short:w-44" : "w-24 lg:w-32"}>
-                    <Place name={place} />
-                  </Hoop>
-                  <span className="min-w-0">
-                    <span className={`block font-heading leading-tight font-bold wrap-anywhere ${first ? "text-3xl md:text-5xl" : "text-xl md:text-2xl"}`}>{story.title ?? "A new story"}</span>
-                    <span className={`mt-1 block text-day/90 ${first ? "text-lg" : "leading-snug"}`}>{person ? callName(person) : "Family"} tells it</span>
-                  </span>
-                </Link>
+            const link = (
+              <Link
+                href={`/kid/stories/${story.id}`}
+                className={`flex rounded-3xl text-day no-underline transition-transform duration-150 ease-settle active:scale-[0.98] ${
+                  first
+                    ? "flex-1 flex-col justify-between gap-5 md:flex-row-reverse md:items-center md:gap-8 lg:flex-col lg:items-start lg:justify-between short:flex-row-reverse short:items-center"
+                    : `stitched h-full items-center gap-4 p-4 lg:flex-col lg:items-start lg:justify-between lg:gap-5 lg:p-6 ${clothLook[clothOf(place)]}`
+                }`}
+              >
+                <Hoop dark lamp={false} className={first ? "w-[min(62vw,16rem)] self-center md:w-64 lg:w-[min(80%,21rem)] short:w-44" : "w-24 lg:w-32"}>
+                  <Place name={place} />
+                </Hoop>
+                <span className="min-w-0">
+                  <span className={`block font-heading leading-tight font-bold wrap-anywhere ${first ? "text-3xl md:text-5xl" : "text-xl md:text-2xl"}`}>{story.title ?? "A new story"}</span>
+                  <span className={`mt-1 block text-day/90 ${first ? "text-lg" : "leading-snug"}`}>{person ? callName(person) : "Family"} tells it</span>
+                </span>
+              </Link>
+            );
+            // The newest one is the big one. Its next step is on its cloth, so the room reads as one thread.
+            return first ? (
+              <li
+                key={story.id}
+                className={`stitched flex flex-col gap-6 rounded-3xl p-6 pt-7 text-day md:col-span-2 md:p-9 lg:row-span-2 [&_:focus-visible]:outline-day ${clothLook[clothOf(place)]}`}
+              >
+                {link}
+                {next}
               </li>
+            ) : (
+              <li key={story.id}>{link}</li>
             );
           })}
         </ul>
@@ -107,14 +146,14 @@ export default async function KidRoom() {
                 <li key={recipe.id}>
                   <Link
                     href={`/recipes/${recipe.id}`}
-                    className="flex h-full items-center gap-4 rounded-3xl bg-mint p-4 text-ink no-underline transition-transform duration-150 ease-settle active:scale-[0.98] lg:flex-col lg:items-start lg:gap-5 lg:p-6"
+                    className={`stitched flex h-full items-center gap-4 rounded-3xl p-4 text-day no-underline transition-transform duration-150 ease-settle active:scale-[0.98] lg:flex-col lg:items-start lg:justify-between lg:gap-5 lg:p-6 ${clothLook.peacock}`}
                   >
-                    <Hoop lamp={false} className="w-24 lg:w-32">
+                    <Hoop dark lamp={false} className="w-24 lg:w-32">
                       <Place name="kitchen" />
                     </Hoop>
                     <span className="min-w-0">
                       <span className="block font-heading text-xl leading-tight font-bold wrap-anywhere md:text-2xl">{recipe.title ?? "A family recipe"}</span>
-                      <span className="mt-1 block leading-snug text-soft">{person ? callName(person) : "Our family"}&apos;s recipe</span>
+                      <span className="mt-1 block leading-snug text-day/90">{person ? callName(person) : "Our family"}&apos;s recipe</span>
                     </span>
                   </Link>
                 </li>

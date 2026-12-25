@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { ForReal } from "@/features/sample/for-real";
 import { SampleFrame } from "@/features/sample/frame";
 import { CrowPicture } from "@/features/sample/pictures";
 import { child, sampleStory, steps, teller } from "@/features/sample/sample";
@@ -14,12 +13,15 @@ import { SiteFooter } from "@/ui/site-footer";
 
 export const metadata: Metadata = { title: "Sample family" };
 
-const what: { text: string; cloth: Cloth; picture: ReactNode }[] = [
-  { text: `The room goes dark. ${teller} tells a story, and stops just before the ending.`, cloth: "jamun", picture: <MeeraPicture /> },
+/** What a visitor can do for real, with their own voice, phones or paper. Each sits in the step it belongs to. */
+type Try = { href: string; label: string };
+
+const what: { text: string; cloth: Cloth; picture: ReactNode; really?: Try }[] = [
+  { text: `The room goes dark. ${teller} tells a story, and stops just before the ending.`, cloth: "jamun", picture: <MeeraPicture />, really: { href: "/demo/try", label: "Tell your own story" } },
   { text: `In the morning ${child} reads it again, in English and in Hindi, and learns 3 words.`, cloth: "peacock", picture: <CrowPicture card={1} /> },
-  { text: `“And then?” Only ${teller} knows, so ${child} calls.`, cloth: "kokum", picture: <NaniPicture /> },
+  { text: `“And then?” Only ${teller} knows, so ${child} calls.`, cloth: "kokum", picture: <NaniPicture />, really: { href: "/demo/ring", label: "Make a real call" } },
   { text: "After the call, the child draws how it ended. You can draw too.", cloth: "indigo", picture: <PencilPicture /> },
-  { text: "Stories and drawings stay together, for the family only.", cloth: "jamun", picture: <BookPicture /> },
+  { text: "Stories and drawings stay together, for the family only.", cloth: "jamun", picture: <BookPicture />, really: { href: "/demo/recipe", label: "Cook from her handwriting" } },
 ];
 
 /**
@@ -36,11 +38,8 @@ export default function Sample() {
             <p className="mt-3 max-w-[46ch] text-lg text-soft lg:text-xl">
               {child} and {teller} are made up. Walk through one of their stories and see how Nearhome works. You need no account.
             </p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-6">
               <ButtonLink href={steps[0].href}>Start with bedtime</ButtonLink>
-              <ButtonLink href="/demo/try" look="plain">
-                Try it with your voice
-              </ButtonLink>
             </div>
           </div>
           <figure className="hidden text-center md:block">
@@ -53,10 +52,10 @@ export default function Sample() {
 
         <ol className="grid gap-y-3 max-md:relative max-md:before:absolute max-md:before:inset-y-12 max-md:before:left-[2.9rem] max-md:before:border-l-2 max-md:before:border-dashed max-md:before:border-ink/30 md:grid-cols-6 md:gap-4 lg:grid-cols-5 short:grid-cols-6">
           {steps.map(({ name, href }, i) => (
-            <li key={name} className={`relative lg:col-span-1 ${i < 2 ? "md:col-span-3" : "md:col-span-2"} ${i < 2 ? "short:col-span-3" : "short:col-span-2"}`}>
+            <li key={name} className={`relative flex flex-col gap-1 lg:col-span-1 ${i < 2 ? "md:col-span-3" : "md:col-span-2"} ${i < 2 ? "short:col-span-3" : "short:col-span-2"}`}>
               <Link
                 href={href}
-                className={`flex h-full items-center gap-4 rounded-3xl py-2 text-ink no-underline transition-transform duration-150 ease-settle active:scale-[0.98] md:gap-5 md:p-6 md:text-day lg:flex-col lg:items-start lg:p-5 ${i < 2 ? "" : "md:flex-col md:items-start"} md:stitched ${step[what[i].cloth]}`}
+                className={`flex flex-1 items-center gap-4 rounded-3xl py-2 text-ink no-underline transition-transform duration-150 ease-settle active:scale-[0.98] md:gap-5 md:p-6 md:text-day lg:flex-col lg:items-start lg:p-5 ${i < 2 ? "" : "md:flex-col md:items-start"} md:stitched ${step[what[i].cloth]}`}
               >
                 <span className="shrink-0 rounded-full bg-day md:hidden">
                   <Hoop lamp={false} className="w-24">
@@ -71,10 +70,15 @@ export default function Sample() {
                   <span className="mt-1 block text-soft md:text-day/90 lg:text-base">{what[i].text}</span>
                 </span>
               </Link>
+              {what[i].really && (
+                // Beside the thread on a phone, under the cloth from a tablet on. Nothing in it is made up.
+                <Link href={what[i].really.href} className="ml-28 inline-flex min-h-12 items-center self-start font-semibold text-leaf underline underline-offset-4 md:ml-2">
+                  {what[i].really.label}
+                </Link>
+              )}
             </li>
           ))}
         </ol>
-        <ForReal />
       </div>
       <SiteFooter />
     </SampleFrame>

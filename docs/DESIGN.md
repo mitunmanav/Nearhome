@@ -4,7 +4,11 @@
 
 The line draws itself, and stops before it closes. The gap is the ending. Only a call can fill it. When the child draws the ending, the line closes into a loop, once. That is the one big moment.
 
-You see it today in the logo, on the front page, in the voice line while recording, around the picture of every story, and in the family book. There a story with a drawing has a closed line. The piece that closes it is lamp yellow, because the ending was the missing piece.
+## One thread through the screens
+
+Kids mode reads as one story thread, never a menu of features: story, bedtime, "And then?", the call, the drawing, the family book. The front page shows these as five patches in that order, and only the call and the drawing get large pictures, because they are the two big moments. In the sample family, each thing a visitor can try for real sits in the step it belongs to: their own story with bedtime, a real call with the call, a recipe with the family book. In the child's room the newest story carries its one next step, from what is saved: ask the grandparent, then draw the ending, then see it in the family book. A call is not saved for a story, so it is never a step there.
+
+You see the line today in the logo, on the front page, in the voice line while recording, around the picture of every story, and in the family book. There a story with a drawing has a closed line. The piece that closes it is lamp yellow, because the ending was the missing piece.
 
 ## The look: a grandmother's quilt
 
@@ -64,9 +68,9 @@ Until a font has loaded, a system font stands in at nearly the same width, so li
 
 | Screen | Phone | Tablet | Laptop |
 | --- | --- | --- | --- |
-| Front page | Words, the hoop with both of them in it, two buttons | One tall evening picture, words below it | One wide evening: her house on the left, the child's window on the right, the line between them |
+| Front page | Words, the hoop with both of them in it, two buttons. Below, the five steps as patches, one under the other | One tall evening picture, words below it. Three small steps in a row, then the call and the drawing side by side | One wide evening: her house on the left, the child's window on the right, the line between them. Steps as on a tablet |
 | Sample family | Steps on top, a list to start from | Steps on top with names, five patches | Steps beside the content |
-| Story room | Newest story as a tall patch, the others as rows | Newest across the page, two columns below | Newest is large, the others beside it |
+| Story room | Newest story as a tall patch with its next step, the others as rows | Newest across the page with its next step, two columns below | Newest is large with its next step, the others beside it |
 | Story cards | Picture above the words | A large picture above the words | Picture on the left, words on the right |
 | Bedtime | Hoop in the middle | The same, larger | Hoop left, words right |
 | Family page | What waits for a yes, stories, then people | Stories left, people right | The same, and waiting stories in pairs on a wide one |
