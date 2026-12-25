@@ -7,10 +7,13 @@ import { waitingQuestions } from "@/features/ask/queries";
 import { TellRoom } from "@/features/ask/tell-room";
 import { newestDrawing } from "@/features/book/queries";
 import { callProps } from "@/features/call/call-props";
-import { childrenFor } from "@/features/family/names";
+import { childrenFor, joinNames } from "@/features/family/names";
 import { requireRole } from "@/features/family/queries";
 import { elderText } from "@/features/story/elder-text";
 import { RemoveButton } from "@/features/story/remove-button";
+import { GoodTimes } from "@/features/teaser/good-times";
+import { PlanLine } from "@/features/teaser/plan-line";
+import { forElder } from "@/features/teaser/queries";
 import { serverClient } from "@/lib/supabase/server";
 import { clothLook, type Cloth } from "@/ui/art/cloth";
 import { Hoop } from "@/ui/art/hoop";
@@ -32,7 +35,9 @@ export default async function TellPage({ searchParams }: PageProps<"/tell">) {
   const { childName, several } = childrenFor(teller, people);
 
   const db = await serverClient();
-  const [questions, drawing, { data: told }] = await Promise.all([
+  // "For grown-ups" is between the grandparent and the parents, on the grandparent's own phone.
+  const grownUps = !isParent && !teller.calls_off;
+  const [questions, drawing, { data: told }, mine] = await Promise.all([
     waitingQuestions(teller.id),
     isParent ? null : newestDrawing().catch(() => null),
     db
@@ -42,13 +47,18 @@ export default async function TellPage({ searchParams }: PageProps<"/tell">) {
       .neq("status", "uploading")
       .order("created_at", { ascending: false })
       .limit(20),
+    grownUps ? forElder(teller.id) : null,
   ]);
 
   const { text, lang } = elderText(teller.language);
   const day = new Intl.DateTimeFormat(teller.language, { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+  const parents = people.filter((p) => p.role === "parent");
+  const parentName = joinNames(parents.map((p) => p.display_name), lang);
+  const nameOf = (id: string) => parents.find((p) => p.id === id)?.display_name ?? parentName;
 
   return (
     <Page wide home="/open" aside={isParent && <ButtonLink href="/home" look="quiet">Back to family</ButtonLink>}>
+      {mine && <PlanLine language={teller.language} plans={mine.plans.map((plan) => ({ id: plan.id, callAt: plan.callAt, caller: nameOf(plan.callerId) }))} />}
       <TellRoom
         questions={questions ?? []}
         drawing={drawing}
@@ -62,9 +72,15 @@ export default async function TellPage({ searchParams }: PageProps<"/tell">) {
         call={isParent ? null : callProps(me, people, me)}
       />
       {!isParent && (
-        <div lang={lang} className="mt-10 grid gap-3 sm:grid-cols-2 md:mt-14 md:gap-4">
+        <div lang={lang} className={`mt-10 grid gap-3 sm:grid-cols-2 md:mt-14 md:gap-4 ${grownUps && parents.length > 0 ? "xl:grid-cols-3" : ""}`}>
           <Way href="/book" label={text.book.link} cloth="jamun" picture={<BookPicture />} />
           <Way href="/recipes/new" label={text.recipe.link} cloth="peacock" picture={<Place name="kitchen" />} />
+          {grownUps && parents.length > 0 && <Way href="/tell/teaser" label={text.teaser.link(parentName)} cloth="kokum" picture={<Place name="roofs" />} />}
+        </div>
+      )}
+      {mine && (
+        <div className="mt-6 md:mt-8">
+          <GoodTimes memberId={teller.id} language={teller.language} parts={mine.times?.parts ?? []} />
         </div>
       )}
       {!isParent && told && told.length > 0 && (

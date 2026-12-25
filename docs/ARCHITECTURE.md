@@ -118,6 +118,18 @@ When a call ends well, the family's side offers "Draw the ending". The address o
 
 **Drawing read aloud.** Under a drawing of their own story, a grandparent finds a button if a parent agreed. `POST /api/drawings/<id>/words` asks the database, sends the picture to Gemma, translates the answer and has it spoken. Text and sound are kept with the drawing, so it is paid once. The consent is asked again between the steps. Code: `src/features/aloud`.
 
+## For grown-ups
+
+The same trick for the parent, who is the grandparent's own busy son or daughter. Code: `src/features/teaser`.
+
+1. On `/tell`, a grandparent whose calls are on finds "Something for Priya". `/tell/teaser` records up to 20 seconds with the story's own recorder, listening and sending again: `useRecorder` with a shorter limit, `RecordingScreen`, `Listen`, `useSendAgain`. The phone keeps it in its own storage until it is sent. Row first, then file, as for a drawing. No Sarvam step: a teaser needs no text.
+2. `/home` shows the newest teaser of each grandparent at the top, while it waits and for 3 days after it was heard. A teaser shows once its file is there. It plays with `useStorySound` and `useLockScreen` from bedtime, so it goes on with the screen locked. Played to the end, it is marked heard.
+3. "Call now" opens the call screen, which offers the phone's own call where that is better. "Call later" offers the next three good times. A good time is a part of the grandparent's day (10 AM, 3 PM, 8 PM), worked out in their own time zone, then shown in the parent's (`times.ts`, no library). A tap saves a plan, then offers an `.ics` file made in the browser (`calendar.ts`) and a WhatsApp message in the grandparent's language.
+4. `/tell` shows "Priya will call: Tomorrow, 8:00 PM" in the time of the grandparent's own phone, and three buttons for good times. Each tap saves them with that phone's time zone.
+5. Calls off: no teaser button, no good times, no plan and no call buttons. A teaser from before still plays for the parent.
+
+The sample is `/demo/grown-ups`. It calls nobody and sends nothing. Its sound isn't made yet, so the page says so and shows the words. It is not linked from the front page or `/demo` yet.
+
 ## Spoken setup
 
 On the family form a parent may say the names. The page sends up to 25 seconds of sound to `POST /api/setup/names`. Dictate writes them down, code keeps only what looks like a name or a known language, and the form is filled in. Nothing is saved until the parent does it. The recording is kept nowhere. Code: `spoken.ts` and `say-names.tsx` in `src/features/family`.
@@ -144,7 +156,7 @@ One try a day in each browser is only a polite limit. The real one is the visito
 
 ```
 src/app          pages and routes, kept thin
-src/features     one folder for each part: family, record, story, kid, ask, call, draw, book, aloud, recipe, sample
+src/features     one folder for each part: family, record, story, kid, ask, call, draw, book, aloud, recipe, sample, teaser
 src/lib          Sarvam and Supabase clients, languages, settings
 src/ui           shared buttons, fields, layout
 supabase         tables, access rules, their tests, mails
@@ -160,6 +172,7 @@ Pages call features, features call lib. Never the other way.
 | `/` | Anyone | Front page |
 | `/demo`, and `bedtime`, `story`, `call`, `draw`, `book` under it | Anyone | The sample family, step by step |
 | `/demo/try` | Anyone | Turn half a minute of your own story into cards |
+| `/demo/grown-ups` | Anyone | The sample of "For grown-ups". Not linked yet |
 | `/how-it-works`, `/faq`, `/privacy` | Anyone | Help for families. The words are in `src/features/help` |
 | `/start`, `/start/forgot`, `/confirm`, `/password` | Parent | Account, mail links, password |
 | `/open` | Everyone | Sends each person to their own screen |
@@ -171,6 +184,7 @@ Pages call features, features call lib. Never the other way.
 | `/j/<token>` | Grandparent, child | Opens a private link |
 | `/tell` | Grandparent, or a parent beside them | Records a story |
 | `/tell/stories/<id>` | Grandparent | What the computer wrote of their own story |
+| `/tell/teaser` | Grandparent | Records a teaser for the parents, and removes one |
 | `/kid`, `/kid/stories/<id>` | Child, or a parent | Story room and cards |
 | `/kid/stories/<id>/bedtime` | Child, or a parent | Dark screen that plays the bedtime copy |
 | `/kid/stories/<id>/draw` | Child, or a parent | Draw the ending, or use a photo |

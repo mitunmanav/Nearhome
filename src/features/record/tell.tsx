@@ -12,8 +12,8 @@ import { PlayMark } from "@/ui/play-mark";
 import { clock, plainType, soundLength } from "./format";
 import { findKept, forget, isKept, keep, type Recording } from "./kept";
 import { sendRecording } from "./send";
+import { RecordingScreen } from "./recording-screen";
 import { longestSeconds, useRecorder, type Take } from "./use-recorder";
-import { VoiceLine } from "./voice-line";
 
 type Props = {
   /** The child, or all children of the family. */
@@ -129,21 +129,7 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
   useSendAgain(waits ? recording.id : null, hold || listening, () => void go(false));
 
   if (recorder.state === "recording") {
-    return (
-      <div lang={lang} className="animate-arrive fixed inset-0 z-10 flex flex-col items-center justify-between gap-6 overflow-y-auto bg-night px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))] short:grid short:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] short:content-center-safe short:items-center short:gap-x-8 short:px-[max(2rem,env(safe-area-inset-left),env(safe-area-inset-right))] short:py-4 text-center text-day">
-        <div>
-          <p className="font-heading text-6xl font-bold tabular-nums">{clock(recorder.seconds)}</p>
-          <p className="mt-2 text-xl text-day/80">{text.hint}</p>
-        </div>
-        <VoiceLine sound={recorder.sound} />
-        <button type="button" onClick={recorder.stop} className="flex flex-col items-center gap-5 text-day short:col-start-2 short:row-span-2 short:row-start-1 short:gap-3">
-          <span className="grid size-36 place-items-center rounded-full border-4 border-lamp transition-transform active:scale-95">
-            <span className="size-14 rounded-xl bg-lamp" />
-          </span>
-          <span className="text-2xl font-semibold short:text-xl">{text.stop}</span>
-        </button>
-      </div>
-    );
+    return <RecordingScreen lang={lang} seconds={recorder.seconds} sound={recorder.sound} hint={text.hint} stop={text.stop} onStop={recorder.stop} />;
   }
 
   if (recording && sending === "sent") {
