@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { callAddress } from "@/features/call/call-props";
+import { CallsSwitch } from "@/features/call/calls-switch";
 import { signOut } from "@/features/family/actions";
 import { LinkButton } from "@/features/family/link-button";
 import { callName, requireRole } from "@/features/family/queries";
@@ -82,6 +84,12 @@ export default async function Home() {
           <ButtonLink href={`/tell?for=${elder.id}`} look="quiet">
             Record on this phone
           </ButtonLink>
+          {!elder.calls_off && (
+            <ButtonLink href={callAddress(elder.id)} look="quiet">
+              Call {callName(elder)}
+            </ButtonLink>
+          )}
+          <CallsSwitch elderId={elder.id} name={callName(elder)} childName={childName} off={elder.calls_off} />
         </Person>
       ))}
 

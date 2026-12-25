@@ -4,6 +4,7 @@ insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000a1'), -- parent A
   ('00000000-0000-0000-0000-0000000000a2'), -- grandparent A
   ('00000000-0000-0000-0000-0000000000a3'), -- child A
+  ('00000000-0000-0000-0000-0000000000a4'), -- second grandparent A
   ('00000000-0000-0000-0000-0000000000b1'), -- parent B
   ('00000000-0000-0000-0000-0000000000c1'); -- stranger
 
@@ -41,6 +42,30 @@ create function t.story(story text, fam text, teller text) returns void language
     values (story::uuid, t.get(fam)::uuid, t.get(teller)::uuid, 'hi-IN', t.get(fam) || '/stories/' || story || '/recording.webm', 'audio/webm') $$;
 create function t.ask(fam text, story text, who text) returns void language sql as $$
   insert into public.questions (family_id, story_id, asker_id) values (t.get(fam)::uuid, story::uuid, t.get(who)::uuid) $$;
+
+-- Realtime reads and writes a trial message in the name of the phone that joins.
+create function t.hears(line text, kind text default 'broadcast') returns boolean language plpgsql as $$
+begin
+  perform set_config('realtime.topic', line, false);
+  return exists (select 1 from realtime.messages where extension = kind);
+end $$;
+create function t.speaks(line text, kind text default 'broadcast') returns void language plpgsql as $$
+begin
+  perform set_config('realtime.topic', line, false);
+  insert into realtime.messages (topic, extension, payload, event, private) values (coalesce(line, ''), kind, '{}', 'call', true);
+end $$;
+create function t.line_open(line text, label text) returns void language plpgsql as $$
+begin
+  perform t.speaks(line);
+  perform t.speaks(line, 'presence');
+  perform t.check(t.hears(line) and t.hears(line, 'presence'), label || ' hears the line');
+end $$;
+create function t.line_shut(line text, label text) returns void language plpgsql as $$
+begin
+  perform t.refused(format('select t.speaks(%L)', line), label || ' speaks', 'row-level security');
+  perform t.refused(format('select t.speaks(%L, ''presence'')', line), label || ' shows presence', 'row-level security');
+  perform t.check(not t.hears(line) and not t.hears(line, 'presence'), label || ' hears nothing');
+end $$;
 
 set role authenticated;
 
@@ -200,6 +225,66 @@ select t.login('a1');
 select t.ask('famA', '11111111-1111-1111-1111-111111111111', 'anu');
 select t.check((select count(*) = 2 and count(heard_at) = 1 from public.questions), 'parent may ask again once it was heard');
 
+-- The call line: the grandparent's own phone, and child and parents of the same family
+reset role;
+insert into realtime.messages (topic, extension) values ('x', 'broadcast'), ('x', 'presence'), ('x', 'postgres_changes');
+insert into public.members (family_id, user_id, role, display_name)
+  values (t.get('famA')::uuid, '00000000-0000-0000-0000-0000000000a4', 'grandparent', 'Raghav');
+select t.keep('nana', (select id::text from public.members where display_name = 'Raghav'));
+select t.keep('line', 'call:' || t.get('nani'));
+set role authenticated;
+select t.login('a1');
+select t.line_open(t.get('line'), 'parent');
+select t.line_open('call:' || t.get('nana'), 'parent, second line');
+select t.check(not t.hears(t.get('line'), 'postgres_changes'), 'only call messages go over the line');
+select t.refused(format('select t.speaks(%L, ''postgres_changes'')', t.get('line')), 'another kind of message', 'row-level security');
+select t.login('a3', true);
+select t.line_open(t.get('line'), 'child');
+select t.login('a2', true);
+select t.line_open(t.get('line'), 'grandparent');
+select t.line_shut('call:' || t.get('nana'), 'grandparent on another grandparent''s line');
+select t.login('a4', true);
+select t.line_open('call:' || t.get('nana'), 'second grandparent');
+select t.line_shut(t.get('line'), 'second grandparent on the first one''s line');
+select t.login('b1');
+select t.line_shut(t.get('line'), 'other parent');
+select t.line_open('call:' || t.get('mina'), 'other parent on their own line');
+select t.login('c1', true);
+select t.line_shut(t.get('line'), 'stranger');
+-- Odd topics are refused like any other, and never as an error of the check itself
+select t.login('a1');
+select t.line_shut(odd, 'odd topic ' || coalesce(quote_literal(odd), 'null')) from unnest(array[
+  null, '', 'call', 'call:', 'call:x', 'call:*', 'call:%', t.get('nani'), 'room:' || t.get('nani'), 'Call:' || t.get('nani'),
+  ' ' || t.get('line'), t.get('line') || ' ', t.get('line') || E'\n', t.get('line') || ':x', upper(t.get('line')),
+  'call:' || replace(t.get('nani'), '-', ''), 'call:{' || t.get('nani') || '}', 'call:' || t.get('line'),
+  'call:' || t.get('famA'), 'call:' || t.get('meera'), 'call:' || t.get('anu'), 'call:' || gen_random_uuid()::text
+]) as odd;
+select t.refused(format('select private.call_member(%L)', t.get('line')), 'topic reader by hand', 'permission denied');
+
+-- Only a parent switches calls off, and then the line is shut for everyone
+select t.login('a2', true);
+select t.refused('update public.members set calls_off = true', 'grandparent switches calls off');
+select t.login('a3', true);
+select t.refused('update public.members set calls_off = true', 'child switches calls off');
+select t.login('b1');
+select t.refused(format('update public.members set calls_off = true where id = %L', t.get('nani')), 'other parent switches calls off');
+select t.login('a1');
+select t.refused(format('update public.members set calls_off = true where id = %L', t.get('meera')), 'calls off for a child', 'members_calls_off_check');
+update public.members set calls_off = true where id = t.get('nani')::uuid;
+select t.line_shut(t.get('line'), 'parent, calls off');
+select t.line_open('call:' || t.get('nana'), 'parent, the other line stays');
+select t.login('a2', true);
+select t.line_shut(t.get('line'), 'grandparent, calls off');
+select t.login('a3', true);
+select t.line_shut(t.get('line'), 'child, calls off');
+select t.check((select count(*) from public.stories) = 1, 'the story stays when calls are off');
+select t.login('a1');
+update public.members set calls_off = false where id = t.get('nani')::uuid;
+select t.line_open(t.get('line'), 'parent, calls on again');
+reset role;
+delete from public.members where id = t.get('nana')::uuid;
+set role authenticated;
+
 -- Outsiders: other parent, stranger, nobody
 reset role;
 create function t.sees_nothing(label text) returns void language plpgsql as $$
@@ -242,6 +327,8 @@ select t.refused('select * from public.story_transcripts', 'signed out reads wha
 select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story')$$, 'signed out spends', 'permission denied');
 select t.refused('select * from public.questions', 'signed out reads questions', 'permission denied');
 select t.refused(format('select public.hear_question(%L)', t.get('q1')), 'signed out marks a question heard', 'permission denied');
+select t.line_shut(t.get('line'), 'signed out');
+select t.refused(format('select private.may_use_call(%L)', t.get('line')), 'signed out asks about a line', 'permission denied');
 select t.check(public.peek_invite('x') is null, 'signed out may peek with a token only');
 
 -- Limits

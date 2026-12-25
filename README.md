@@ -16,7 +16,7 @@ Many children cannot speak their grandparents' language well, and calls get shor
 2. The grandparent taps once, records a story, and stops before the ending. No app, no password.
 3. Sarvam turns the recording into story cards with English, and three words to learn.
 4. The parent listens first and says yes.
-5. The child hears the real voice, and calls to find out what happened.
+5. The child hears the real voice, and calls to find out what happened. The call runs in the browser, straight between two phones.
 
 ## Built with
 
@@ -33,6 +33,7 @@ You need Node 22 and free accounts on [Supabase](https://supabase.com) and [Verc
 5. **Set your address.** In Supabase, open Authentication, then URL Configuration. Set **Site URL** to your site, with no `/` at the end. Add the same address followed by `/**` under **Redirect URLs**.
 6. **Connect mail.** Supabase's own mail service only writes to your own team. Connect any mail service under Authentication, then Emails, then SMTP Settings. If the service can track links, turn that off, because it breaks them.
 7. **Use our mails.** Under Authentication, then Emails, paste `supabase/mail/confirm-sign-up.html` into **Confirm sign up** and `supabase/mail/reset-password.html` into **Reset password**. These links work in any browser, and mail scanners can't use them up.
+8. **Get calls ready.** In Supabase, open Realtime, then Settings, and turn off **Allow public access**. Then make an account at [Metered](https://www.metered.ca) and add `METERED_DOMAIN` and `METERED_SECRET_KEY` in Vercel. Metered is optional, but without it some calls on mobile data can't connect.
 
 Open `/setup-check` on your site to see what is still missing.
 
@@ -48,7 +49,7 @@ To run it on your computer, copy `.env.example` to `.env.local`, fill it in, and
 
 ## Privacy
 
-Only family members can open a family's stories, and a parent hears each story before the child does. Recordings go to Sarvam to be turned into text. [Read more](docs/PRIVACY.md).
+Only family members can open a family's stories, and a parent hears each story before the child does. Recordings go to Sarvam to be turned into text. Calls are encrypted and never recorded. [Read more](docs/PRIVACY.md).
 
 ## License
 

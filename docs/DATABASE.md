@@ -7,7 +7,7 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | Table | Holds |
 | --- | --- |
 | `families` | Name and owner |
-| `members` | Person, role (`parent`, `child`, `grandparent`), language, what the child calls them, linked sign-in |
+| `members` | Person, role (`parent`, `child`, `grandparent`), language, what the child calls them, linked sign-in. `calls_off` for a grandparent who isn't to be called |
 | `invites` | Hash of the link's secret, person, expiry, when it was opened or replaced |
 | `consents` | Who agreed to what, and when. `recording` is noted when a grandparent opens their link |
 | `stories` | Status, recording path, stop point, path of the bedtime copy, approval |
@@ -18,7 +18,7 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | `usage_events` | What was used, for which story, estimated cost, number of tries, and the family's owner. Stays when the family is deleted |
 | `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, 6 tries for one item, 3 families for one parent |
 
-Still to add: calls, drawings.
+Still to add: drawings. Calls leave no trace in the database.
 
 ## Who may do what
 
@@ -40,6 +40,8 @@ Row level security is on for every table. Someone outside the family can read an
 | See questions | Yes | Yes | Yes |
 | Ask "And then?" about an approved story | As themselves | No | As themselves |
 | Mark a question heard | No | About own stories | No |
+| Use a grandparent's call line | Yes | Their own | Yes |
+| Switch calls off or on | Yes | No | No |
 | See usage | Yes | No | No |
 
 A visitor who is not signed in can do one thing: look up a private link with its full secret, and see first names.
@@ -47,6 +49,12 @@ A visitor who is not signed in can do one thing: look up a private link with its
 **Approval and the bedtime copy go together.** A trigger on `stories` refuses approval without `kid_audio_path`. If the stop point moves and no new copy comes with it, the trigger clears both, so the child never hears an old cut.
 
 **One waiting question for a story.** A unique index refuses a second one, so asking twice or on two screens is harmless. Once it is heard, the family may ask again. Nobody can change or remove a question by hand. Questions go when their story or their asker is removed.
+
+**The call line** is a private Realtime channel named `call:<member id>`. Two policies on `realtime.messages` ask `private.may_use_call`, for listening and for speaking. A topic that isn't exactly in this form is refused.
+
+- Realtime asks only when a phone joins, or gets a new sign-in token, and keeps the answer until then. So after calls are switched off, or a person moves to a new phone, an open page can stay on the line until its token is renewed, an hour at most by default. New pages are refused at once.
+- Supabase owns `realtime.messages` and has row level security on already. A migration that turns it on again fails.
+- The rules only guard private channels. Turn off public ones too, as [Deploy](DEPLOY.md#calls) shows.
 
 ## Functions
 

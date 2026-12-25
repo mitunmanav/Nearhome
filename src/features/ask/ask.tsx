@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
 
 import type { Asked } from "./question";
@@ -10,6 +11,8 @@ export type AskProps = {
   nudge: string;
   /** Says whether a question now waits. */
   send: () => Promise<boolean>;
+  /** The call screen for this grandparent. */
+  call: string;
 };
 
 const never = () => () => undefined;
@@ -21,7 +24,7 @@ type Props = AskProps & {
 };
 
 /** One tap asks the grandparent what happened next. It shows as sent at once, and goes back if it wasn't. */
-export function Ask({ asked, nudge, send, teller, bedtime }: Props) {
+export function Ask({ asked, nudge, send, call, teller, bedtime }: Props) {
   const [now, show] = useOptimistic(asked);
   const [failed, setFailed] = useState(false);
   const [busy, start] = useTransition();
@@ -67,7 +70,10 @@ export function Ask({ asked, nudge, send, teller, bedtime }: Props) {
           Tell {teller} on WhatsApp
         </a>
       )}
-      {/* The call button comes here, for every state. */}
+      {/* Only opens the call screen. Nothing rings and no microphone goes on until the tap there. */}
+      <Link href={call} className={`${quiet} ${fades}`}>
+        Call {teller}
+      </Link>
     </div>
   );
 }

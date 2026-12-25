@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { askFor } from "@/features/ask/ask-for";
 import { callName, requireRole } from "@/features/family/queries";
 import { recordingUrl } from "@/features/story/files";
 import { serverClient } from "@/lib/supabase/server";
@@ -15,7 +16,7 @@ export async function bedtimeStory(id: string) {
   const { data: story } = await db
     .from("stories")
     // Only the bedtime copy. The full recording holds the ending.
-    .select("title, language, kid_audio_path, teller_id")
+    .select("title, kid_audio_path, teller_id")
     .eq("id", id)
     .not("approved_at", "is", null)
     .not("kid_audio_path", "is", null)
@@ -26,7 +27,7 @@ export async function bedtimeStory(id: string) {
   return {
     title: story.title ?? "A new story",
     teller: teller ? callName(teller) : "Your family",
-    language: story.language,
+    ask: await askFor(id, teller),
     url: await recordingUrl(db, story.kid_audio_path),
   };
 }

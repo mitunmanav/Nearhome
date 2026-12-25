@@ -1,0 +1,38 @@
+import type { Member } from "@/lib/supabase/types";
+
+import type { Side } from "./message";
+
+/** What a screen needs for one grandparent's call line. */
+export type CallProps = {
+  elderId: string;
+  side: Side;
+  /** The member on this phone. */
+  me: string;
+  /** The language the grandparent reads. */
+  language: string;
+  /** The person this phone calls. */
+  name: string;
+  /** Everyone in the family, by member id. */
+  names: Record<string, string>;
+};
+
+type Person = Pick<Member, "id" | "role" | "display_name" | "called_as" | "language" | "calls_off">;
+
+const nameOf = (person: Person) => (person.role === "grandparent" ? (person.called_as ?? person.display_name) : person.display_name);
+
+export const callAddress = (elderId: string) => `/call?with=${elderId}`;
+
+/** The line between this person and one grandparent, or nothing if the two can't call each other. */
+export function callProps(me: Person, people: Person[], elder: Person): CallProps | null {
+  if (elder.role !== "grandparent" || elder.calls_off) return null;
+  if (me.role === "grandparent" && me.id !== elder.id) return null;
+  const child = people.find((p) => p.role === "child");
+  return {
+    elderId: elder.id,
+    side: me.role === "grandparent" ? "elder" : "family",
+    me: me.id,
+    language: elder.language,
+    name: me.role === "grandparent" ? (child ? nameOf(child) : "") : nameOf(elder),
+    names: Object.fromEntries(people.map((p) => [p.id, nameOf(p)])),
+  };
+}

@@ -1,6 +1,6 @@
 # Status
 
-As of Dec 25, 2026, with the "And then?" message. If code and this page differ, the code is right. Fix the page.
+As of Dec 25, 2026, with the website call. If code and this page differ, the code is right. Fix the page.
 
 ## Built and really tested
 
@@ -35,13 +35,14 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 - **Child's room:** approved stories, swipe cards, tap to hear the voice.
 - **Bedtime screen:** dark, dims slowly, stops by itself at "And then?". Tried in a desktop browser at phone width with a made-up sound: play, pause, dimming, wake by tap, the end, a slow start, lost internet and an address that stopped working. Not tried signed in, with a real story, or on a real phone. Keeping the screen awake and the lock screen buttons need a real phone.
 - **"And then?" message:** child taps "Ask Nani" on the last card or at the end of bedtime, and can tell the grandparent on WhatsApp. The grandparent's screen shows the question on top and plays it aloud. Tried in a desktop browser at phone width with pretend data and a pretend sound: sending, a failed send, asking in the dark, playing, languages without speech, a parent looking in, and recording while a question waits. Not tried signed in, on a real phone, or with Sarvam's real voice. Its database rules have tests that have not run yet.
+- **Website call:** private voice call between the family's phones and one grandparent. Tried in a desktop browser at phone width, with several pages of one browser, a pretend line between them and a made-up tone as the microphone. Sound arrived on both sides. Also tried: calling and joining from each side, no answer for 45 seconds, a third phone, hanging up, leaving the page, mute, a blocked microphone, a call during a recording, starting the connection again after a pretend drop, and a phone that vanishes. Not tried: Supabase Realtime, signed in, a relay, two real phones, two networks, an iPhone, the ring sound. Its database rules have tests that have not run yet.
+- **Calls off:** a parent can switch off everything that asks to call or write to a grandparent. Stories stay. The words and the switch were tried with pretend data, not with the database.
 - **Grandparent's screens in Hindi, Tamil and Bengali:** need a native speaker's check. So do the spoken questions in all 10 Indian languages, in `src/features/ask/question.ts`. Other languages show English there.
 
 ## Not built
 
 **Main loop**
 
-- **Website call:** private voice call between two phones.
 - **Draw the ending:** and the line that closes into a loop.
 - **Family book:** stories and drawings in one place.
 - **Full sample family:** with voice, and a safe way for visitors to try recording.
@@ -61,7 +62,7 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 - Delete the whole family from the app, files included.
 - Correct card text, and a "sounds wrong" button.
 - The child's own voice in "And then?", with the parent's yes.
-- A new question shows only when the grandparent's page is open or opened again. A closed page can't be told, so the child's phone offers WhatsApp.
+- A new question or call shows only when the page is open or opened again. A closed page can't be told, so the caller's phone offers WhatsApp.
 - Send again by itself when the signal comes back. Today a person taps send.
 - Loading shapes on story and recording pages. Moves between screens.
 - Browser tests with a pretend microphone, and a scan for leaked keys.
@@ -71,6 +72,7 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 - Sign-ins for private links, and the site address, in Supabase.
 - A mail service, then the two mail texts in `supabase/mail`.
 - A Sarvam key.
+- The two Realtime steps for calls, and a relay account at Metered. Without the relay, some calls on mobile data won't connect.
 
 Steps are in the [main README](../README.md#set-up-your-own). `/setup-check` shows what is left.
 
@@ -78,7 +80,7 @@ Steps are in the [main README](../README.md#set-up-your-own). `/setup-check` sho
 
 1. Finish setup. Then run the whole loop on two real phones: sign up, link, record, approve, listen.
 2. Send one real story through Sarvam. Compare its answers with the shapes in `src/lib/sarvam`, and fix what differs.
-3. Website call.
+3. Make a call between two real phones, one on Wi-Fi and one on mobile data.
 4. Drawing and family book.
 5. Full sample family.
 6. Extras, in the order in the [plan](PLAN.md#if-time-runs-out).

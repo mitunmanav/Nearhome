@@ -2,18 +2,20 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { z } from "zod";
 
+import { callServers, relaySettings } from "@/features/call/relay";
 import { supabaseIsSet, supabaseKey, supabaseUrl } from "@/lib/env";
 import { Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "Setup check", robots: { index: false } };
 
-/** "ask" is for things that only a real try can show. */
-type Check = { name: string; state: "done" | "missing" | "ask"; note: string };
+/** "ask" is for things that only a real try can show. "extra" is for things that work without, but better with. */
+type Check = { name: string; state: "done" | "missing" | "ask" | "extra"; note: string };
 
 const states = {
   done: { label: "Done", color: "text-leaf" },
   missing: { label: "Missing", color: "text-alarm" },
   ask: { label: "Try it", color: "text-soft" },
+  extra: { label: "Optional, but advised", color: "text-soft" },
 };
 
 const authSettings = z.object({ external: z.object({ anonymous_users: z.boolean() }), mailer_autoconfirm: z.boolean() });
@@ -30,9 +32,10 @@ async function ask(path: string, init?: RequestInit) {
 }
 
 async function runChecks(): Promise<Check[]> {
-  const [settingsReply, tablesReply] = await Promise.all([
+  const [settingsReply, tablesReply, relay] = await Promise.all([
     ask("/auth/v1/settings"),
     ask("/rest/v1/rpc/peek_invite", { method: "POST", body: JSON.stringify({ token: "0".repeat(32) }) }),
+    relaySettings() ? callServers().then((found) => found.relay) : null,
   ]);
   const settings = authSettings.safeParse(await settingsReply?.json().catch(() => null)).data;
 
@@ -47,6 +50,14 @@ async function runChecks(): Promise<Check[]> {
       ? { name: "Parents confirm their email", state: "missing", note: `${signInPage} Open Email, turn on Confirm email and save. Connect a mail service first, or nobody gets the mail.` }
       : { name: "Sign-up mail arrives", state: "ask", note: "Make an account with your own email. If no mail comes, connect a mail service in Supabase, as the README shows." },
     { name: "Sarvam key", state: yes(Boolean(process.env.SARVAM_API_KEY)), note: "Add SARVAM_API_KEY in your hosting settings, then deploy again. Recording works without it, cards wait for it." },
+    {
+      name: "Relay for calls",
+      state: relay === null ? "extra" : yes(relay),
+      note:
+        relay === null
+          ? "Calls work without it on many networks, but often not on mobile data. Make an account at Metered, add METERED_DOMAIN and METERED_SECRET_KEY in your hosting settings, then deploy again."
+          : "Metered didn't answer. Check METERED_DOMAIN and METERED_SECRET_KEY. Until then, calls work only on networks that let two phones connect directly.",
+    },
   ];
 }
 

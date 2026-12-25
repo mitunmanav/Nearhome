@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { waitingQuestions } from "@/features/ask/queries";
 import { TellRoom } from "@/features/ask/tell-room";
+import { callProps } from "@/features/call/call-props";
 import { requireRole } from "@/features/family/queries";
 import { elderText } from "@/features/story/elder-text";
 import { RemoveButton } from "@/features/story/remove-button";
@@ -43,6 +44,9 @@ export default async function TellPage({ searchParams }: PageProps<"/tell">) {
         childName={child?.display_name ?? ""}
         teller={{ id: teller.id, familyId: teller.family_id, language: teller.language }}
         canUseFile={isParent}
+        calls={!teller.calls_off}
+        // Only the grandparent's own phone answers for them.
+        call={isParent ? null : callProps(me, people, me)}
       />
       {!isParent && told && told.length > 0 && (
         <section lang={lang} className="mt-14 border-t-2 border-line pt-6">

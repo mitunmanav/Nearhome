@@ -1,0 +1,213 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+
+import { UnfinishedLine } from "@/features/kid/unfinished-line";
+import { clock } from "@/features/record/format";
+import { elderText } from "@/features/story/elder-text";
+
+import type { CallProps } from "./call-props";
+import { familyText, type CallText } from "./family-text";
+import type { Room, View } from "./room";
+import { inCall, noAnswerMs, type End } from "./steps";
+
+/** The words for the person on this phone, and the language they are in. */
+export function callWords({ side, language }: Pick<CallProps, "side" | "language">): { text: CallText; lang: string } {
+  if (side === "family") return { text: familyText, lang: "en" };
+  const { text, lang } = elderText(language);
+  return { text: text.call, lang };
+}
+
+const never = () => () => undefined;
+/** A line that is open takes a moment. Say nothing before that. */
+const lineSlowMs = 6_000;
+
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
+type Props = { room: Room; view: View; call: CallProps; back: ReactNode };
+
+/** The whole call on one dark screen, for both sides. It fills the phone until the call is closed. */
+export function CallScreen({ room, view, call, back }: Props) {
+  const { text, lang } = callWords(call);
+  const now = useNow();
+  const site = useSyncExternalStore(never, () => window.location.origin, () => "");
+
+  const other = (id: string | null | undefined) => (id && call.names[id]) || call.name;
+  const who = other(view.who);
+  // The other person reads this message, so it is in their language. It holds the plain address only.
+  const nudge = elderText(call.side === "family" ? call.language : "en-IN").text.callNudge;
+  const whatsapp = (
+    <a
+      href={`https://wa.me/?text=${encodeURIComponent(`${nudge} ${site}/call`)}`}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex min-h-16 items-center justify-center rounded-full border-2 border-lamp px-7 py-2 text-xl font-semibold text-day no-underline transition-transform active:scale-[0.97]"
+    >
+      {text.tell(who)}
+    </a>
+  );
+  const passed = view.talkingSince === null ? 0 : (now - view.talkingSince) / 1000;
+  const waited = now - view.since;
+
+  let title = "";
+  let more: ReactNode = null;
+  let middle: ReactNode = <UnfinishedLine night width={3} done={1} open={view.stage === "talking"} className={`size-44 ${inCall(view) && view.stage !== "talking" ? "animate-breathe" : ""}`} />;
+  let buttons: ReactNode = null;
+
+  const begin = view.incoming ? (
+    <Round label={text.join} onClick={room.answer} />
+  ) : (
+    <Round label={text.call(call.name)} onClick={room.call} />
+  );
+  const hangUp = (
+    <button type="button" onClick={room.hangUp} className="flex flex-col items-center gap-3">
+      <span className="grid size-24 place-items-center rounded-full bg-alarm text-sheet transition-transform active:scale-95">
+        <PhoneMark down />
+      </span>
+      <span className="text-xl font-semibold">{text.hangUp}</span>
+    </button>
+  );
+
+  switch (view.stage) {
+    case "idle":
+      title = view.incoming ? text.waits(other(view.incoming.who)) : text.call(call.name);
+      more = (
+        <>
+          {view.blocked ? <p role="alert">{text.noMic}</p> : <p>{text.how}</p>}
+          {view.busyAt !== null && !view.incoming && <p>{text.busy(call.name)}</p>}
+        </>
+      );
+      middle = begin;
+      buttons = back;
+      break;
+
+    case "asking":
+      title = text.asking;
+      buttons = hangUp;
+      break;
+
+    case "ringing":
+      title = text.ringing(who);
+      more = (
+        <p>
+          {!view.lineUp && waited > lineSlowMs
+            ? text.noLine
+            : view.tellingAt !== null && text.telling
+              ? text.telling(who)
+              : waited > noAnswerMs
+                ? text.noAnswer(who)
+                : text.ringingMore(who)}
+        </p>
+      );
+      buttons = (
+        <>
+          {whatsapp}
+          {hangUp}
+        </>
+      );
+      break;
+
+    case "answering":
+    case "connecting":
+      title = who;
+      more = <p>{text.connecting}</p>;
+      buttons = hangUp;
+      break;
+
+    case "talking":
+    case "again":
+      title = who;
+      more = <p>{view.stage === "again" ? text.again : view.muted ? text.muted : ""}</p>;
+      middle = (
+        <div className="grid place-items-center *:col-start-1 *:row-start-1">
+          {middle}
+          <p role="timer" className="font-heading text-4xl font-bold tabular-nums">
+            {clock(passed)}
+          </p>
+        </div>
+      );
+      buttons = (
+        <>
+          {view.stuck && (
+            <button type="button" onClick={room.hearIt} className="min-h-18 w-full rounded-full bg-lamp px-6 text-2xl font-semibold text-ink active:scale-[0.97]">
+              {text.hear}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-pressed={view.muted}
+            onClick={() => room.mute(!view.muted)}
+            className={`inline-flex min-h-16 items-center justify-center rounded-full border-2 px-7 py-2 text-xl font-semibold transition-transform active:scale-[0.97] ${view.muted ? "border-day bg-day text-ink" : "border-day/50"}`}
+          >
+            {view.muted ? text.unmute : text.mute}
+          </button>
+          {hangUp}
+        </>
+      );
+      break;
+
+    case "over":
+      if (view.incoming) {
+        title = text.waits(other(view.incoming.who));
+        middle = begin;
+        buttons = back;
+      } else if (view.end === "done") {
+        title = text.over(who);
+        more = <p>{text.overMore}</p>;
+        // Phase 5: "Draw the ending" comes here on the child's side (call.side === "family").
+        buttons = back;
+      } else {
+        const why: Record<Exclude<End, "done">, string> = {
+          busy: text.busy(who),
+          later: text.later?.(who) ?? text.tired(who),
+          gone: text.gone(who),
+          lost: text.lost,
+          tired: text.tired(who),
+        };
+        title = why[view.end ?? "gone"];
+        middle = begin;
+        buttons = back;
+      }
+      break;
+  }
+
+  return (
+    <div
+      lang={lang}
+      className="animate-arrive fixed inset-0 z-30 flex flex-col items-center justify-between gap-6 overflow-y-auto bg-night px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-day"
+    >
+      <div role="status" className="w-full max-w-md">
+        <h1 className={title.length > 40 ? "text-3xl" : "text-[2.4rem]"}>{title}</h1>
+        <div className="mt-3 flex min-h-8 flex-col gap-3 text-xl text-day/85">{more}</div>
+      </div>
+      {middle}
+      <div className="flex w-full max-w-md flex-col items-center gap-5">{buttons}</div>
+    </div>
+  );
+}
+
+function Round({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="flex flex-col items-center gap-5">
+      <span className="grid size-40 place-items-center rounded-full bg-lamp text-ink transition-transform active:scale-95">
+        <PhoneMark big />
+      </span>
+      <span className="text-2xl font-semibold">{label}</span>
+    </button>
+  );
+}
+
+export function PhoneMark({ big = false, down = false }: { big?: boolean; down?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`${big ? "size-18" : "size-10"} ${down ? "rotate-[135deg]" : ""}`} fill="currentColor" aria-hidden="true">
+      <path d="M6.6 3.2 9 3.6c.5.1.9.5 1 1l.6 3c.1.5-.1 1-.5 1.3L8.5 10.2a13 13 0 0 0 5.3 5.3l1.3-1.6c.3-.4.8-.6 1.3-.5l3 .6c.5.1.9.5 1 1l.4 2.4c.1.7-.3 1.3-1 1.5-.8.2-1.6.3-2.4.3C10 19.2 4.8 14 4.8 6.6c0-.8.1-1.6.3-2.4.2-.7.8-1.1 1.5-1z" />
+    </svg>
+  );
+}

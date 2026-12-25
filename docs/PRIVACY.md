@@ -23,11 +23,18 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 
 How long Sarvam keeps data is set in your own Sarvam account. Check its settings before real families use your copy.
 
+## Calls
+
+- Voice goes encrypted from phone to phone. Nothing is recorded, and no AI listens. The microphone is on only from the tap until the call ends.
+- If two phones can't reach each other directly, a relay from Metered passes the sound on. It stays encrypted, so the relay can't hear it.
+- To connect, the two phones learn each other's internet address. Cloudflare's or Metered's server sees that address too.
+- Supabase passes on who rings and how to connect, through a private line for one family. The app keeps no list of calls.
+
 ## Links
 
 - A private link opens once, on one phone, and stops working after 7 days.
 - Only a scrambled form of its secret is stored.
-- The WhatsApp message a child can send holds only the site's plain address, never a private link.
+- WhatsApp messages about a question or a call hold only the site's plain address, never a private link.
 - Pages opened by a secret link are kept out of search engines and don't pass their address on to other sites.
 
 ## Removing things
@@ -38,7 +45,6 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 
 ## Rules for parts still to come
 
-- **Call:** encrypted between the two phones. No recording, no AI.
 - **Child's voice and drawing:** go to Sarvam only if the parent says yes.
 - **Cloned voice:** never for a child. A grandparent must say yes, and can switch it off.
 - **Sample family:** made-up people. Visitors' tries are deleted after a day.

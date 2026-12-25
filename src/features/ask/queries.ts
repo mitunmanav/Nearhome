@@ -14,6 +14,9 @@ export async function waitingQuestions(tellerId: string): Promise<Question[] | n
   const teller = family?.people.find((p) => p.id === tellerId);
   if (!family || !teller || family.me.role === "child") return null;
 
+  // Hearing a question would ask for a call.
+  if (teller.calls_off) return [];
+
   const db = await serverClient();
   const { data, error } = await db
     .from("questions")

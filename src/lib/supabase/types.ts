@@ -15,6 +15,8 @@ type MemberRow = {
   display_name: string;
   called_as: string | null;
   language: string;
+  /** No call buttons and no "Ask Nani" for this grandparent. Only a parent sets it. */
+  calls_off: boolean;
   created_at: string;
 };
 

@@ -26,7 +26,8 @@ type Props = {
   /** The address of the voice works for an hour. This brings a new one. */
   freshUrl: () => Promise<string | null>;
   back: string;
-  ask: AskProps;
+  /** Nothing if the grandparent isn't to be asked or called. */
+  ask: AskProps | null;
 };
 
 /** One dark screen for falling asleep to a story. No cards and no reading: those wait for the morning. */
@@ -56,7 +57,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask }: Props) {
             <h1 className="text-[2.6rem]">{title}</h1>
             <p className="mt-2 text-xl text-day/80">{teller} tells it</p>
           </div>
-          <div role="status">{ended && <BedtimeEnd teller={teller} />}</div>
+          <div role="status">{ended && <BedtimeEnd teller={teller} rests={!ask} />}</div>
         </div>
 
         <div className="relative grid place-items-center">
@@ -73,8 +74,8 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask }: Props) {
           )}
         </div>
 
-        {/* As tall as the ask button with its answer, so the line stays in its place at the end. */}
-        <div className="flex min-h-24 max-w-80 flex-col">
+        {/* As tall as the buttons with their longest answer, so the line stays in its place at the end. */}
+        <div className="flex min-h-38 max-w-80 flex-col">
           {ended ? (
             // Asking must not light up the room, so this tap doesn't reach `wake`.
             <div
@@ -85,7 +86,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask }: Props) {
               onKeyDown={(event) => event.stopPropagation()}
               className="transition-opacity delay-700 duration-1000 starting:opacity-0"
             >
-              <Ask {...ask} teller={teller} bedtime={{ hidden }} />
+              {ask && <Ask {...ask} teller={teller} bedtime={{ hidden }} />}
             </div>
           ) : (
             <p role="status" className="text-lg">

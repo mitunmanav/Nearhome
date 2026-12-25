@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { callAddress, callProps } from "@/features/call/call-props";
+import { CallWatch } from "@/features/call/incoming";
 import { callName, requireRole } from "@/features/family/queries";
 import { serverClient } from "@/lib/supabase/server";
 import { ButtonLink } from "@/ui/button";
@@ -21,10 +23,14 @@ export default async function KidRoom() {
     .limit(50);
 
   const elders = people.filter((p) => p.role === "grandparent");
+  const lines = elders.flatMap((elder) => callProps(me, people, elder) ?? []);
   const teller = (id: string) => elders.find((p) => p.id === id);
 
   return (
     <Page home="/open" aside={me.role === "parent" && <ButtonLink href="/home" look="quiet">Back to family</ButtonLink>}>
+      {lines.map((line) => (
+        <CallWatch key={line.elderId} call={line} />
+      ))}
       <h1 className="mb-6 text-5xl">{child?.display_name}&apos;s stories</h1>
       {stories?.length ? (
         <ul className="flex flex-col gap-4">
@@ -47,6 +53,15 @@ export default async function KidRoom() {
         <Empty title="No stories yet">
           <p>When {elders[0] ? callName(elders[0]) : "your grandparent"} tells one, it waits for you here.</p>
         </Empty>
+      )}
+      {lines.length > 0 && (
+        <div className="mt-8 flex flex-wrap gap-3">
+          {lines.map((line) => (
+            <ButtonLink key={line.elderId} href={callAddress(line.elderId)} look="plain" className="min-h-16 px-8 text-xl">
+              Call {line.name}
+            </ButtonLink>
+          ))}
+        </div>
       )}
     </Page>
   );

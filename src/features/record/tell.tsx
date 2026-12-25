@@ -17,6 +17,8 @@ type Props = {
   teller: { id: string; familyId: string; language: string };
   /** A parent can also use a voice note that already exists, such as one from WhatsApp. */
   canUseFile?: boolean;
+  /** False if nobody should be asked to call this grandparent, or the other way round. */
+  calls?: boolean;
   /** Told when the microphone goes on and off. */
   onRecording?: (on: boolean) => void;
 };
@@ -24,7 +26,7 @@ type Props = {
 const shortestSeconds = 5;
 
 /** Record, listen, send. One big thing to do at each step. */
-export function Tell({ childName, teller, canUseFile = false, onRecording }: Props) {
+export function Tell({ childName, teller, canUseFile = false, calls = true, onRecording }: Props) {
   const { text, lang } = elderText(teller.language);
   const [recording, setRecording] = useState<Recording | null>(null);
   const [found, setFound] = useState(false);
@@ -121,8 +123,8 @@ export function Tell({ childName, teller, canUseFile = false, onRecording }: Pro
   if (recording && sending === "sent") {
     return (
       <div lang={lang} className="animate-arrive">
-        <h1 className="text-[2.4rem]">{text.sent(childName)}</h1>
-        <p className="mt-3 mb-8 text-xl">{text.sentMore}</p>
+        <h1 className="mb-8 text-[2.4rem]">{text.sent(childName)}</h1>
+        {calls && <p className="-mt-5 mb-8 text-xl">{text.sentMore}</p>}
         <Button look="plain" onClick={begin} className="w-full">
           {text.another}
         </Button>
@@ -149,7 +151,7 @@ export function Tell({ childName, teller, canUseFile = false, onRecording }: Pro
   return (
     <div lang={lang}>
       <h1 className="text-[2.4rem]">{text.asks(childName)}</h1>
-      <p className="mt-3 text-xl">{text.how}</p>
+      <p className="mt-3 text-xl">{calls ? text.how : text.howOnly}</p>
       <button type="button" onClick={begin} disabled={recorder.state === "asking"} className="mt-10 flex w-full flex-col items-center gap-5 disabled:opacity-60">
         <span className="grid size-40 place-items-center rounded-full bg-lamp transition-transform active:scale-95">
           <svg viewBox="0 0 24 24" className="size-18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">

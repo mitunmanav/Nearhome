@@ -10,6 +10,7 @@ import { ButtonLink } from "@/ui/button";
 import { Problem } from "@/ui/layout";
 import { PlayMark } from "@/ui/play-mark";
 
+import { restingEnd } from "./bedtime-end";
 import { UnfinishedLine } from "./unfinished-line";
 
 export type KidStory = {
@@ -24,8 +25,11 @@ export type KidStory = {
 /**
  * One story, one swipe at a time. The line on top grows with each page and
  * never closes: the missing piece is the ending, and only a call has it.
+ *
+ * `ask` is missing for the sample family, who has nobody to ask. It is null for a grandparent
+ * who isn't to be asked or called.
  */
-export function Deck({ story, url, bedtime, ask }: { story: KidStory; url: string | null; bedtime?: string; ask?: AskProps }) {
+export function Deck({ story, url, bedtime, ask }: { story: KidStory; url: string | null; bedtime?: string; ask?: AskProps | null }) {
   const track = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const { play, stop, playing, problem } = useClip(url);
@@ -114,11 +118,14 @@ export function Deck({ story, url, bedtime, ask }: { story: KidStory; url: strin
           </Slide>
         )}
 
-        <Slide label="And then?">
-          <h2 className="text-[3.4rem]">And then?</h2>
-          <p className="mt-4 text-2xl">Only {story.teller} knows the ending.</p>
-          <p className="mt-2 text-xl text-day/80">Ask a grown-up to call {story.teller}, and find out what happened.</p>
-          {/* The sample family has nobody to ask. */}
+        <Slide label={ask === null ? "The end for now" : "And then?"}>
+          <h2 className="text-[3.4rem]">{ask === null ? restingEnd.title : "And then?"}</h2>
+          <p className="mt-4 text-2xl">{ask === null ? restingEnd.more : `Only ${story.teller} knows the ending.`}</p>
+          {ask !== null && (
+            <p className="mt-2 text-xl text-day/80">
+              {ask ? `Ask, or call ${story.teller} and find out what happened.` : `Ask a grown-up to call ${story.teller}, and find out what happened.`}
+            </p>
+          )}
           {ask && (
             <div className="mt-8">
               <Ask {...ask} teller={story.teller} />

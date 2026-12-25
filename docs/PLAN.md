@@ -75,7 +75,7 @@ Spoken setup joins number 1 later. Cloned voice for translated messages comes on
 
 ## What will not be perfect
 
-- **Ringing:** a website can't reliably ring a phone when the page is closed. So the call button also opens WhatsApp with a "tap to join" link.
+- **Ringing:** a website can't reliably ring a phone when the page is closed. So the call screen also offers a WhatsApp message with the address to join.
 - **Speaking:** Sarvam speaks fewer languages than it understands. See [Sarvam](SARVAM.md#languages).
 - **Handwriting:** accuracy is unknown, so the family confirms unclear words.
 - **Story check:** it is a guess by AI. The parent always decides.

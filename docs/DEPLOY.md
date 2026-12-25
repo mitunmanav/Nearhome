@@ -10,6 +10,8 @@ First-time setup is in the [main README](../README.md#set-up-your-own). This pag
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | No, browsers see it |
 | `SARVAM_API_KEY` | For cards | Yes. Never give it a name that starts with `NEXT_PUBLIC_` |
 | `SARVAM_VOICE_MODEL` | No. Empty means `bulbul:v4-flash` | No |
+| `METERED_DOMAIN` | No, but advised for calls. Looks like `yourapp.metered.live` | No |
+| `METERED_SECRET_KEY` | No, but advised for calls | Yes. Never give it a name that starts with `NEXT_PUBLIC_` |
 
 New settings go into `.env.example` too, with a line that explains them and no value. On Vercel, a changed setting works only after a new deploy.
 
@@ -33,6 +35,13 @@ npx supabase db push
 
 `migration list` must show the older files as applied before you push. Put the database change live before the code that needs it.
 
+## Calls
+
+1. In Supabase, open Realtime, then Settings, and turn off **Allow public access**. Then only private channels work, and the database checks every phone that joins.
+2. Make an account at [Metered](https://www.metered.ca), and add its domain and secret key as settings. Then deploy again. `/setup-check` tells if Metered answers. Without a relay, calls work only on networks that let two phones connect directly. Many mobile networks don't.
+
+A new relay password can need up to 2 minutes, so the first call after a quiet time may connect late or not at all. Try it again.
+
 ## Mail
 
 - Links in our mails go to Supabase's **Site URL**. On your own computer they still open that address.
@@ -48,4 +57,6 @@ npx supabase db push
 | No mail arrives | Mail service in Supabase, then spam |
 | Every mail link is "too old" | Link tracking in the mail service must be off. Site URL must have no `/` at the end |
 | "Cards will be made once Sarvam is connected" | `SARVAM_API_KEY`, then a new deploy, then "Try the cards again" |
+| Calls ring but don't connect | "Relay for calls" in `/setup-check`, then Vercel's logs. Look for `relay_failed` |
+| "The call line isn't open" | The newest database change must be applied. Calls must not be switched off for this grandparent |
 | Cards never finish | Vercel's logs. Look for `story_work_failed` |

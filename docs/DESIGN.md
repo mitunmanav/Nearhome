@@ -54,10 +54,11 @@ Baloo 2 for headings, with its Bengali and Tamil sisters. Noto Sans for text. Bo
 - Most take under a third of a second. Night and the line are slower on purpose.
 - Bedtime dims over about 45 seconds. A tap brings the light and the buttons back for a few seconds. In the dark, the first tap does nothing else.
 - With reduced motion set on the phone, moves are switched off, and bedtime dims in a few steps.
-- No confetti, no bouncing, no sound that starts by itself.
+- No confetti, no bouncing. No sound starts by itself, except two soft notes when someone calls.
 
 ## Words
 
 - Plain and short. Say what happens when you tap.
 - Problems say what went wrong and what to do, and that the story is safe when it is.
+- Calls off: no word about why, and nothing that asks to call. "The story rests here."
 - Grandparents read their own language. Say it so that it fits any grandmother or grandfather, and any faith.

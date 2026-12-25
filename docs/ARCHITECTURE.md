@@ -8,6 +8,7 @@ flowchart LR
   N[Next.js on Vercel] --> D[(Supabase: database, sign-in, files)]
   N --> S[Sarvam]
   G -- recording --> D
+  K <-- voice call --> G
 ```
 
 One Next.js app is both the website and the small server behind it. Supabase holds people, stories and recordings. Only the server talks to Sarvam.
@@ -53,13 +54,42 @@ stateDiagram-v2
 4. The phone fetches the sound from `/api/voice/<language>` before the tap. Playing it to the end marks the question heard, but only on the grandparent's own phone.
 5. While the microphone is on, questions are hidden and silent.
 
-The website call gets its buttons in `ask.tsx` for the child and `questions.tsx` for the grandparent. A comment marks each place.
+## The website call
+
+Voice only, between two phones, with the browser's own WebRTC. Code: `src/features/call`.
+
+```mermaid
+sequenceDiagram
+  participant F as Child or parent
+  participant L as Private line
+  participant G as Grandparent
+  F->>L: ring, again and again
+  L->>G: card with "Answer"
+  G->>L: answer
+  F->>L: accept, then offer
+  G->>L: reply
+  F-->>G: voice, straight between the phones
+```
+
+- **One line for each grandparent:** a private Supabase Realtime channel, `call:<member id>`. It carries ringing, answers, connection details and goodbyes, never sound. Every message is checked with Zod, and what doesn't fit is dropped. `line.ts` is the only file that knows Supabase, so tests bring their own line.
+- **`steps.ts` is the whole call as one pure function:** state and event in, next state and messages out. `room.ts` does what the state asks for: microphone, connection, sound, ring.
+- **The family side always makes the offer,** so two offers can't clash. If both call at the same moment, the family's call counts and both are connected.
+- **Nothing depends on one message.** Ring, answer and offer repeat until they are answered. Connection details that come before their offer wait for it.
+- **A drop** shows "Connecting again" and starts the connection once more, after 3 seconds. After 30 seconds without luck the call ends.
+- **A third phone** hears "busy" from the phones in the call.
+- **While a story is recorded** the grandparent's phone shows nothing, and tells the caller why. An answered call covers `/tell` without leaving it, so a story that wasn't sent yet stays.
+- **A closed page can't ring.** The caller sends the plain address `/call` on WhatsApp and keeps waiting. After 45 seconds the screen suggests a normal phone call too. After 10 minutes it stops.
+- **Relay:** `/api/call/relay` gives the phone a Metered password that works for 12 hours. Everyone shares one for 6 hours, so at least 6 hours are always left. It is kept in the server's lasting cache, because a new one needs up to 2 minutes before it works. Phones ask for it when a page with a call line opens, not when the call starts. Without a relay, a public STUN server from Cloudflare is used.
+- **Taps:** microphone and sound start inside the tap, because iPhones demand it.
+- **Calls off:** `calls_off` on a grandparent takes away call buttons, "Ask Nani" and the line itself.
+
+Phase 5 opens when a call ends. A comment in `call-screen.tsx` marks the place for "Draw the ending".
 
 ## Where code lives
 
 ```
 src/app          pages and routes, kept thin
-src/features     one folder for each part: family, record, story, kid, ask
+src/features     one folder for each part: family, record, story, kid, ask, call
 src/lib          Sarvam and Supabase clients, languages, settings
 src/ui           shared buttons, fields, layout
 supabase         tables, access rules, their tests, mails
@@ -78,8 +108,10 @@ Pages call features, features call lib. Never the other way.
 | `/tell` | Grandparent, or a parent beside them | Records a story |
 | `/kid`, `/kid/stories/<id>` | Child, or a parent | Story room and cards |
 | `/kid/stories/<id>/bedtime` | Child, or a parent | Dark screen that plays the bedtime copy |
+| `/call` | Child, parent, grandparent | The call screen. `?with=<member id>` picks a grandparent if there are several |
 | `/setup-check` | Whoever runs the site | Says what is missing |
 | `/api/stories/<id>/work` | The app | Turns a recording into cards |
+| `/api/call/relay` | The app, for family members | How two phones can reach each other |
 | `/api/voice/<language>` | The app, signed in | "And then?" as sound |
 
 ## Good to know
@@ -88,5 +120,6 @@ Pages call features, features call lib. Never the other way.
 - Parents sign in, and links open, from the browser and not the server. Supabase counts tries by network address, and this way people don't share one.
 - Phones can't jump to an exact second in a recorded file. `use-clip.ts` unpacks the sound first, then plays exact pieces.
 - Bedtime plays one file from start to end, so `use-story-sound.ts` streams it instead and starts at once. An address works for an hour. When it stops working, the phone asks for a new one and goes on from the same place.
+- With this version of `supabase-js`, a private channel can join before the sign-in is ready, and is then refused. So `line.ts` waits for `realtime.setAuth()` first. After that the library renews it by itself.
 - Phones open the share sheet only right after a tap. So making a link and sending it are two taps.
 - `elder-text.ts` holds functions, so pass a language to client components, not the text.

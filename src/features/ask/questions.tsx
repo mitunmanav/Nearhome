@@ -19,14 +19,16 @@ type Props = {
   waiting: Question[];
   /** False for a parent looking in. They can listen, but the question keeps waiting for the grandparent. */
   ownPhone: boolean;
-  /** While the microphone is on: nothing to see, and no sound that could end up in the story. */
+  /** While the microphone is on, or during a call: nothing to see, and no sound that could end up in the story. */
   quiet: boolean;
+  /** Calls the child. Missing for a parent looking in. */
+  call?: { label: string; start: () => void };
   check?: typeof checkQuestions;
   mark?: typeof markHeard;
 };
 
 /** "And then?" on the grandparent's screen, above the record button. */
-export function Questions({ tellerId, language, waiting, ownPhone, quiet, check = checkQuestions, mark = markHeard }: Props) {
+export function Questions({ tellerId, language, waiting, ownPhone, quiet, call, check = checkQuestions, mark = markHeard }: Props) {
   const [latest, setLatest] = useState(waiting);
   // The last one heard stays until the page is opened again, so it can be played once more.
   const [heard, setHeard] = useState<Question | null>(null);
@@ -105,7 +107,11 @@ export function Questions({ tellerId, language, waiting, ownPhone, quiet, check 
             )}
 
             <p className="mt-5 text-xl">{text.endingOnCall}</p>
-            {/* The call button comes here, for heard and unheard questions. */}
+            {call && (
+              <button type="button" onClick={call.start} className="mt-3 min-h-16 w-full rounded-full border-2 border-lamp px-6 text-xl font-semibold transition-transform active:scale-[0.97]">
+                {call.label}
+              </button>
+            )}
             {!ownPhone && (
               <p lang="en" className="mt-3 text-day/80">
                 This keeps waiting until it is heard on the grandparent&apos;s own phone.
