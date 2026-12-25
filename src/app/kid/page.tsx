@@ -66,7 +66,8 @@ export default async function KidRoom() {
       See it in the family book
     </ButtonLink>
   ) : ask?.asked === "no" && newestTeller ? (
-    <Ask {...ask} teller={callName(newestTeller)} />
+    // The room has its own call buttons, so this one would be a second "Call".
+    <Ask {...ask} teller={callName(newestTeller)} withCall={false} />
   ) : (
     <ButtonLink href={drawAddress(newest.id)} className="min-h-14 self-start text-lg">
       Draw the ending

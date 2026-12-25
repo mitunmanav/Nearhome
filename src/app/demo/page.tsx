@@ -21,7 +21,7 @@ const what: { text: string; cloth: Cloth; picture: ReactNode; really?: Try }[] =
   { text: `In the morning ${child} reads it again, in English and in Hindi, and learns 3 words.`, cloth: "peacock", picture: <CrowPicture card={1} /> },
   { text: `“And then?” Only ${teller} knows, so ${child} calls.`, cloth: "kokum", picture: <NaniPicture />, really: { href: "/demo/ring", label: "Make a real call" } },
   { text: "After the call, the child draws how it ended. You can draw too.", cloth: "indigo", picture: <PencilPicture /> },
-  { text: "Stories and drawings stay together, for the family only.", cloth: "jamun", picture: <BookPicture />, really: { href: "/demo/recipe", label: "Cook from her handwriting" } },
+  { text: "Stories and drawings stay together, for the family only.", cloth: "jamun", picture: <BookPicture />, really: { href: "/demo/recipe", label: "Cook your own recipe" } },
 ];
 
 /**

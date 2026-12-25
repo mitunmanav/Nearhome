@@ -27,10 +27,12 @@ type Props = AskProps & {
   teller: string;
   /** For the dark: no bright button, and buttons that fade with the others. */
   bedtime?: { hidden: boolean };
+  /** False where the page has its own call button already. */
+  withCall?: boolean;
 };
 
 /** One tap asks the grandparent what happened next. It shows as sent at once, and goes back if it wasn't. */
-export function Ask({ asked, nudge, send, call, teller, bedtime, pretend, voice }: Props) {
+export function Ask({ asked, nudge, send, call, teller, bedtime, pretend, voice, withCall = true }: Props) {
   const [now, show] = useOptimistic(asked);
   const [failed, setFailed] = useState(false);
   const [busy, start] = useTransition();
@@ -95,9 +97,11 @@ export function Ask({ asked, nudge, send, call, teller, bedtime, pretend, voice 
         </a>
       )}
       {/* Only opens the call screen. Nothing rings and no microphone goes on until the tap there. */}
-      <Link href={call} className={`${quiet} ${fades}`}>
-        Call {teller}
-      </Link>
+      {withCall && (
+        <Link href={call} className={`${quiet} ${fades}`}>
+          Call {teller}
+        </Link>
+      )}
       {pretend && <p className="text-base text-day/80">This is a sample. Nothing is sent, and nobody is rung.</p>}
     </div>
   );

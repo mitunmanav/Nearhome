@@ -21,7 +21,7 @@ export default function SampleBookPage() {
               Try your own voice
             </ButtonLink>
             <ButtonLink href="/demo/recipe" look="plain">
-              Cook from her handwriting
+              Cook your own recipe
             </ButtonLink>
           </div>
         </section>

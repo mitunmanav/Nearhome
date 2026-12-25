@@ -58,6 +58,8 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props)
   const { lang, dir } = htmlLang(story.language);
   const last = 1 + story.cards.length + (story.words.length ? 1 : 0);
   const atEnd = page === last;
+  // On a short phone the picture steps back on the words page, so all three words fit.
+  const onWords = story.words.length > 0 && page === last - 1;
   const card = story.cards[page - 1];
   const picture = pictures.length > 1 && card ? pictures[(page - 1) % pictures.length] : pictures[0];
 
@@ -105,7 +107,7 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props)
         className={`stitched relative isolate grid place-items-center rounded-3xl py-4 text-day after:transition-opacity after:duration-500 md:rounded-b-none md:rounded-t-[2rem] md:py-8 landscape:row-span-2 landscape:rounded-l-[2rem] landscape:rounded-r-none landscape:py-0 short:rounded-3xl short:px-3 ${atEnd ? "after:opacity-0" : ""}`}
       >
         <div className={`absolute inset-0 -z-10 rounded-[inherit] transition-opacity duration-500 ${clothLook[cloth]} ${atEnd ? "opacity-0" : ""}`} />
-        <Hoop dark done={page / last} lamp={atEnd} className={`${atEnd ? "w-[calc((100dvh_-_var(--above))*0.27)] low:w-[calc((100dvh_-_var(--above))*0.2)]" : "w-[min(70vw,(100dvh_-_var(--above))*0.5_-_4rem)]"} md:w-[min(64vw,(100dvh_-_var(--above))*0.46)] landscape:w-[min(82%,34rem,(100dvh_-_var(--above))*0.86)] short:w-[min(34vw,(100dvh_-_var(--above))*0.9)]`}>
+        <Hoop dark done={page / last} lamp={atEnd} className={`${atEnd ? "w-[calc((100dvh_-_var(--above))*0.27)] low:w-[calc((100dvh_-_var(--above))*0.2)]" : `w-[min(70vw,(100dvh_-_var(--above))*0.5_-_4rem)] ${onWords ? "low:w-[calc((100dvh_-_var(--above))*0.12)]" : ""}`} md:w-[min(64vw,(100dvh_-_var(--above))*0.46)] landscape:w-[min(82%,34rem,(100dvh_-_var(--above))*0.86)] short:w-[min(34vw,(100dvh_-_var(--above))*0.9)]`}>
           {!atEnd && (
             <div key={pictures.length > 1 ? page : 0} className="transition-opacity duration-200 ease-settle *:size-full starting:opacity-0">
               {picture}
@@ -138,8 +140,8 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props)
 
         {story.words.length > 0 && (
           <Slide label="Words">
-            <h2 className="text-3xl wrap-anywhere md:text-4xl short:text-2xl">Say it like {story.teller}</h2>
-            <ul className="mt-4 flex flex-col gap-3 md:mt-6 short:mt-2 short:gap-2">
+            <h2 className="text-3xl wrap-anywhere md:text-4xl low:text-2xl short:text-2xl">Say it like {story.teller}</h2>
+            <ul className="mt-4 flex flex-col gap-3 md:mt-6 low:mt-2 low:gap-2 short:mt-2 short:gap-2">
               {story.words.map((word, i) => {
                 const { start_seconds: from, end_seconds: to } = word;
                 const name = `word ${word.position}`;
@@ -227,7 +229,7 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props)
 
 function Slide({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className="flex w-full shrink-0 snap-center snap-always flex-col justify-center-safe overflow-y-auto overscroll-y-contain px-1 pt-3 pb-6 md:px-12 landscape:px-10 short:px-5 short:pt-1 short:pb-4">
+    <section aria-label={label} className="flex w-full shrink-0 snap-center snap-always flex-col justify-center-safe overflow-y-auto overscroll-y-contain px-1 pt-3 pb-6 md:px-12 landscape:px-10 low:pt-2 low:pb-3 short:px-5 short:pt-1 short:pb-4">
       {children}
     </section>
   );
