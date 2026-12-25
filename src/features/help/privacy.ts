@@ -1,0 +1,191 @@
+import type { Part } from "./text";
+
+/** Change this date with every change to what the page says. */
+export const privacyChanged = "25 December 2026";
+
+/** What the app really does, in plain words. Check each sentence against the code before changing it. docs/PRIVACY.md has the details. */
+export const privacyParts: Part[] = [
+  {
+    id: "short",
+    title: "The short version",
+    blocks: [
+      {
+        list: [
+          "Only your family can open your family's stories, drawings and recipes. Nothing is public.",
+          "A parent hears each story first. The child gets it only after a yes, and without the ending.",
+          "We ask for first names and a parent's email. No phone numbers, no last names, no photos of people.",
+          "A company called Sarvam turns recordings into text. That is how the story cards are made.",
+          "Calls are not recorded, and no computer listens to them.",
+          "There are no ads and no visitor tracking, and nobody's voice is copied.",
+          "You can remove a story, or the whole family.",
+        ],
+      },
+      "Nearhome is an early version, made for the Sarvam Year-End Hackathon. No outside expert has checked its security yet. Please keep that in mind when you decide what to record.",
+    ],
+  },
+  {
+    id: "who-sees-what",
+    title: "Who can see what",
+    blocks: [
+      "Each phone belongs to one person in the family. The database checks who is asking, every time.",
+      {
+        rows: [
+          { name: "The full recording", text: "Parents, and the grandparent who told the story. The screens of other grandparents in the family don't offer it, but the database would let them open it." },
+          { name: "The bedtime copy, without the ending", text: "The whole family, once a parent has said yes." },
+          { name: "Everything said, as text", text: "Parents, and the grandparent who told the story." },
+          { name: "Story cards and words", text: "Parents and grandparents. Children see approved stories only, up to the place where bedtime stops." },
+          { name: "Drawings", text: "The whole family." },
+          { name: "A question in the child's own voice", text: "The grandparent who told the story, parents, and the phone it was recorded on. The database would also let other grandparents in the family open it." },
+          { name: "A computer's guess about a story", text: "Parents only. It is two yes or no answers, and holds no words of the story." },
+          { name: "Recipes and their photos", text: "Parents and grandparents. Children once a parent has said yes." },
+        ],
+      },
+      "A parent's phone can open everything. If your child uses your phone, they could find the full recording there too.",
+      "The person who runs Nearhome looks after the database and could technically reach what is stored in it.",
+    ],
+  },
+  {
+    id: "what-we-ask",
+    title: "What we ask for",
+    blocks: [
+      {
+        rows: [
+          { name: "A parent", text: "Email, password and first name. The password is stored only in a scrambled form, by the company that handles our sign-in." },
+          { name: "A grandparent", text: "First name, what the child calls them, and the language they tell stories in." },
+          { name: "A child", text: "First name. No age, no email, no photo." },
+        ],
+      },
+      "Then there is what your family makes: recordings, story text, drawings, questions and recipes. We also note who agreed to what, and when.",
+      "Your browser keeps a cookie so that you stay signed in. It also keeps recordings, drawings and recipe photos that are not sent yet.",
+    ],
+  },
+  {
+    id: "companies",
+    title: "Which companies get what, and why",
+    blocks: [
+      "Nearhome can't do everything by itself. These companies do a part of the work, and each has its own privacy rules.",
+      {
+        rows: [
+          { name: "Supabase", text: "Keeps the accounts, the database and all files: names, email, recordings, text, drawings and photos. It also passes on who is ringing when somebody calls." },
+          { name: "Vercel", text: "Runs the website. What goes from Nearhome to Sarvam passes through it." },
+          { name: "Sarvam", text: "Turns recordings into text and makes the cards. The next part says exactly what it gets." },
+          { name: "Resend", text: "Sends the mail that confirms an account and the mail for a new password. It gets the parent's email address and that mail." },
+          { name: "Cloudflare", text: "Helps two phones find each other for a call. It sees their internet addresses, and never the sound." },
+          { name: "WhatsApp", text: "Only if you tap to send a message there. The message with a grandparent's private link also holds your child's first name. A child's link holds the child's name. Messages about a question or a call hold neither a name nor a private link." },
+        ],
+      },
+      "Like every website, the companies that run Nearhome see the internet address of each phone that opens it.",
+      "Calls may later use a company called Metered, for phones that can't reach each other directly. It is not switched on today. We will change this page when it is.",
+    ],
+  },
+  {
+    id: "sarvam",
+    title: "What goes to Sarvam",
+    blocks: [
+      {
+        list: [
+          "The whole recording of a story, with everything that can be heard in it. The grandparent is told this before they agree.",
+          "The text of the story, to make cards, to put it into English, and to guess whether the ending slipped out or whether it may not suit a young child.",
+          "The first names in your family and what the child calls each grandparent, so that they are heard right.",
+          "The photo of a recipe, when somebody sends one. Everything on that page can be seen, so look at what else is written there.",
+          "A short recording of your family's names, only if you tap “Say the names instead”. Nearhome does not keep that recording.",
+          "A drawing, only if a parent agreed, and only when a grandparent taps to hear it. The picture goes without names and without the story. Writing on the drawing can be seen.",
+        ],
+      },
+      "“And then?” is asked by a computer's voice. That is one fixed sentence for each language. It says nothing about your family.",
+      "A question in your child's own voice does not go to Sarvam.",
+      "Sarvam decides how long it keeps what it gets, and we can't give you one number of days. For photos of recipes, its own pages name different times, up to 45 days. Removing something in Nearhome does not remove Sarvam's copy earlier.",
+    ],
+  },
+  {
+    id: "calls",
+    title: "Calls",
+    blocks: [
+      "Voice goes encrypted from phone to phone. Nearhome does not record it, and no computer listens to it. The microphone is on from the tap until the call ends.",
+      "To connect, the two phones learn each other's internet address. Nearhome keeps no list of calls.",
+      "Calls are new. They have been tried on one computer, not yet between two real phones.",
+    ],
+  },
+  {
+    id: "links",
+    title: "Private links",
+    blocks: [
+      "Grandparents and children come in with a private link instead of a password. It opens on one phone only, and waits 7 days to be opened. We store only a scrambled form of its secret.",
+      "Whoever opens the link first is in. So send it to that person only, and not to a group.",
+      "A parent can switch off a link that nobody has opened, or sign a phone out. From then on that phone gets nothing new. What is already open on its screen can go on for up to an hour, and so can an open call line. A recording that was never sent stays on that phone.",
+    ],
+  },
+  {
+    id: "children",
+    title: "Children",
+    blocks: [
+      "Only a parent or guardian should set up a child here. Children don't make accounts.",
+      "A child can hear approved stories, ask what happened next, call, and draw. They can't add people, let a story in, or delete anything.",
+      "A child's voice is recorded only after a parent said yes for that child. A recording lasts up to 15 seconds, and it stays in the family. Nobody turns it into text.",
+      "A child's drawing is described by a computer only after a parent said yes for that child. On a parent's phone nobody knows which child it is, so there both of these need a yes for every child.",
+      "A photo of a paper drawing is made anew on the phone before it is sent, so the place and the camera's details stay behind. What can be seen in the photo is sent.",
+    ],
+  },
+  {
+    id: "taking-back",
+    title: "Taking back a yes",
+    blocks: [
+      "Both switches are under “People and settings”.",
+      {
+        rows: [
+          { name: "Drawings", text: "Tap “Stop sending drawings”. No more drawings are sent. Descriptions that were already made are hidden, and are deleted with their drawing or story." },
+          { name: "The child's voice", text: "Tap “Stop, and delete the recordings”. No new recording can be sent, no grandparent or child can open the old ones, and the recordings are deleted, those from parents' phones too. If a file can't be deleted at that moment, the page says so and you can try again." },
+          { name: "A grandparent's voice", text: "A grandparent can remove any story they told. There is no separate switch for their yes." },
+        ],
+      },
+      "What Sarvam already has, or what is on its way at that moment, can't be called back by us.",
+    ],
+  },
+  {
+    id: "deleting",
+    title: "Deleting",
+    blocks: [
+      {
+        rows: [
+          { name: "One story or recipe", text: "A parent can remove any. A grandparent can remove their own. Everything that belongs to it goes too: recording, cards, drawings and questions." },
+          { name: "One drawing", text: "A parent can remove it in the family book." },
+          { name: "The whole family", text: "The parent who set it up can delete it under “People and settings”. All files, names, stories, drawings, questions and links go." },
+        ],
+      },
+      "This can't be undone, and Nearhome has no way yet to download everything first.",
+      "One person can't be removed alone yet. A parent can sign their phone out and remove their stories.",
+    ],
+  },
+  {
+    id: "what-stays",
+    title: "What stays after deleting",
+    blocks: [
+      {
+        list: [
+          "Notes of what the computer's work cost. They hold the parent's account number, a story number, length, cost, tries and date. No names, and nothing that was said. They stay so that daily limits can't be reset.",
+          "The sign-in accounts, without a family. A parent's holds the email address. There is no button to delete it, so write to us.",
+          "What is still on people's own phones, and messages in WhatsApp.",
+          "Copies at Sarvam, and in backups or logs of the companies above. They go by those companies' own rules.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "without-account",
+    title: "Trying it without an account",
+    blocks: [
+      "The sample family is made up. Asking and calling there are pretend, and your microphone stays off. A drawing you make stays in your browser.",
+      "If you try your own story, the recording goes through our server to Sarvam and comes back as cards. Nearhome does not store the recording, the text or the cards. We note that somebody tried, with the time and the cost, and your browser remembers that today's try is used.",
+    ],
+  },
+  {
+    id: "questions",
+    title: "Ask us",
+    blocks: [
+      "Write to us with a question, or to have your sign-in account deleted. Please don't send recordings or pictures of children by mail.",
+      { mail: true },
+      "The code of Nearhome is public, so anyone can check what this page says.",
+      { links: [{ label: "See the code on GitHub", href: "https://github.com/mitunmanav/Nearhome" }] },
+    ],
+  },
+];

@@ -1,0 +1,163 @@
+import type { Part } from "./text";
+
+export type Group = { id: string; title: string; questions: Part[] };
+
+export const groups: Group[] = [
+  {
+    id: "getting-in",
+    title: "Getting in",
+    questions: [
+      {
+        id: "app-or-password",
+        title: "Does the grandparent need an app or a password?",
+        blocks: ["No. They tap a private link, and Nearhome opens in the phone's browser. They need internet, and must allow the microphone to record or to call."],
+      },
+      {
+        id: "link-does-not-open",
+        title: "What if the link doesn't open?",
+        blocks: [
+          "The page tells you what may be wrong. The link may be older than 7 days, replaced by a newer one, switched off, or already opened on another phone. Make a new one under “People and settings”.",
+          "If the phone already belongs to someone else in your family, open the link on the other person's phone.",
+        ],
+      },
+      {
+        id: "new-phone",
+        title: "What if someone gets a new phone, or loses one?",
+        blocks: ["Make a new link and open it on the new phone. The old phone then stops working for that person. For a lost phone, tap “Sign this phone out” as well. All stories stay."],
+      },
+      {
+        id: "more-people",
+        title: "Can we add more children and grandparents?",
+        blocks: ["Yes, up to 8 people in a family. A second parent can't be added yet."],
+      },
+      {
+        id: "cost",
+        title: "What does it cost?",
+        blocks: [
+          "Nearhome asks for no money today, and there is nowhere in it to pay. You only use your own internet.",
+          "The computer's work costs us money, so there are daily limits. A family can have 3 stories and 3 recipes turned into cards each day, and all families share one limit. What doesn't fit can go on the next day.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "telling",
+    title: "Telling a story",
+    questions: [
+      {
+        id: "languages",
+        title: "Which languages work?",
+        blocks: [
+          "Stories can be told in 22 Indian languages and in English. Cards add English to the grandparent's own words.",
+          "The grandparent's screens are in Hindi, Tamil, Bengali or English. For other languages they show English. We still want native speakers to check these words. The screens for parents and children are in English.",
+          "The spoken “And then?” works in Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia and English. In other languages the grandparent reads the question.",
+        ],
+      },
+      {
+        id: "internet-drops",
+        title: "What if the internet drops?",
+        blocks: [
+          "A recording is kept on the phone until it has arrived. If you tapped to send it, it goes by itself once the internet is back and the page is open. Drawings and recipe photos work the same way.",
+          "Don't use a private window for this. It may keep nothing.",
+        ],
+      },
+      {
+        id: "how-long",
+        title: "How long can a story be?",
+        blocks: ["Up to 10 minutes. The recording then stops by itself."],
+      },
+      {
+        id: "wrong-words",
+        title: "What if the computer writes something wrong?",
+        blocks: ["That happens. A parent can correct every card and word. The grandparent can tap “This sounds wrong” under a card. The recording never changes."],
+      },
+      {
+        id: "no-cards",
+        title: "What if there are no cards?",
+        blocks: ["The recording is safe. The page says why the cards are missing and lets you try again. You can also mark where bedtime stops and use the story by voice alone."],
+      },
+    ],
+  },
+  {
+    id: "ending",
+    title: "The ending and the call",
+    questions: [
+      {
+        id: "hear-ending-by-mistake",
+        title: "Can the child hear the ending by mistake?",
+        blocks: [
+          "On the child's own phone, the part after the stop is not there. They get a separate copy that ends before it.",
+          "It can still slip out if the ending is told before the stop and nobody notices. So listen to the whole story before you say yes. And on a parent's phone the full recording can be opened.",
+        ],
+      },
+      {
+        id: "call-did-not-connect",
+        title: "Why didn't a call connect?",
+        blocks: [
+          "Both sides need Nearhome open. A closed page can't ring, so send the WhatsApp message and stay on the call screen. Also check the internet, and that the microphone is allowed.",
+          "Some phones on mobile data can't reach each other directly, and we have no helper for that yet. Calls have also not been tried between two real phones. If it doesn't work, make a normal phone call.",
+        ],
+      },
+      {
+        id: "cannot-be-called",
+        title: "What if a grandparent can't be called any more?",
+        blocks: ["Under “People and settings” a parent can turn calls off for them. Then nothing asks the child to call or write. All their stories stay."],
+      },
+    ],
+  },
+  {
+    id: "safe",
+    title: "Voices and privacy",
+    questions: [
+      {
+        id: "who-can-hear",
+        title: "Who can hear a recording?",
+        blocks: [
+          "Your family. The child gets only the approved copy without the ending. The recording also goes to a company called Sarvam, which turns it into text.",
+          "The privacy page says in detail who can open what.",
+          { links: [{ label: "Who can see what", href: "/privacy#who-sees-what" }] },
+        ],
+      },
+      {
+        id: "voice-copied",
+        title: "Is a voice ever copied?",
+        blocks: ["No. Nearhome never makes a new voice from a recording. The voice that asks “And then?” is a computer's own voice, and so is the one in the sample story."],
+      },
+      {
+        id: "child-voice",
+        title: "Is my child's voice recorded?",
+        blocks: ["Only if you say yes for that child in the settings. Then they can ask “And then?” in up to 15 seconds of their own voice. It goes to no company that turns it into text. You can stop at any time, and the recordings are deleted."],
+      },
+      {
+        id: "is-it-safe",
+        title: "Has anyone checked how safe it is?",
+        blocks: ["No outside expert has checked the security yet. Nearhome is an early version. We test its access rules by ourselves, and the code is public."],
+      },
+    ],
+  },
+  {
+    id: "removing",
+    title: "Removing things",
+    questions: [
+      {
+        id: "remove-story",
+        title: "How do I remove a story?",
+        blocks: ["A parent opens the story from the family page and removes it at the bottom. A grandparent finds “Remove” beside each story they told. It goes for everyone, with its drawings, and can't be brought back."],
+      },
+      {
+        id: "remove-family",
+        title: "How do I remove the whole family?",
+        blocks: [
+          "The parent who set it up opens “People and settings”, taps “Delete this family” and types the family's name. Everything the family made is deleted, for everyone.",
+          "Your sign-in account stays, and so do a few notes about cost.",
+          { links: [{ label: "What stays after deleting", href: "/privacy#what-stays" }] },
+        ],
+      },
+      {
+        id: "ask",
+        title: "My question isn't here",
+        blocks: ["Write to us.", { mail: true }],
+      },
+    ],
+  },
+];
