@@ -41,7 +41,7 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 - **Sample family:** `/demo` leads through bedtime, story cards, the call, drawing and the family book, without an account. Asking and calling are pretend, and the page says so. Tried in a desktop browser at phone, tablet and laptop width: every step, a drawing that is saved and shown in the book without anything being sent, the keyboard, and the reduced motion rules switched on by hand. Not tried on a real phone.
 - **Voice of the sample family:** not made yet. `npm run voice` makes it, see [Sarvam](SARVAM.md#the-sample-voice). The script and the screens with sound were tried with pretend answers and plain tones. No call to Bulbul has been made. Until the file is there, the sample shows no play buttons.
 - **A visitor's own story:** `/demo/try` turns up to 28 seconds into cards and keeps nothing. Tried in a desktop browser with a tone as the microphone and pretend cards, and in unit tests with pretend Sarvam answers. Not tried: a real voice, Sarvam's direct speech call, an iPhone, the database behind it.
-- **Database rules for visitors:** tests are written, but have not run yet, because this needs Postgres. They run on the next push. Until the change is applied, `/demo/try` says that it isn't open.
+- **Database rules for visitors:** tests are written, but have not run yet, because this needs Postgres. They run on the next push. The change itself is applied to the live database.
 - **Grandparent's screens in Hindi, Tamil and Bengali:** need a native speaker's check, now with the words of the family book. So do the spoken questions in all 10 Indian languages, in `src/features/ask/question.ts`. Other languages show English there.
 
 ## Not built
@@ -70,7 +70,6 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 
 - The site address, in Supabase.
 - A mail service, then the two mail texts in `supabase/mail`.
-- The database change for visitors, `20261225073000_visitors.sql`.
 - The voice of the sample family: run `npm run voice` once.
 - The two Realtime steps for calls, and a relay account at Metered. Without the relay, some calls on mobile data won't connect.
 
@@ -82,5 +81,5 @@ The Sarvam key is set on the live site, and anonymous sign-ins are on. Steps for
 2. Send one real story through Sarvam. Compare its answers with the shapes in `src/lib/sarvam`, and fix what differs.
 3. Make a call between two real phones, one on Wi-Fi and one on mobile data.
 4. Draw an ending on a real phone, with a finger and with the camera, and look at the book on another phone.
-5. Apply the visitors' database change, make the sample voice, and try `/demo/try` with a real voice on an Android phone and an iPhone.
+5. Make the sample voice, and try `/demo/try` with a real voice on an Android phone and an iPhone.
 6. Extras, in the order in the [plan](PLAN.md#if-time-runs-out).
