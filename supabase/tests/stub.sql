@@ -8,7 +8,7 @@ create function auth.jwt() returns jsonb language sql stable as $$
 create function auth.uid() returns uuid language sql stable as $$ select (auth.jwt() ->> 'sub')::uuid $$;
 grant execute on all functions in schema auth to anon, authenticated;
 create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, unique (bucket_id, name));
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, metadata jsonb, unique (bucket_id, name));
 alter table storage.objects enable row level security;
 grant select, insert, update, delete on storage.objects to anon, authenticated;
 -- Realtime asks these rules once, when a phone joins a private channel. The topic comes from a setting.

@@ -1,9 +1,9 @@
 import type { Picture } from "@/features/draw/picture";
 import { bucket } from "@/features/story/files";
-import { sendFile } from "@/lib/send-file";
+import { StorageQuotaError, isQuotaError, sendFile } from "@/lib/send-file";
 import { browserClient } from "@/lib/supabase/client";
 
-export type NewRecipe = { id: string; familyId: string; tellerId: string; language: string; photo: Picture };
+export type NewRecipe = { id: string; familyId: string; tellerId: string; language: string; photo: Picture; wanted?: boolean };
 
 const alreadyThere = "23505";
 
@@ -22,7 +22,7 @@ export async function sendRecipe({ id, familyId, tellerId, language, photo }: Ne
     photo_width: photo.width,
     photo_height: photo.height,
   });
-  if (rowError && rowError.code !== alreadyThere) throw rowError;
+  if (rowError && rowError.code !== alreadyThere) throw isQuotaError(rowError) ? new StorageQuotaError() : rowError;
 
   await sendFile(db.storage.from(bucket), path, photo.file, "image/jpeg");
 

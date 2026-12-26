@@ -1,5 +1,8 @@
 -- Two families. Nobody may see or touch the other one.
 \set ON_ERROR_STOP 1
+-- This file makes many synthetic stories and recipes to test other rules; lift the upload caps
+-- for it only. uploads.test.sql checks the real caps.
+update private.limits set family_storage_bytes = 1000000000, app_storage_bytes = 10000000000;
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000a1'), -- parent A
   ('00000000-0000-0000-0000-0000000000a2'), -- grandparent A
@@ -1246,4 +1249,5 @@ select t.keep('nani2', (select id::text from public.members where role = 'grandp
 select t.story('66666666-6666-6666-6666-666666666666', 'famC', 'nani2');
 select t.refused($$select public.reserve_usage('66666666-6666-6666-6666-666666666666', 'story')$$, 'fourth story after deleting the family', 'limit_family');
 reset role;
+update private.limits set family_storage_bytes = 100000000, app_storage_bytes = 800000000;
 drop schema t cascade;

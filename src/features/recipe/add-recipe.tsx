@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { photoPicture, type Picture } from "@/features/draw/picture";
-import { elderText } from "@/features/story/elder-text";
+import type { Picture } from "@/features/draw/picture";
+import { elderText, type ElderText } from "@/features/story/elder-text";
 import { languages } from "@/lib/languages";
 import { oneAtATime, useSendAgain } from "@/lib/send-again";
+import { isPermanentUploadError, isQuotaError } from "@/lib/send-file";
 import { clothLook } from "@/ui/art/cloth";
 import { Hoop } from "@/ui/art/hoop";
 import { Place } from "@/ui/art/places";
@@ -15,6 +16,7 @@ import { Select } from "@/ui/field";
 import { Problem } from "@/ui/layout";
 
 import { forgetRecipe, isRecipeKept, keepRecipe, keptRecipes } from "./kept";
+import { prepareRecipePhoto, type RecipePhotoProblem } from "./photo-file";
 import { sendRecipe } from "./send";
 
 type Props = {
@@ -25,16 +27,15 @@ type Props = {
   send?: typeof sendRecipe;
 };
 
-/** Handwriting needs more detail than a drawing. Document AI takes JPEG, not WebP. */
-export const forReading = { longest: 2400, types: ["image/jpeg"] };
-
 /** One photo of a recipe on paper. A grandparent reads this in their language, a parent in English. */
 export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Props) {
   const router = useRouter();
   const { text, lang } = elderText(isParent ? "en-IN" : teller.language);
   const [language, setLanguage] = useState(teller.language);
   const [photo, setPhoto] = useState<{ picture: Picture; url: string } | null>(null);
-  const [state, setState] = useState<"still" | "opening" | "noPhoto" | "sending" | "failed" | "sent">("still");
+  const [problem, setProblem] = useState<RecipePhotoProblem | null>(null);
+  const [state, setState] = useState<"still" | "opening" | "sending" | "failed" | "sent">("still");
+  const [halted, setHalted] = useState<"quota" | "stuck" | null>(null);
   // Kept through a failed try, so that sending again doesn't make a second recipe.
   const recipeId = useRef("");
   /** The recipe that somebody tapped to send. From then on it may go out by itself. */
@@ -52,7 +53,7 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
         stored.current = true;
         setLanguage(kept.language);
         setPhoto({ picture: kept.photo, url: URL.createObjectURL(kept.photo.file) });
-        setWanted(kept.id);
+        setWanted(kept.wanted === false ? null : kept.id);
       })
       .catch(() => undefined);
     return () => {
@@ -71,17 +72,20 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
 
   const take = async (file: File) => {
     setState("opening");
-    try {
-      const picture = await photoPicture(file, forReading);
-      if (recipeId.current) void forgetRecipe(recipeId.current).catch(() => undefined);
-      recipeId.current = crypto.randomUUID();
-      stored.current = false;
-      setWanted(null);
-      setPhoto({ picture, url: URL.createObjectURL(picture.file) });
+    setProblem(null);
+    setHalted(null);
+    const result = await prepareRecipePhoto(file);
+    if (!result.ok) {
+      setProblem(result.problem);
       setState("still");
-    } catch {
-      setState("noPhoto");
+      return;
     }
+    if (recipeId.current) void forgetRecipe(recipeId.current).catch(() => undefined);
+    recipeId.current = crypto.randomUUID();
+    stored.current = false;
+    setWanted(null);
+    setPhoto({ picture: result.picture, url: URL.createObjectURL(result.picture.file) });
+    setState("still");
   };
 
   const go = async (tapped: boolean) => {
@@ -96,15 +100,22 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
       // Another tab was faster. Sending it once more could bring back a recipe that was removed since.
       if (!tapped && stored.current && !(await isRecipeKept(recipe.id).catch(() => true))) return done();
       setState("sending");
+      setHalted(null);
       if (tapped) {
         setWanted(recipe.id);
-        stored.current = await keepRecipe(recipe).then(() => true, () => false);
+        setHalted(null);
+        stored.current = await keepRecipe({ ...recipe, wanted: true }).then(() => true, () => false);
       }
       try {
         await send(recipe);
         await forgetRecipe(recipe.id).catch(() => undefined);
         done();
-      } catch {
+      } catch (error) {
+        if (isPermanentUploadError(error)) {
+          setWanted(null);
+          setHalted(isQuotaError(error) ? "quota" : "stuck");
+          if (stored.current) stored.current = await keepRecipe({ ...recipe, wanted: false }).then(() => true, () => false);
+        }
         setState("failed");
       }
     });
@@ -123,6 +134,8 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
             onClick={() => {
               setPhoto(null);
               recipeId.current = "";
+              setProblem(null);
+              setHalted(null);
               setState("still");
             }}
           >
@@ -149,9 +162,10 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
           ))}
         </Select>
         <p className="text-soft">{text.recipe.reads}</p>
-        {state === "noPhoto" && <Problem>{text.recipe.noPhoto}</Problem>}
+        {problem && <Problem>{photoProblemText(problem, text)}</Problem>}
         {!photo && (
           <div className="flex flex-col gap-3">
+            <p className="text-sm text-soft">{text.recipe.photoLimits}</p>
             <Pick label={state === "opening" ? text.recipe.wait : text.recipe.take} camera busy={busy} onFile={take} />
             <Pick label={text.recipe.choose} busy={busy} onFile={take} />
           </div>
@@ -168,7 +182,8 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
         <div ref={preview} className="animate-arrive flex flex-col gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element -- a photo that is still on this phone */}
           <img src={photo.url} alt={text.recipe.photo} width={photo.picture.width} height={photo.picture.height} className="h-auto max-h-[60dvh] w-full rounded-2xl border-2 border-line bg-sheet object-contain" />
-          {(state === "failed" || (wanted && state === "still")) && <Problem>{text.recipe.failed}</Problem>}
+          {halted && <Problem>{halted === "quota" ? text.recipe.quota : text.recipe.stuck}</Problem>}
+          {!halted && (state === "failed" || (wanted && state === "still")) && <Problem>{text.recipe.failed}</Problem>}
           <Button onClick={() => void go(true)} disabled={busy} className="min-h-18 text-2xl">
             {state === "sending" ? text.sending : text.recipe.send}
           </Button>
@@ -177,6 +192,21 @@ export function AddRecipe({ childName, teller, isParent, send = sendRecipe }: Pr
       )}
     </div>
   );
+}
+
+function photoProblemText(problem: RecipePhotoProblem, text: ElderText) {
+  switch (problem) {
+    case "empty":
+      return text.recipe.photoEmpty;
+    case "type":
+      return text.recipe.photoType;
+    case "big":
+      return text.recipe.photoBig;
+    case "reduce":
+      return text.recipe.photoReduce;
+    default:
+      return text.recipe.photoUnreadable;
+  }
 }
 
 export function Pick({ label, camera = false, quiet = false, busy, onFile }: { label: string; camera?: boolean; quiet?: boolean; busy: boolean; onFile: (file: File) => void }) {

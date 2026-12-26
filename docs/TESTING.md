@@ -9,9 +9,9 @@ On each push, `.github/workflows/check.yml` runs all of these.
 | `npm run keys` | No secret key in the files. It prints only file and line |
 | `npm run typecheck` | Types |
 | `npm run lint` | Style and common mistakes |
-| `npm test` | "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again. Every step of a call between pretend phones, lost messages included, and the relay. Drawing: file names, photo sizes, strokes, the empty sheet, which story a call was about, and who sees what in the book. The sample voice: joining, times, failed calls, and that the key is never shown. A visitor's story: what may come in, what is paid and when, and the size of a try. The extras: what is sent, what is refused, what is asked when something was hard to read, and that no line of a recipe is ever lost. Sending: lost answers, half a file, when it goes by itself, never twice at once. Names of several children. Emptying a folder with more than 100 files. The scan for keys |
+| `npm test` | Upload file validation (MP3/M4A/WAV/WebM/Ogg up to 8 MiB/10 min; recipe photos up to 12 MiB in and 2 MiB JPEG out), quota refusal and no auto-retry for permanent errors, visitor demo limits. "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again. Every step of a call between pretend phones, lost messages included, and the relay. Drawing: file names, photo sizes, strokes, the empty sheet, which story a call was about, and who sees what in the book. The sample voice: joining, times, failed calls, and that the key is never shown. A visitor's story: what may come in, what is paid and when, and the size of a try. The extras: what is sent, what is refused, what is asked when something was hard to read, and that no line of a recipe is ever lost. Sending: lost answers, half a file, when it goes by itself, never twice at once. Names of several children. Emptying a folder with more than 100 files. The scan for keys |
 | `npm run build` | The site builds |
-| `npm run test:db` | Access rules, links and limits, on a throwaway Postgres |
+| `npm run test:db` | Access rules, links and limits, upload quotas/reservations, storage RLS byte guards and same-id retry at the cap, on a throwaway Postgres |
 
 `npm run check` runs the first four. On a clean copy, run `npx next typegen` before it.
 
@@ -52,6 +52,16 @@ On each push, `.github/workflows/check.yml` runs all of these.
 25. Delete a test family. In Supabase, its folder in the bucket and its rows are gone.
 
 Microphones work only on `localhost` and on https, so use the live site or a preview on phones.
+
+## Upload interaction checks
+
+With the site built and running (`npm run build`, then `npm start -- -p 4321`), run the real-browser file picker checks on the public demo upload screens (no sends, no paid calls, nothing stored):
+
+```powershell
+node scripts/upload-smoke.mjs http://127.0.0.1:4321
+```
+
+It drives Edge or Chrome through the DevTools protocol (no extra packages) and checks the limits text, invalid file messages, local preview for a chosen story audio file and a cleaned recipe JPEG under 2 MiB. See [Uploads](UPLOADS.md).
 
 ## Speed goals
 

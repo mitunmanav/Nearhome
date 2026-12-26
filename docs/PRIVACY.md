@@ -13,7 +13,7 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 - Drawings are seen by the family only. A photo of a paper drawing is painted anew on the phone, so the place and the camera's details never leave it. A drawing goes to Sarvam only if a parent agreed, see below.
 - **A question in the child's own voice** is heard by the grandparent who told the story, by parents, and by the child's own phone. The other grandparents' screens don't offer it, but the database lets every grandparent of the family open it.
 - A computer's guess about a story is seen by parents only. It holds two yes or no answers and no words of the story.
-- A recipe and its photo show in the child's room only after a parent's yes. The photo is painted anew on the phone, like a drawing.
+- A recipe and its photo show in the child's room only after a parent's yes. The photo is painted anew on the phone, like a drawing: camera details are stripped and it is reduced to a JPEG of at most 2 MB before it leaves the phone. A story can also be chosen from a sound file already on the phone (MP3, M4A, WAV, WebM or Ogg, up to 10 minutes and 8 MB); it is kept and treated like a recording.
 - **For grown-ups:** a short message from a grandparent to the parents is heard by parents and by the grandparent who recorded it. Never by children, and here the database refuses the other grandparents too. Its sound goes to no other company. A planned call, and the parts of the day when a grandparent is free, with their time zone, are seen by parents and that grandparent only.
 - Nothing is public. There is no feed, no search and no ranking.
 

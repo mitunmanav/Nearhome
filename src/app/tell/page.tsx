@@ -66,7 +66,7 @@ export default async function TellPage({ searchParams }: PageProps<"/tell">) {
         childName={childName}
         several={several}
         teller={{ id: teller.id, familyId: teller.family_id, language: teller.language }}
-        canUseFile={isParent}
+        canUseFile
         calls={!teller.calls_off}
         // Only the grandparent's own phone answers for them.
         call={isParent ? null : callProps(me, people, me)}

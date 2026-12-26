@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { photoPicture, type Picture } from "@/features/draw/picture";
+import type { Picture } from "@/features/draw/picture";
 import { noteTry, useTriedToday } from "@/features/sample/once-a-day";
 import { languages } from "@/lib/languages";
 import { clothLook } from "@/ui/art/cloth";
@@ -12,11 +12,12 @@ import { Button, ButtonLink } from "@/ui/button";
 import { Select } from "@/ui/field";
 import { Problem } from "@/ui/layout";
 
-import { forReading, Pick } from "./add-recipe";
+import { Pick } from "./add-recipe";
+import { prepareRecipePhoto, type RecipePhotoProblem } from "./photo-file";
 import { Cook, type CookCard } from "./cook";
 import { recipeReply, type RecipeProblem } from "./try-limits";
 
-const says: Record<RecipeProblem | "offline" | "noPhoto", string> = {
+const says: Record<RecipeProblem | "offline" | RecipePhotoProblem, string> = {
   closed: "Trying a recipe isn't open right now. The sample family still works.",
   full: "Visitors have used up today's tries. Come back tomorrow, or walk through the sample family.",
   busy: "The cards didn't come this time. Your photo is still on this page. Try again in a minute.",
@@ -24,10 +25,15 @@ const says: Record<RecipeProblem | "offline" | "noPhoto", string> = {
   refused: "This photo couldn't be read. Take another one.",
   too_big: "That is too much for one recipe. Take a photo of one page.",
   offline: "It didn't get through. Your photo is still on this page. Check the internet, then try again.",
-  noPhoto: "This photo couldn't be opened. Take another one.",
+  unreadable: "This photo couldn't be opened. Choose a JPEG, PNG, WebP or HEIC photo under 12 MB.",
+  empty: "That file is empty. Choose a photo of a written recipe.",
+  type: "Choose a photo file: JPEG, PNG, WebP or HEIC.",
+  big: "That photo is larger than 12 MB. Choose a smaller one.",
+  reduce: "This photo couldn't be made small enough to read clearly. Try another, or a closer photo of the page.",
 };
 /** After these, sending the same photo again makes sense. */
 const worthAnother: (keyof typeof says)[] = ["busy", "offline"];
+const photoInputProblems: (keyof typeof says)[] = ["empty", "type", "big", "unreadable", "reduce"];
 const triedKey = "nearhome-tried-recipe";
 const makeCardsLabel = "Make cooking cards";
 
@@ -46,12 +52,9 @@ export function TryRecipe() {
   const take = async (file: File) => {
     setState("opening");
     setProblem(null);
-    try {
-      const picture = await photoPicture(file, forReading);
-      setPhoto({ picture, url: URL.createObjectURL(picture.file) });
-    } catch {
-      setProblem("noPhoto");
-    }
+    const result = await prepareRecipePhoto(file);
+    if (result.ok) setPhoto({ picture: result.picture, url: URL.createObjectURL(result.picture.file) });
+    else setProblem(result.problem);
     setState("still");
   };
 
@@ -125,6 +128,9 @@ export function TryRecipe() {
                 </option>
               ))}
             </Select>
+            {!photo && (
+              <p className="text-sm text-soft">Use a photo you already have, or take a new one: JPEG, PNG, WebP or HEIC, up to 12 MB. It is cleaned to a JPEG under 2 MB before sending.</p>
+            )}
             {photo && (
               // eslint-disable-next-line @next/next/no-img-element -- a photo that is still on this phone
               <img src={photo.url} alt="Your recipe" width={photo.picture.width} height={photo.picture.height} className="h-auto max-h-[46dvh] w-full rounded-2xl border-2 border-line bg-sheet object-contain" />
@@ -135,7 +141,7 @@ export function TryRecipe() {
             </p>
             {photo ? (
               <>
-                {(!problem || worthAnother.includes(problem)) && (
+                {(!problem || worthAnother.includes(problem) || photoInputProblems.includes(problem)) && (
                   <Button onClick={send} disabled={busy} className="min-h-16 text-xl">
                     {state === "sending" ? "One moment" : problem ? "Try again" : makeCardsLabel}
                   </Button>

@@ -35,7 +35,7 @@ stateDiagram-v2
   uploaded --> failed
 ```
 
-1. The phone keeps the recording in its own storage, sends it straight to Supabase, then calls `POST /api/stories/<id>/work`.
+1. The phone keeps the recording (microphone or a chosen MP3/M4A/WAV/WebM/Ogg file up to 10 minutes and 8 MiB) in its own storage, sends it straight to Supabase, then calls `POST /api/stories/<id>/work`. The row insert first passes the storage quota trigger: each new story reserves its audio slot and bedtime WAV headroom; a quota refusal shows what to remove and does not auto-retry. See [Uploads](UPLOADS.md).
 2. That route answers at once and works in the background for up to 5 minutes.
 3. `claim_story` makes sure only one phone works on a story at a time.
 4. Each step saves its result. If the server stops halfway, an open story page starts the work again every minute.
@@ -55,7 +55,7 @@ stateDiagram-v2
 
 ## From a recipe photo to cooking
 
-1. The phone paints the photo anew as JPEG, 2,400 pixels at most, saves the row and the file, then calls the same `/api/stories/<id>/work`. That route looks at `kind`.
+1. The phone paints the photo anew as JPEG, 2,400 pixels at most and at most 2 MiB (original input up to 12 MiB; metadata stripped, no original kept), saves the row and the file, then calls the same `/api/stories/<id>/work`. The same storage quota trigger reserves 2 MiB for a new recipe row before upload. That route looks at `kind`.
 2. Document AI reads the page as a job. Its number is saved, so a later run goes on instead of paying again.
 3. 105B points at lines: which one names the dish, where each card begins, and what was probably misread. Code copies the lines onto cards, so none can get lost, change or be added.
 4. What was hard to read goes into `unclear`. Those cards are not translated yet. English is left out if its numbers differ from the original.

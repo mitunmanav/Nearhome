@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Deck, type KidStory } from "@/features/kid/deck";
-import { clock } from "@/features/record/format";
+import { checkAudioFile, type AudioFileProblem } from "@/features/record/audio-file";
+import { clock, soundLength } from "@/features/record/format";
 import { Listen } from "@/features/record/tell";
 import { useRecorder, type Take } from "@/features/record/use-recorder";
 import { VoiceLine } from "@/features/record/voice-line";
@@ -15,9 +16,9 @@ import { Field, Select } from "@/ui/field";
 import { Problem } from "@/ui/layout";
 
 import { noteTry, useTriedToday } from "./once-a-day";
-import { longestTrySeconds, tryReply, type TryProblem } from "./try-limits";
+import { longestTrySeconds, mostBytes, tryReply, type TryProblem } from "./try-limits";
 
-const says: Record<TryProblem | "offline" | "short", string> = {
+const says: Record<TryProblem | "offline" | "short" | "empty" | "type" | "big" | "unreadable" | "long" | "file_short", string> = {
   closed: "Trying your own story isn't open right now. The sample story still works.",
   full: "Visitors have used up today's tries. Come back tomorrow, or walk through the sample story.",
   busy: "The cards didn't come this time. Your recording is still on this page. Try again in a minute.",
@@ -26,7 +27,14 @@ const says: Record<TryProblem | "offline" | "short", string> = {
   too_big: "This recording is too large. Tell a shorter one.",
   offline: "It didn't get through. Your recording is still on this page. Check the internet, then try again.",
   short: "That was very short. Tell a little more.",
+  empty: "That file is empty. Choose another recording.",
+  type: "Choose an MP3, M4A, WAV, WebM or Ogg audio file.",
+  big: "That recording is larger than 1.5 MB. Choose a shorter one.",
+  unreadable: "That file couldn't be opened as audio. Choose another recording.",
+  long: "That recording is longer than 28 seconds. Choose one from 5 to 28 seconds.",
+  file_short: "That recording is shorter than 5 seconds. Choose one from 5 to 28 seconds.",
 };
+const fileProblems: Record<AudioFileProblem, keyof typeof says> = { empty: "empty", type: "type", big: "big", unreadable: "unreadable", short: "file_short", long: "long" };
 /** After these, sending the same recording again makes sense. */
 const worthAnother: (keyof typeof says)[] = ["busy", "offline"];
 
@@ -43,6 +51,7 @@ export function TryStory() {
   const [name, setName] = useState(usualName);
   const [take, setTake] = useState<Take | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [problem, setProblem] = useState<keyof typeof says | null>(null);
   const [made, setMade] = useState<{ story: KidStory; url: string } | null>(null);
   const tried = useTriedToday(triedKey);
@@ -60,6 +69,15 @@ export function TryStory() {
     setTake(null);
     setProblem(null);
     void recorder.start();
+  };
+
+  const takeFile = async (file: File) => {
+    setProblem(null);
+    setChecking(true);
+    const result = await checkAudioFile(file, { mostBytes, shortestSeconds, longestSeconds: longestTrySeconds }, soundLength);
+    setChecking(false);
+    if (!result.ok) return setProblem(fileProblems[result.problem]);
+    setTake(result.take);
   };
 
   const send = async () => {
@@ -164,9 +182,24 @@ export function TryStory() {
             <Field label="What would a child call you?" hint="Shown on the cards. It never leaves this page." value={name} maxLength={40} autoComplete="off" onChange={(event) => setName(event.target.value)} />
             {recorder.state === "blocked" && <Problem>{text.noMic}</Problem>}
             {problem && <Problem>{says[problem]}</Problem>}
-            <Button onClick={begin} disabled={recorder.state === "asking"} className="min-h-16 py-2 text-xl">
+            <Button onClick={begin} disabled={recorder.state === "asking" || checking} className="min-h-16 py-2 text-xl">
               I&apos;m a grown-up and I agree. Start
             </Button>
+            <p className="text-sm text-soft">Or choose a recording you already have: MP3, M4A, WAV, WebM or Ogg, 5–28 seconds, up to 1.5 MB.</p>
+            <label className="flex min-h-13 cursor-pointer items-center justify-center rounded-full border-2 border-ink px-6 text-center font-semibold transition-colors hover:bg-ink/5 focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-leaf has-disabled:pointer-events-none has-disabled:opacity-50">
+              {checking ? "Checking the recording" : "Choose an audio file"}
+              <input
+                type="file"
+                accept=".mp3,.m4a,.wav,.webm,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/webm,audio/ogg"
+                disabled={checking || recorder.state === "asking"}
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void takeFile(file);
+                }}
+              />
+            </label>
           </>
         )}
         <ButtonLink href="/demo" look="quiet">

@@ -1,5 +1,5 @@
 import { bucket } from "@/features/story/files";
-import { sendFile } from "@/lib/send-file";
+import { StorageQuotaError, isQuotaError, sendFile } from "@/lib/send-file";
 import { browserClient } from "@/lib/supabase/client";
 import { extensionFor } from "./format";
 import type { Recording } from "./kept";
@@ -22,7 +22,7 @@ export async function sendRecording(recording: Recording): Promise<void> {
     audio_path: path,
     audio_type: recording.type,
   });
-  if (rowError && rowError.code !== alreadyThere) throw rowError;
+  if (rowError && rowError.code !== alreadyThere) throw isQuotaError(rowError) ? new StorageQuotaError() : rowError;
 
   await sendFile(db.storage.from(bucket), path, recording.sound, recording.type);
 

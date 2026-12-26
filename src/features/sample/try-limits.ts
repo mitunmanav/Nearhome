@@ -14,10 +14,10 @@ export const mostBytes = 1_500_000;
 /** Half a minute of speech is about 400 letters. More would cost more to translate than was noted. */
 export const mostLetters = 600;
 
-/** What the recorders of Chrome, Firefox and Safari make. */
+/** What the recorders make, and common speech files that phones already hold. */
 export const tryRequest = z.object({
   language: z.string().refine(isLanguage),
-  type: z.enum(["audio/webm", "audio/mp4", "audio/ogg"]),
+  type: z.enum(["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg", "audio/wav"]),
 });
 
 export const tryProblems = ["closed", "full", "busy", "quiet", "refused", "too_big"] as const;

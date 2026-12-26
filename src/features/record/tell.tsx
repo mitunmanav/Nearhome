@@ -4,16 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { elderText, type ElderText } from "@/features/story/elder-text";
 import { oneAtATime, useSendAgain } from "@/lib/send-again";
+import { isPermanentUploadError, isQuotaError } from "@/lib/send-file";
 import { Hoop } from "@/ui/art/hoop";
 import { MicMark } from "@/ui/art/marks";
 import { Button } from "@/ui/button";
 import { Problem } from "@/ui/layout";
 import { PlayMark } from "@/ui/play-mark";
-import { clock, plainType, soundLength } from "./format";
+import { checkAudioFile, storyAudioLimits, type AudioFileProblem } from "./audio-file";
+import { clock, soundLength } from "./format";
 import { findKept, forget, isKept, keep, type Recording } from "./kept";
 import { sendRecording } from "./send";
 import { RecordingScreen } from "./recording-screen";
-import { longestSeconds, useRecorder, type Take } from "./use-recorder";
+import { useRecorder, type Take } from "./use-recorder";
 
 type Props = {
   /** The child, or all children of the family. */
@@ -41,7 +43,9 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
   const [found, setFound] = useState(false);
   const [sending, setSending] = useState<"no" | "busy" | "failed" | "sent">("no");
   const [tooShort, setTooShort] = useState(false);
-  const [badFile, setBadFile] = useState(false);
+  const [fileProblem, setFileProblem] = useState<AudioFileProblem | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [halted, setHalted] = useState<"quota" | "stuck" | null>(null);
   const storyId = useRef("");
   /** True if the phone's own storage holds this recording. In private mode it may not. */
   const stored = useRef(false);
@@ -92,16 +96,23 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
     setFound(false);
     setTooShort(false);
     setSending("no");
+    setFileProblem(null);
+    setHalted(null);
     void recorder.start();
   };
 
   const takeFile = async (file: File) => {
-    const seconds = await soundLength(file).catch(() => 0);
-    if (!seconds || seconds > longestSeconds || file.size > 25 * 1024 * 1024) return setBadFile(true);
+    setFileProblem(null);
+    setHalted(null);
+    setChecking(true);
+    const result = await checkAudioFile(file, storyAudioLimits, soundLength);
+    setChecking(false);
+    if (!result.ok) return setFileProblem(result.problem);
+    if (recording) void forget(recording.id).catch(() => undefined);
     storyId.current = crypto.randomUUID();
     stored.current = false;
-    setBadFile(false);
-    finish({ sound: file, type: plainType(file.type), seconds });
+    setSending("no");
+    finish(result.take);
   };
 
   const go = async (tapped: boolean) => {
@@ -111,6 +122,7 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
       // Another tab was faster. Sending it once more could bring back a story that was removed since.
       if (!tapped && stored.current && !(await isKept(wanted.id).catch(() => true))) return setSending("sent");
       setSending("busy");
+      setHalted(null);
       if (tapped) {
         setRecording(wanted);
         stored.current = await keep(wanted).then(() => true, () => false);
@@ -119,8 +131,16 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
         await send(wanted);
         await forget(wanted.id).catch(() => undefined);
         setSending("sent");
-      } catch {
-        setSending("failed");
+      } catch (error) {
+        if (isPermanentUploadError(error)) {
+          const stopped = { ...wanted, wanted: false };
+          setRecording((now) => (now ? { ...now, wanted: false } : now));
+          if (stored.current) stored.current = await keep(stopped).then(() => true, () => false);
+          setHalted(isQuotaError(error) ? "quota" : "stuck");
+          setSending("no");
+        } else {
+          setSending("failed");
+        }
       }
     });
     if (!ran && tapped) setSending((now) => (now === "busy" ? now : "failed"));
@@ -150,7 +170,8 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
       <div lang={lang} className="animate-arrive mx-auto flex w-full max-w-2xl flex-col gap-4">
         {found && <h1 className="text-3xl">{recording.wanted && sending === "busy" ? text.leaving : text.kept}</h1>}
         <Listen key={recording.id} recording={recording} text={text} />
-        {waits && sending !== "busy" && <Problem>{text.noSignal}</Problem>}
+        {halted && <Problem>{halted === "quota" ? text.audio.quota : text.audio.stuck}</Problem>}
+        {!halted && waits && sending !== "busy" && <Problem>{text.noSignal}</Problem>}
         <Button onClick={() => void go(true)} disabled={sending === "busy"} className="min-h-18 text-2xl">
           {sending === "busy" ? text.sending : text.send}
         </Button>
@@ -172,7 +193,7 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
         <h1 className="text-[clamp(1.9rem,8.6vw,2.4rem)] wrap-anywhere md:text-5xl xl:text-6xl short:text-3xl">{text.asks(childName, several)}</h1>
         <p className="mt-3 text-xl md:mt-5 lg:text-2xl short:mt-2 short:text-lg">{calls ? text.how : text.howOnly}</p>
       </div>
-      <button type="button" onClick={begin} disabled={recorder.state === "asking"} className="group mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-3xl disabled:opacity-60 short:gap-2">
+      <button type="button" onClick={begin} disabled={recorder.state === "asking" || checking} className="group mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-3xl disabled:opacity-60 short:gap-2">
         <Hoop className="w-[min(70vw,17rem)] md:w-[min(26rem,40dvh)] md:landscape:w-[min(24rem,48dvh)] short:w-[min(11rem,46dvh)]">
           <span className="grid scale-[0.86] place-items-center rounded-full bg-lamp text-[#300c43] transition-transform duration-150 ease-settle group-active:scale-[0.82]">
             <MicMark className="size-[42%]" />
@@ -183,25 +204,46 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
       <div className="empty:hidden md:landscape:col-start-2">
         {recorder.state === "blocked" && <Problem>{text.noMic}</Problem>}
         {tooShort && <Problem>{text.tooShort}</Problem>}
-        {badFile && <Problem>This file didn&apos;t open. Pick a sound file under 10 minutes.</Problem>}
+        {fileProblem && <Problem>{audioProblemText(fileProblem, text)}</Problem>}
       </div>
       {canUseFile && (
-        <label lang="en" className="mx-auto flex min-h-13 w-fit cursor-pointer items-center font-semibold text-leaf underline underline-offset-4 focus-within:outline-3 focus-within:outline-leaf md:landscape:col-start-2">
-          Use a voice note from this phone
-          <input
-            type="file"
-            accept="audio/*"
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) void takeFile(file);
-            }}
-          />
-        </label>
+        <div className="mx-auto flex w-full max-w-md flex-col items-center gap-2 md:landscape:col-start-2">
+          <p className="text-center text-sm text-soft">{text.audio.limits}</p>
+          <label className="flex min-h-13 w-fit cursor-pointer items-center font-semibold text-leaf underline underline-offset-4 focus-within:outline-3 focus-within:outline-leaf">
+            {checking ? text.audio.checking : text.audio.choose}
+            <input
+              type="file"
+              accept=".mp3,.m4a,.wav,.webm,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/webm,audio/ogg"
+              disabled={checking || recorder.state === "asking"}
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void takeFile(file);
+              }}
+            />
+          </label>
+        </div>
       )}
     </div>
   );
+}
+
+function audioProblemText(problem: AudioFileProblem, text: ElderText) {
+  switch (problem) {
+    case "empty":
+      return text.audio.empty;
+    case "type":
+      return text.audio.type;
+    case "big":
+      return text.audio.big;
+    case "unreadable":
+      return text.audio.unreadable;
+    case "short":
+      return text.audio.short;
+    default:
+      return text.audio.long;
+  }
 }
 
 export function Listen({ recording, text }: { recording: Pick<Recording, "sound" | "seconds">; text: ElderText }) {

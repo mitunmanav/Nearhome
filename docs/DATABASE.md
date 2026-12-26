@@ -142,9 +142,9 @@ A private link works for 7 days and opens once. A new link cancels the old one, 
 
 ## Files
 
-One private bucket, `family`, for sound and pictures up to 25 MB. Files open through signed addresses that stop working after an hour.
+One private bucket, `family`, for sound and pictures. Files open through signed addresses that stop working after an hour. New stories and recipes are checked against storage caps before their row is inserted (100,000,000 bytes for one family, 800,000,000 bytes for the whole bucket); upload insert policies also cap recording audio at 8 MiB, recipe JPEGs at 2 MiB and bedtime WAV copies at 19,200,044 bytes. Exact counting, limits, risks and rollout are in [Uploads](UPLOADS.md).
 
-- `<family id>/stories/<story id>/recording.<ext>`: the full recording
+- `<family id>/stories/<story id>/recording.<ext>`: the full recording (or chosen sound file), `.mp3`, `.m4a`, `.wav`, `.webm` or `.ogg`
 - `<family id>/stories/<story id>/bedtime-<random>.wav`: the child's copy, up to the stop point
 - `<family id>/stories/<story id>/drawing-<drawing id>.webp` or `.jpg`: a drawing
 - The same name with `.mp3`: what can be seen in that drawing, as sound. Only the teller opens it in the app
@@ -160,7 +160,7 @@ File rules look at the story row, so remove files before the story. A grandparen
 
 1. Add a new file in `supabase/migrations`. Never edit one that has been applied.
 2. For a new table: turn on row level security, write policies, and grant access by hand. The first migration takes all default access away.
-3. Add tests for it in `supabase/tests/access.test.sql`. Try to break in as an outsider and as a child.
+3. Add tests for it in `supabase/tests/access.test.sql` (or a new `*.test.sql`). Try to break in as an outsider and as a child.
 4. Run `npm run test:db`.
 5. Update `src/lib/supabase/types.ts` to match.
 6. Apply it, as [Deploy](DEPLOY.md#database-changes) shows. Then run Supabase's advisor. Its note that `private.limits` has no policy is intended.

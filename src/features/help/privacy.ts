@@ -1,7 +1,7 @@
 import type { Part } from "./text";
 
 /** Change this date with every change to what the page says. */
-export const privacyChanged = "25 December 2026";
+export const privacyChanged = "26 December 2026";
 
 /** What the app really does, in plain words. Check each sentence against the code before changing it. docs/PRIVACY.md has the details. */
 export const privacyParts: Part[] = [
@@ -59,6 +59,7 @@ export const privacyParts: Part[] = [
       },
       "Then there is what your family makes: recordings, story text, drawings, questions and recipes. We also note who agreed to what, and when.",
       "Your browser keeps a cookie so that you stay signed in. It also keeps recordings, drawings and recipe photos that are not sent yet.",
+      "A story can be recorded or chosen from a sound file already on the phone. A recipe photo is cleaned on the phone before it is sent: hidden camera details are dropped and it is reduced to a JPEG of at most 2 MB. The original photo is not sent or kept.",
     ],
   },
   {
