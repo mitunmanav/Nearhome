@@ -159,7 +159,7 @@ export function RecordTeaser({ teller, parentName, send = sendTeaser }: Props) {
       </div>
       <button type="button" onClick={begin} disabled={recorder.state === "asking"} className="group mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-3xl disabled:opacity-60 short:gap-2">
         <Hoop className="w-[min(62vw,15rem)] md:w-[min(22rem,38dvh)] short:w-[min(10rem,44dvh)]">
-          <span className="grid scale-[0.86] place-items-center rounded-full bg-lamp transition-transform duration-150 ease-settle group-active:scale-[0.82]">
+          <span className="grid scale-[0.86] place-items-center rounded-full bg-lamp text-[#300c43] transition-transform duration-150 ease-settle group-active:scale-[0.82]">
             <MicMark className="size-[42%]" />
           </span>
         </Hoop>

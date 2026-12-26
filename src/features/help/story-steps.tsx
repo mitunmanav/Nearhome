@@ -36,7 +36,7 @@ function OneStep({ step: { id, title, who, blocks, night = false, line }, number
     <li id={id} className={`${landing} relative grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4 pb-9 md:max-lg:grid-cols-[2.75rem_11rem_minmax(0,1fr)] md:max-lg:gap-x-6`}>
       {reaches && reaches !== "none" && <span aria-hidden="true" className={`absolute -top-8 left-5 h-8 ${lines[reaches]}`} />}
       {line !== "none" && <span aria-hidden="true" className={`absolute top-11 bottom-0 left-5 ${lines[line ?? "whole"]}`} />}
-      <span aria-hidden="true" className={`relative grid size-11 place-items-center rounded-full border-4 font-heading text-xl font-bold ${open ? "border-lamp bg-lamp text-ink" : `border-current ${night ? "bg-night" : "bg-day"}`}`}>
+      <span aria-hidden="true" className={`relative grid size-11 place-items-center rounded-full border-4 font-heading text-xl font-bold ${open ? "border-lamp bg-lamp text-[#300c43]" : `border-current ${night ? "bg-night" : "bg-day"}`}`}>
         {number}
       </span>
       <div className="mb-3 pt-1">

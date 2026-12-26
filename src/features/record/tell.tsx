@@ -174,7 +174,7 @@ export function Tell({ childName, several = false, teller, canUseFile = false, c
       </div>
       <button type="button" onClick={begin} disabled={recorder.state === "asking"} className="group mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-3xl disabled:opacity-60 short:gap-2">
         <Hoop className="w-[min(70vw,17rem)] md:w-[min(26rem,40dvh)] md:landscape:w-[min(24rem,48dvh)] short:w-[min(11rem,46dvh)]">
-          <span className="grid scale-[0.86] place-items-center rounded-full bg-lamp transition-transform duration-150 ease-settle group-active:scale-[0.82]">
+          <span className="grid scale-[0.86] place-items-center rounded-full bg-lamp text-[#300c43] transition-transform duration-150 ease-settle group-active:scale-[0.82]">
             <MicMark className="size-[42%]" />
           </span>
         </Hoop>

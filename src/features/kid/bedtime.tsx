@@ -81,7 +81,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
               type="button"
               aria-label={on ? "Pause the story" : `Listen to ${teller}`}
               onClick={on ? pause : play}
-              className={`absolute grid size-24 place-items-center rounded-full bg-lamp text-ink active:scale-95 md:size-28 short:size-20 ${button}`}
+              className={`absolute grid size-24 place-items-center rounded-full bg-lamp text-[#300c43] active:scale-95 md:size-28 short:size-20 ${button}`}
             >
               <PlayMark playing={on} />
             </button>

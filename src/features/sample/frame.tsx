@@ -46,7 +46,7 @@ function Steps({ now }: { now: StepName }) {
             >
               <Link href={href} aria-current={here ? "step" : undefined} className="flex min-h-11 min-w-11 items-center gap-2 rounded-full text-current no-underline hover:underline">
                 <span
-                  className={`grid size-9 shrink-0 place-items-center rounded-full border-2 border-current text-sm font-semibold transition-colors duration-500 ${here ? "bg-ink text-sheet group-has-data-[night=true]/page:bg-day group-has-data-[night=true]/page:text-ink" : ""}`}
+                  className={`grid size-9 shrink-0 place-items-center rounded-full border-2 border-current text-sm font-semibold transition-colors duration-500 ${here ? "bg-ink text-sheet group-has-data-[night=true]/page:bg-day group-has-data-[night=true]/page:text-[#300c43]" : ""}`}
                 >
                   {i + 1}
                 </span>

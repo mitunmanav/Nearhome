@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 
+import { ThemeColor } from "@/ui/theme-color";
+import { themeScript } from "@/ui/theme";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,14 +18,23 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: "#f3f6fb",
-  colorScheme: "light",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fffbf6" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1526" },
+  ],
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>
+        <ThemeColor />
+        {children}
+      </body>
     </html>
   );
 }

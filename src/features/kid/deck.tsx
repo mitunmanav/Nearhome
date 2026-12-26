@@ -156,7 +156,7 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props)
                       className={`flex w-full items-center gap-4 rounded-3xl py-3 pr-5 pl-3 text-left text-ink transition-transform ease-settle active:scale-[0.98] max-md:py-2 short:py-2 ${tints[i % tints.length]}`}
                     >
                       {audible && (
-                        <span className={`grid size-12 shrink-0 place-items-center rounded-full transition-colors max-md:size-10 short:size-10 ${playing === name ? "bg-ink text-sheet" : "bg-lamp"}`}>
+                        <span className={`grid size-12 shrink-0 place-items-center rounded-full transition-colors max-md:size-10 short:size-10 ${playing === name ? "bg-ink text-sheet" : "bg-lamp text-[#300c43]"}`}>
                           <PlayMark playing={playing === name} small />
                         </span>
                       )}
@@ -240,7 +240,7 @@ function BigPlay({ on, label, onClick }: { on: boolean; label: string; onClick: 
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-16 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-full px-4 max-[24rem]:px-2 transition-[transform,background-color] duration-150 ease-settle active:scale-[0.97] sm:max-w-80 short:min-h-13 ${on ? "bg-ink text-sheet" : "bg-lamp shadow-[inset_0_-3px_0_var(--color-lamp-deep)]"}`}
+      className={`flex min-h-16 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-full px-4 max-[24rem]:px-2 transition-[transform,background-color] duration-150 ease-settle active:scale-[0.97] sm:max-w-80 short:min-h-13 ${on ? "bg-ink text-sheet" : "bg-lamp text-[#300c43] shadow-[inset_0_-3px_0_var(--color-lamp-deep)]"}`}
     >
       <span className="shrink-0">
         <PlayMark playing={on} />

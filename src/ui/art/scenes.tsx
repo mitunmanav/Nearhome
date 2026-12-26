@@ -13,32 +13,23 @@ function Round({ children, className = "" }: { children: ReactNode; className?: 
   );
 }
 
-export function NaniPicture({ className }: { className?: string }) {
+/** A square crop of the V4 faces sheet (public/nearhome/faces.webp): Nani top left, Meera top right. */
+function Face({ at, className = "" }: { at: string; className?: string }) {
   return (
-    <Round className={className}>
-      <path fill="#fbd9cf" d="M0 0h400v400H0z" />
-      <path fill="#fff" d="M250 70h110v130H250z" />
-      <path fill="#8fa8ea" d="M260 80h90v110h-90z" />
-      <path stroke="#fff" strokeWidth="6" d="M305 80v110M260 134h90" />
-      <path fill="#e8785f" d="M0 320h400v80H0z" />
-      <path stroke="#fbd9cf" {...stitch} d="M20 358h360" />
-      <Nani at="translate(74 76) scale(1.15)" />
-    </Round>
+    <span
+      aria-hidden="true"
+      className={`block bg-center bg-no-repeat ${className}`}
+      style={{ backgroundImage: "url('/nearhome/faces.webp')", backgroundSize: "200% 200%", backgroundPosition: at }}
+    />
   );
 }
 
-export function MeeraPicture({ className }: { className?: string }) {
-  return (
-    <Round className={className}>
-      <path fill="#34418f" d="M0 0h400v400H0z" />
-      <path fill="#1f2a6b" d="M210 62h120v112H210z" />
-      <path fill="#fff4f1" d="M286 84a26 26 0 1 0 22 42 30 30 0 0 1-22-42z" />
-      <path stroke="#8fa8ea" strokeWidth="7" fill="none" d="M210 62h120v112H210z" />
-      <path fill="#2b3582" d="M0 308h400v92H0z" />
-      <path stroke="#8fa8ea" {...stitch} d="M24 350h350" />
-      <Meera at="translate(62 164) scale(1.15)" />
-    </Round>
-  );
+export function NaniPicture({ className = "" }: { className?: string }) {
+  return <Face at="0% 0%" className={className} />;
+}
+
+export function MeeraPicture({ className = "" }: { className?: string }) {
+  return <Face at="100% 0%" className={className} />;
 }
 
 export function PencilPicture({ className }: { className?: string }) {
@@ -55,17 +46,14 @@ export function PencilPicture({ className }: { className?: string }) {
   );
 }
 
-export function BookPicture({ className }: { className?: string }) {
+/** The V4 landing scene, for the family book. */
+export function BookPicture({ className = "" }: { className?: string }) {
   return (
-    <Round className={className}>
-      <path fill="#e9e1f6" d="M0 0h400v400H0z" />
-      <path fill="#5a2b6b" d="M62 132h276v164H62z" />
-      <path fill="#fff" d="M74 122c50-16 96-10 126 12v156c-30-20-76-26-126-12zM326 122c-50-16-96-10-126 12v156c30-20 76-26 126-12z" />
-      <path stroke="#b59bd3" strokeWidth="4" d="M200 134v154" />
-      <circle cx="137" cy="196" r="34" fill="#cfe0fb" />
-      <path stroke="#34418f" strokeWidth="6" strokeLinecap="round" fill="none" d="M120 204c8-22 26-22 34 0" />
-      <path stroke="#8fa8ea" {...stitch} d="M226 170c26-8 50-8 76-2M226 200c26-8 50-8 76-2M226 230c18-6 34-6 48-4" />
-    </Round>
+    <span
+      aria-hidden="true"
+      className={`block bg-cover bg-[94%_center] ${className}`}
+      style={{ backgroundImage: "url('/nearhome/scene.webp')" }}
+    />
   );
 }
 

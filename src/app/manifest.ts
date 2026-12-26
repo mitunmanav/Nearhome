@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Grandparents start a story in their own language. Kids call to hear how it ends.",
     start_url: "/open",
     display: "standalone",
-    background_color: "#f3f6fb",
-    theme_color: "#f3f6fb",
+    background_color: "#fffbf6",
+    theme_color: "#fffbf6",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

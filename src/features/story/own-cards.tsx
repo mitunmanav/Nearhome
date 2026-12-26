@@ -43,7 +43,7 @@ export function OwnCards({ cards, storyLanguage, language, url, mark = markCard 
                   type="button"
                   onClick={() => (isPlaying ? stop() : void play(card.id, from, to))}
                   aria-label={isPlaying ? text.pause : text.listen}
-                  className="grid size-16 shrink-0 place-items-center rounded-full bg-lamp text-ink transition-transform active:scale-95"
+                  className="grid size-16 shrink-0 place-items-center rounded-full bg-lamp text-[#300c43] transition-transform active:scale-95"
                 >
                   <PlayMark playing={isPlaying} />
                 </button>

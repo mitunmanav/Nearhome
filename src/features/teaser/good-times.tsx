@@ -49,7 +49,7 @@ export function GoodTimes({ memberId, language, parts, save = saveGoodTimes }: P
               onClick={() => toggle(part)}
               className={`flex min-h-16 items-center justify-center gap-3 rounded-2xl border-2 px-4 text-xl font-semibold transition-[transform,background-color] duration-150 ease-settle active:scale-[0.97] ${on ? "border-ink bg-ink text-sheet" : "border-line text-ink"}`}
             >
-              <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full border-2 ${on ? "border-lamp bg-lamp text-ink" : "border-line"}`}>
+              <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full border-2 ${on ? "border-lamp bg-lamp text-[#300c43]" : "border-line"}`}>
                 {on && (
                   <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                     <path d="m5 12.5 4.5 4.5L19 7.5" />

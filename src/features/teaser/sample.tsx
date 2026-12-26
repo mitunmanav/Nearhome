@@ -36,6 +36,13 @@ export function SampleGrownUps() {
           callHref="/demo/call"
           pretend={{ say, onPlan: setCallAt }}
         />
+        <details className="mt-4 rounded-3xl bg-sheet px-5 py-4">
+          <summary className="min-h-11 cursor-pointer font-semibold text-leaf">Read the note</summary>
+          <p lang="hi" className="mt-2 text-lg">
+            “{s.words}”
+          </p>
+          <p className="mt-2 text-soft">“{s.english}”</p>
+        </details>
       </section>
       <section aria-label={`${teller}'s screen`} className="rounded-3xl bg-sky p-5 md:p-7">
         <p className="mb-3 font-semibold text-soft">{teller}&apos;s screen</p>

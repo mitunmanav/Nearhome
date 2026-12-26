@@ -174,7 +174,7 @@ export function CallScreen({ room, view, call, back }: Props) {
       buttons = (
         <>
           {view.stuck && (
-            <button type="button" onClick={room.hearIt} className="min-h-18 w-full rounded-full bg-lamp px-6 text-2xl font-semibold text-ink active:scale-[0.97]">
+            <button type="button" onClick={room.hearIt} className="btn-grape min-h-18 w-full rounded-full px-6 text-2xl font-semibold active:scale-[0.97]">
               {text.hear}
             </button>
           )}
@@ -182,7 +182,7 @@ export function CallScreen({ room, view, call, back }: Props) {
             type="button"
             aria-pressed={view.muted}
             onClick={() => room.mute(!view.muted)}
-            className={`inline-flex min-h-16 items-center justify-center rounded-full border-2 px-7 py-2 text-xl font-semibold transition-transform active:scale-[0.97] ${view.muted ? "border-day bg-day text-ink" : "border-day/50"}`}
+            className={`inline-flex min-h-16 items-center justify-center rounded-full border-2 px-7 py-2 text-xl font-semibold transition-transform active:scale-[0.97] ${view.muted ? "border-day bg-day text-[#300c43]" : "border-day/50"}`}
           >
             {view.muted ? text.unmute : text.mute}
           </button>
@@ -287,7 +287,7 @@ function Round({ label, onClick, href }: { label: string; onClick: () => void; h
   const inside = (
     <>
       <Hoop dark className={`${hoop} low:w-[26dvh]! short:w-[min(30vw,54dvh)]`}>
-        <span className="grid scale-[0.86] place-items-center rounded-full bg-lamp text-ink transition-transform duration-150 ease-settle group-active:scale-[0.82]">
+        <span className="grid scale-[0.86] place-items-center rounded-full bg-lamp text-[#300c43] transition-transform duration-150 ease-settle group-active:scale-[0.82]">
           <PhoneMark size="size-[42%]" />
         </span>
       </Hoop>

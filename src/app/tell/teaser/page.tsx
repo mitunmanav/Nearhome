@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { joinNames } from "@/features/family/names";
-import { requireRole } from "@/features/family/queries";
+import { requireRoleFrom } from "@/features/family/queries";
 import { elderText } from "@/features/story/elder-text";
 import { sentBy } from "@/features/teaser/queries";
 import { RecordTeaser } from "@/features/teaser/record-teaser";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Something for the family" };
 
 /** "For grown-ups": the grandparent records a few seconds for their own son or daughter. */
 export default async function TeaserPage() {
-  const { me, people } = await requireRole("grandparent");
+  const { me, people } = await requireRoleFrom("/demo/grown-ups", ["grandparent"], "/demo/grown-ups");
   const parents = people.filter((p) => p.role === "parent");
   if (me.calls_off || !parents.length) redirect("/tell");
 

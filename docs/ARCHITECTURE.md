@@ -128,7 +128,7 @@ The same trick for the parent, who is the grandparent's own busy son or daughter
 4. `/tell` shows "Priya will call: Tomorrow, 8:00 PM" in the time of the grandparent's own phone, and three buttons for good times. Each tap saves them with that phone's time zone.
 5. Calls off: no teaser button, no good times, no plan and no call buttons. A teaser from before still plays for the parent.
 
-The sample is `/demo/grown-ups`. It calls nobody and sends nothing. Its sound isn't made yet, so the page says so and shows the words. It is not linked from the front page or `/demo` yet.
+The sample is `/demo/grown-ups`. It calls nobody and sends nothing. It plays Nani's 8-second computer-made sample note from `public/sample/note.mp3`, with a readable transcript. Linked from the front page's grown-ups mode and `/demo`.
 
 ## Spoken setup
 
@@ -162,7 +162,7 @@ src/ui           shared buttons, fields, layout
 supabase         tables, access rules, their tests, mails
 tests            unit tests
 scripts          makes the voice of the sample family, looks for leaked keys
-public/sample    its drawing, and its voice once it is made
+public/sample    its drawing, its sample story voice, and the grown-ups sample note
 ```
 
 Pages call features, features call lib. Never the other way.

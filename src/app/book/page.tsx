@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { Book } from "@/features/book/book";
 import { bookStories } from "@/features/book/queries";
-import { requireRole } from "@/features/family/queries";
+import { requireRoleFrom } from "@/features/family/queries";
 import { elderText } from "@/features/story/elder-text";
 import { ButtonLink } from "@/ui/button";
 import { Page, Problem } from "@/ui/layout";
@@ -13,7 +13,7 @@ const backTo = { parent: "/home", child: "/kid", grandparent: "/tell" };
 
 /** Stories and drawings in one place, for everyone in the family. */
 export default async function BookPage() {
-  const { me } = await requireRole("child", "parent", "grandparent");
+  const { me } = await requireRoleFrom("/demo/book", ["child", "parent", "grandparent"]);
   // Only the grandparent's screens speak their language. The others are in English.
   const language = me.role === "grandparent" ? me.language : "en-IN";
   const stories = await bookStories(language);

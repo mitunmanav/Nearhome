@@ -8,7 +8,7 @@ import { Place, placeFor } from "@/ui/art/places";
 
 export const metadata: Metadata = { title: "Bedtime" };
 // The bar around the page goes dark too.
-export const viewport: Viewport = { themeColor: "#17143a" };
+export const viewport: Viewport = { themeColor: "#231833" };
 
 export default async function BedtimePage({ params }: PageProps<"/kid/stories/[id]/bedtime">) {
   const { id } = await params;

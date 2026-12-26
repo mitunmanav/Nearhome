@@ -141,13 +141,13 @@ function QuestionCard({ question, language, ownPhone, quiet, call, done, onHeard
 
       {voice.state === "none" ? (
         ownPhone && (
-          <button type="button" onClick={onHeard} disabled={done} className="mt-5 min-h-16 w-full rounded-full bg-lamp px-6 text-xl font-semibold text-ink transition-transform active:scale-[0.97] disabled:bg-transparent disabled:text-day">
+          <button type="button" onClick={onHeard} disabled={done} className="btn-grape mt-5 min-h-16 w-full rounded-full px-6 text-xl font-semibold transition-transform active:scale-[0.97] disabled:bg-none disabled:text-day disabled:shadow-none">
             {done ? `✓ ${text.heard}` : text.heard}
           </button>
         )
       ) : (
         <button type="button" onClick={playing ? stop : play} disabled={voice.state === "loading"} className="mt-5 flex w-full items-center gap-4 text-left disabled:opacity-50">
-          <span className="grid size-20 shrink-0 place-items-center rounded-full bg-lamp text-ink transition-transform active:scale-95">
+          <span className="grid size-20 shrink-0 place-items-center rounded-full bg-lamp text-[#300c43] transition-transform active:scale-95">
             <PlayMark playing={playing} />
           </span>
           <span className="text-xl font-semibold">{playing ? text.pause : text.hear}</span>

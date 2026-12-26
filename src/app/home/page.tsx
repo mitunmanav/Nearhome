@@ -5,7 +5,7 @@ import { callAddress } from "@/features/call/call-props";
 import { signOut } from "@/features/family/actions";
 import { LinkButton } from "@/features/family/link-button";
 import { linkMessage } from "@/features/family/names";
-import { callName, requireRole } from "@/features/family/queries";
+import { callName, requireRoleFrom } from "@/features/family/queries";
 import { recipeLine, statusLine } from "@/features/story/status";
 import { forParent } from "@/features/teaser/queries";
 import { TeaserCard } from "@/features/teaser/teaser-card";
@@ -30,7 +30,7 @@ const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", t
  * people stand beside it from tablet width on.
  */
 export default async function Home() {
-  const { me, people, childName, several } = await requireRole("parent");
+  const { me, people, childName, several } = await requireRoleFrom("/demo", ["parent"]);
   const db = await serverClient();
   const newest = (kind: Story["kind"]) =>
     db

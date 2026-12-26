@@ -63,7 +63,7 @@ export function Ask({ asked, nudge, send, call, teller, bedtime, pretend, voice,
   if (talking && voice && now !== "waiting") return <OwnVoice teller={teller} place={voice.place} send={voice.send} onAsked={askedAloud} onLeave={() => setTalking(false)} />;
 
   const fades = bedtime ? `transition-opacity duration-300 ${bedtime.hidden ? "opacity-0" : ""}` : "";
-  const strong = `inline-flex min-h-16 items-center justify-center rounded-full px-8 text-xl font-semibold transition-transform active:scale-[0.97] ${bedtime ? "border-2 border-lamp text-day" : "bg-lamp text-ink"}`;
+  const strong = `inline-flex min-h-16 items-center justify-center rounded-full px-8 text-xl font-semibold transition-transform active:scale-[0.97] ${bedtime ? "border-2 border-lamp text-day" : "bg-lamp text-[#300c43]"}`;
   const quiet = "inline-flex min-h-13 items-center font-semibold text-day underline underline-offset-4";
 
   return (

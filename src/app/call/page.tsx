@@ -12,7 +12,7 @@ import { ButtonLink } from "@/ui/button";
 import { Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "Call" };
-export const viewport: Viewport = { themeColor: "#17143a" };
+export const viewport: Viewport = { themeColor: "#231833" };
 
 async function approvedStories(familyId: string) {
   const db = await serverClient();

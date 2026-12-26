@@ -77,7 +77,7 @@ export default async function SetupCheck() {
               {check.name}
               <span className={`shrink-0 ${states[check.state].color}`}>{states[check.state].label}</span>
             </p>
-            {check.state !== "done" && <p className="mt-1 text-soft">{check.note}</p>}
+            {check.state !== "done" && <p className="mt-1 text-soft wrap-anywhere">{check.note}</p>}
           </li>
         ))}
       </ul>

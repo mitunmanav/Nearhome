@@ -1,12 +1,12 @@
 import type { DayPart } from "@/lib/supabase/types";
 
 /**
- * The sample teaser. Its sound is to be made once with Sarvam's latest TTS model, like the sample
- * story. While `file` is null there is nothing to play, and the page says so.
+ * The sample teaser: the computer-made voice Nani left for Priya, the same sample note as the V4
+ * reference. Its 8 seconds were measured from public/sample/note.mp3. Nothing is called or sent.
  */
 export const sampleTeaser = {
-  file: null as string | null,
-  seconds: 14,
+  file: "/sample/note.mp3" as string | null,
+  seconds: 8,
   parent: "Priya",
   language: "hi-IN",
   words: "तुम्हारे मामा ने शादी में जो किया, सुनोगी तो यक़ीन नहीं होगा। सब नाच रहे थे, और तभी…",

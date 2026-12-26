@@ -170,7 +170,7 @@ export function Draw({ place, back, rests, send = sendDrawing, book }: Props) {
                 }}
                 onStroke={(stroke) => change({ sheet, strokes: [...strokes, stroke] })}
               />
-              {!work && <p className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center text-xl text-soft">Draw here</p>}
+              {!work && <p className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center text-xl text-[#725d81]">Draw here</p>}
             </div>
           )}
         </div>

@@ -17,6 +17,9 @@ export default function SampleGrownUpsPage() {
         <p className="mt-3 text-lg md:text-xl">
           {sampleTeaser.parent} is {teller}&apos;s daughter, and busy. So {teller} leaves her a few seconds that stop before the best part. To hear the rest, {sampleTeaser.parent} calls, now or at a time that suits {teller}.
         </p>
+        <p className="mt-2 max-w-[46ch] text-base leading-snug text-soft">
+          Sample only. In your family, a grandparent records it on their own phone, from the private link a parent sends them. A parent&apos;s account cannot record it.
+        </p>
       </div>
       <SampleGrownUps />
       <div className="mt-8 flex flex-wrap gap-3">
