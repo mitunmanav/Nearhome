@@ -55,6 +55,7 @@ export function TryStory() {
   const [checking, setChecking] = useState(false);
   const [problem, setProblem] = useState<keyof typeof says | null>(null);
   const [haveStory, setHaveStory] = useState(false);
+  const [sampleVoice, setSampleVoice] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -67,6 +68,7 @@ export function TryStory() {
   }, []);
 
   const done = useCallback((next: Take) => {
+    setSampleVoice(false);
     if (next.seconds < shortestSeconds) return setProblem("short");
     setTake(next);
   }, []);
@@ -76,11 +78,13 @@ export function TryStory() {
   const begin = () => {
     setTake(null);
     setProblem(null);
+    setSampleVoice(false);
     void recorder.start();
   };
 
   const takeFile = async (file: File) => {
     setProblem(null);
+    setSampleVoice(false);
     setChecking(true);
     const result = await checkAudioFile(file, { mostBytes, shortestSeconds, longestSeconds: longestTrySeconds }, soundLength);
     setChecking(false);
@@ -98,6 +102,7 @@ export function TryStory() {
       const file = new File([await response.blob()], "try-nani.mp3", { type: "audio/mpeg" });
       const result = await checkAudioFile(file, { mostBytes, shortestSeconds, longestSeconds: longestTrySeconds }, soundLength);
       if (!result.ok) return setProblem(fileProblems[result.problem]);
+      setSampleVoice(true);
       setTake(result.take);
     } catch {
       setProblem("sample");
@@ -118,7 +123,7 @@ export function TryStory() {
         setBusy(false);
         return;
       }
-      await keepStory({ ...reply.story, teller: name.trim() || usualName, language }, take.sound, { signature: reply.signature });
+      await keepStory({ ...reply.story, teller: name.trim() || usualName, language }, take.sound, { signature: reply.signature, sampleVoice });
       router.push("/demo/mine/story");
     } catch (error) {
       setProblem(error instanceof Error && error.name === "TimeoutError" ? "busy" : "offline");
@@ -219,6 +224,10 @@ export function TryStory() {
             <Button onClick={begin} disabled={recorder.state === "asking" || checking} className="min-h-16 py-2 text-xl">
               I&apos;m a grown-up and I agree. Start
             </Button>
+            <Button look="plain" onClick={() => void takeSample()} disabled={checking || recorder.state === "asking"}>
+              Use Nani&apos;s sample recording
+            </Button>
+            <p className="text-sm text-soft">No microphone? This is a computer&apos;s voice, telling a story in Hindi.</p>
             <p className="text-sm text-soft">Or choose a recording you already have: MP3, M4A, WAV, WebM or Ogg, 5–28 seconds, up to 1.5 MB.</p>
             <label className="flex min-h-13 cursor-pointer items-center justify-center rounded-full border-2 border-ink px-6 text-center font-semibold transition-colors hover:bg-ink/5 focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-leaf has-disabled:pointer-events-none has-disabled:opacity-50">
               {checking ? "Checking the recording" : "Choose an audio file"}
@@ -234,10 +243,6 @@ export function TryStory() {
                 }}
               />
             </label>
-            <Button look="plain" onClick={() => void takeSample()} disabled={checking || recorder.state === "asking"}>
-              Use Nani&apos;s sample recording
-            </Button>
-            <p className="text-sm text-soft">No microphone? This is a computer&apos;s voice, telling a story in Hindi.</p>
           </>
         )}
         <ButtonLink href="/demo" look="quiet">

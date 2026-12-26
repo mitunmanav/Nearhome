@@ -8,6 +8,28 @@ export type Step = Part & {
   line?: "gap" | "closing" | "none";
 };
 
+/** The part that sits above the steps on /how-it-works. */
+export const tryParts: Part[] = [
+  {
+    id: "try",
+    title: "Try it without an account",
+    blocks: [
+      "Walk through a story of a made-up family: bedtime, cards, the call, the drawing and the book. Nothing is sent, and nobody is rung.",
+      "You can also call between two phones of your own. Open the page on one, scan the code with the other, and talk. No account is needed, and nothing is recorded.",
+      "Or take a photo of a handwritten recipe and cook from its cards. The photo goes to Sarvam, and Nearhome does not store it.",
+      "Or tell the start of your own story, for up to 28 seconds, and see it as cards. The recording goes to Sarvam, and Nearhome does not store it. There is room for a few visitors each day.",
+      {
+        links: [
+          { label: "See a sample story", href: "/demo" },
+          { label: "Try it with your voice", href: "/demo/try" },
+          { label: "Make a real call", href: "/demo/ring" },
+          { label: "Try a recipe on paper", href: "/demo/recipe" },
+        ],
+      },
+    ],
+  },
+];
+
 export const steps: Step[] = [
   {
     id: "account",
@@ -109,24 +131,6 @@ export const moreParts: Part[] = [
       "A grandparent or a parent takes a photo of one handwritten page. A computer reads it and makes cards for cooking.",
       "What was hard to read becomes a question for you. Compare every amount with the paper, then say yes. After that the family can cook from it, one large card at a time, with the photo beside it.",
       "This is new, and has not been tried with real handwriting yet.",
-    ],
-  },
-  {
-    id: "try",
-    title: "Try it without an account",
-    blocks: [
-      "Walk through a story of a made-up family: bedtime, cards, the call, the drawing and the book. Nothing is sent, and nobody is rung.",
-      "You can also call between two phones of your own. Open the page on one, scan the code with the other, and talk. No account is needed, and nothing is recorded.",
-      "Or take a photo of a handwritten recipe and cook from its cards. The photo goes to Sarvam, and Nearhome does not store it.",
-      "Or tell the start of your own story, for up to 28 seconds, and see it as cards. The recording goes to Sarvam, and Nearhome does not store it. There is room for a few visitors each day.",
-      {
-        links: [
-          { label: "See a sample story", href: "/demo" },
-          { label: "Try it with your voice", href: "/demo/try" },
-          { label: "Make a real call", href: "/demo/ring" },
-          { label: "Try a recipe on paper", href: "/demo/recipe" },
-        ],
-      },
     ],
   },
 ];

@@ -55,6 +55,13 @@ describe("landing worlds", () => {
     expect(FOOTER_LINKS).toContainEqual({ label: "Start your family", href: "/start" });
   });
 
+  it("has no sign-in link on the front page, and keeps Start your family in the footer", () => {
+    const source = readFileSync(resolve(process.cwd(), "src/features/landing/landing.tsx"), "utf8");
+    expect(source).not.toContain("/start?have=account");
+    expect(source).not.toContain("Sign in");
+    expect(FOOTER_LINKS).toContainEqual({ label: "Start your family", href: "/start" });
+  });
+
   it("has real questions and answers for every mode", () => {
     for (const id of WORLD_IDS) {
       expect(WORLDS[id].faq.length).toBeGreaterThan(0);
@@ -85,7 +92,6 @@ describe("landing worlds", () => {
       ...ROLES.map((role) => role.href),
       ...FOOTER_LINKS.map((link) => link.href),
       "/book",
-      "/start?have=account",
       "/tell/teaser",
       "/demo/grown-ups",
       "/demo/recipe",

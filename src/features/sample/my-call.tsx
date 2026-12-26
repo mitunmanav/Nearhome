@@ -14,6 +14,12 @@ import { practiceLanguageName } from "./practice-plan";
 import { AskQuestions, useVisitorQuestions, type Question } from "./questions";
 import { storyPictures } from "./story-picture";
 
+/** Practice needs the page's setting and a language Voice Agents speaks. */
+export const practiceReady = (practice: boolean, language: string) => practice && Boolean(practiceLanguageName(language));
+
+/** Practice also waits for the story's questions. */
+export const practiceShown = (practice: boolean, language: string, questions: Question[]) => practiceReady(practice, language) && questions.length > 0;
+
 /** The call step for the visitor's own story. It explains the call and rings no phone itself. */
 export function MyCall({ practice = false, questionsEnabled = false }: { practice?: boolean; questionsEnabled?: boolean }) {
   const mine = useMyStory();
@@ -50,13 +56,14 @@ function MyStoryCall({ mine, practice, questionsEnabled }: { mine: MyStory; prac
   });
   const shown: Question[] = questions?.questions ?? [];
   const askShown = questionsEnabled && Boolean(mine.signature) && !questions;
-  const practiceShown = practice && Boolean(practiceLanguageName(mine.story.language));
+  const ready = practiceReady(practice, mine.story.language);
+  const showPractice = practiceShown(practice, mine.story.language, shown);
 
   const callButtons = (
     <div className="mt-1 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
       <ButtonLink
         href="/demo/ring?mine"
-        look={askShown || practiceShown ? "plain" : "main"}
+        look={askShown || showPractice ? "plain" : "main"}
         className="min-h-13 px-7 text-lg short:min-h-12 short:text-base"
       >
         Call on a second phone
@@ -70,7 +77,7 @@ function MyStoryCall({ mine, practice, questionsEnabled }: { mine: MyStory; prac
   const ways = (
     <div className="flex flex-col gap-2">
       <p className="max-w-[52ch] text-sm text-day/80">
-        No AI joins the real call between two phones, and nothing is recorded.{practice ? " This is about the real call, not the practice." : ""}
+        No AI joins the real call between two phones, and nothing is recorded.{showPractice ? " This is about the real call, not the practice." : ""}
       </p>
       {callButtons}
       <p className="text-sm text-day/80">No phone is rung from this page itself. We don&apos;t tell the ending either. Your drawing stays in this browser.</p>
@@ -97,7 +104,9 @@ function MyStoryCall({ mine, practice, questionsEnabled }: { mine: MyStory; prac
           <AskQuestions teller={teller} language={mine.story.language} questions={questions.questions} />
         ) : questionsEnabled && mine.signature ? (
           <div className="flex flex-col items-start gap-2">
-            <p className="max-w-[48ch] text-sm text-day/80">Sarvam&apos;s helper reads your story&apos;s text and suggests three questions.</p>
+            <p className="max-w-[48ch] text-sm text-day/80">
+              Sarvam&apos;s helper reads your story&apos;s text and suggests three questions.{ready ? " Then you can practise the call." : ""}
+            </p>
             <Button onClick={() => void request()} disabled={busy} className="min-h-13 px-6 text-lg">
               {busy ? "Asking for questions" : "What can I ask?"}
             </Button>
@@ -114,7 +123,7 @@ function MyStoryCall({ mine, practice, questionsEnabled }: { mine: MyStory; prac
           </div>
         ) : null}
 
-        <PracticeCall enabled={practice} language={mine.story.language} title={mine.story.title} teller={teller} questions={shown} ways={callButtons} look={askShown ? "plain" : "main"} />
+        <PracticeCall enabled={showPractice} language={mine.story.language} title={mine.story.title} teller={teller} questions={shown} ways={callButtons} look={askShown ? "plain" : "main"} />
 
         {ways}
       </div>

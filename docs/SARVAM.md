@@ -18,7 +18,7 @@ Facts below come from Sarvam's docs, read on Dec 25, 2026. The direct speech cal
 | Names said aloud | Dictate | `POST /v2/dictate`, a form with `output_rules`. 30 seconds at most, ours stops at 25 |
 | Read a handwritten recipe | Document AI | `POST /doc-ai/v1/job/parse`, a form. Then status, results and a ZIP |
 | Sort a recipe into cards | 105B, `sarvam-105b` | As for stories |
-| English in a visitor's own voice | Voices | `POST /voices/clone`, a form with `ref_audio` (the first 14 seconds of the visitor's recording as WAV), `text`, `language_code: en-IN` and `output_audio_codec: mp3`. At most 5 lines and 600 letters in all, one call for each line at the same time, 25 seconds at most, one try. If any line fails the answer is `busy`. The sample's five English lines are made once by `npm run extras` from the first 14 seconds of `public/sample/voice.wav` and shipped as MP3 files. Price: ₹2 for 1,000 letters, so 600 letters with GST are ₹1.42 at most |
+| English in a visitor's or sample voice | Voices | `POST /voices/clone`, a form with `ref_audio` (the first 14 seconds of the visitor's recording or the sample recording, as WAV), `text`, `language_code: en-IN` and `output_audio_codec: mp3`. At most 5 lines and 600 letters in all, one call for each line at the same time, 25 seconds at most, one try. If any line fails the answer is `busy`. The sample's five English lines are made once by `npm run extras` from the first 14 seconds of `public/sample/voice.wav` and shipped as MP3 files. Price: ₹2 for 1,000 letters, so 600 letters with GST are ₹1.42 at most |
 | Three questions about a visitor's story | Managed Agents | `scripts/make-extras.mjs` (`npm run extras`) makes or updates the agent once. Our server starts a session at `https://chat.sarvamclaw.sarvam.ai`, sends the language, title and each card's two texts with `stream: false`, asks for the status every second for 30 seconds at most, reads the answer and always deletes the session. The answer holds `opening` and exactly 3 questions, each `text`, `romanised` and `english`. Cost is noted at ₹3 for each run until measured on the dashboard |
 | Practise the call with Asha | Voice Agents, browser SDK `@sarvam/voice-agents-sdk` 0.0.42 | Our `GET /api/try/practice/orgs/[org]/workspaces/[workspace]/apps/[app]/url` notes the cost, asks Sarvam's app runtime with our key and settings, and passes on only `url` and `reference_id`. The browser asks for the microphone first. It loads the SDK only after it was allowed, so the cost is noted only then, with made-up ids, our `baseUrl`, an empty `apiKey`, and variables `language_name`, `story_title`, `teller` and `questions`. At most 2 minutes. Only the 11 languages Voice Agents speaks get the button. Price: ₹3.50 for each started minute, so 2 minutes with GST are ₹8.26 |
 
@@ -54,7 +54,7 @@ On Dec 26, 2026, a test of 45 real calls tried three ways of asking across 3 sto
 
 With `minItems` and `maxItems`, two runs went on writing until 4,096 tokens, for about 10 seconds. That is why the prompt describes the fields and the shape has no limits. As of Dec 26, 2026, the new code had not been tried on the live site yet.
 
-The last three rows were built on Dec 26, 2026 and have not run for real yet. Limits and costs come from the plan; questions are noted at ₹3 until measured.
+The last three rows were built on Dec 26, 2026 and ran for real on the live site the same day. Limits and costs come from the plan; questions are noted at ₹3 until measured.
 
 ## Planned
 

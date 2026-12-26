@@ -59,6 +59,14 @@ describe("optional fields on a kept visitor story", () => {
     expect(await findStory()).toBeUndefined();
   });
 
+  it("keeps whether the sample recording was used, and a story without it counts as the visitor's own", async () => {
+    const own = await keepStory({ ...sampleStory, title: "Own" }, sound());
+    expect(own.sampleVoice).toBeUndefined();
+    const sample = await keepStory({ ...sampleStory, title: "Sample" }, sound(), { sampleVoice: true });
+    expect(sample.sampleVoice).toBe(true);
+    expect((await findStory())?.sampleVoice).toBe(true);
+  });
+
   it("drops the old sounds and questions when a new story replaces it", async () => {
     const first = await keepStory({ ...sampleStory, title: "First" }, sound(), { signature: "sig" });
     await keepEnglish(first.key, [{ position: 1, mp3: "b25l" }]);

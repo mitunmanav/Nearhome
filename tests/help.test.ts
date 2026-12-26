@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { groups } from "@/features/help/faq";
-import { moreParts, steps } from "@/features/help/how";
+import { moreParts, steps, tryParts } from "@/features/help/how";
 import { privacyParts } from "@/features/help/privacy";
 import type { Part } from "@/features/help/text";
 
 const pages: Record<string, Part[]> = {
   "/privacy": privacyParts,
-  "/how-it-works": [...steps, ...moreParts],
+  "/how-it-works": [...tryParts, ...steps, ...moreParts],
   "/faq": groups.flatMap((group) => [{ ...group, blocks: [] }, ...group.questions]),
 };
 

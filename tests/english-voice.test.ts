@@ -53,6 +53,22 @@ describe("when English can be played", () => {
   });
 });
 
+describe("the sample voice consent", () => {
+  it("uses the sample sentence and titles, and still needs the tick", () => {
+    const props = { agreed: false, onAgree: () => undefined, making: false, problem: null, onMake: () => undefined, onClose: () => undefined };
+    const sample = renderToStaticMarkup(createElement(EnglishConsent, { ...props, sampleVoice: true }));
+    expect(sample).toMatch(/I(?:'|&#x27;)m a grown-up, and I agree that Sarvam makes English speech that sounds like the sample recording\. A computer made that voice\./);
+    expect(sample).toContain("English in the sample voice");
+    expect(sample).toMatch(/<button[^>]*\sdisabled=""[^>]*>Make it<\/button>/);
+    expect(renderToStaticMarkup(createElement(EnglishConsent, { ...props, sampleVoice: true, agreed: true, making: true }))).toContain("In the sample voice");
+    expect(renderToStaticMarkup(createElement(EnglishConsent, { ...props, sampleVoice: true, ready: true }))).toContain("The English voice is ready.");
+
+    const own = renderToStaticMarkup(createElement(EnglishConsent, { ...props, sampleVoice: false }));
+    expect(own).toContain("this is my own voice");
+    expect(own).toContain("English in your voice");
+  });
+});
+
 describe("asking for the English voice", () => {
   afterEach(() => vi.unstubAllGlobals());
 

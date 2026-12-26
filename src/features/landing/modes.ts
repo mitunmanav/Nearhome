@@ -110,10 +110,10 @@ export const WORLDS: Record<WorldId, World> = {
     desc: ["Leave a 20-second voice note for a grown-up.", "Save the best part for a call when you’re both free."],
     actions: [
       { label: "Open notes", href: "/demo/grown-ups", icon: "play", primary: true },
-      { label: "Record a note", href: "/tell/teaser" },
+      { label: "Try your own voice", href: "/demo/try" },
     ],
     steps: [
-      { href: "/tell/teaser", object: 1, title: "Leave a note", text: "Share a little family news. Stop just before the surprise.", action: "Record a note" },
+      { href: "/demo/grown-ups", object: 1, title: "Leave a note", text: "Share a little family news. Stop just before the surprise.", action: "Hear a sample note" },
       { href: "/demo/grown-ups", object: 2, title: "Listen on the go", text: "Play a message meant for grown-ups. It stays out of the family book.", action: "Open notes" },
       { href: "/demo/grown-ups", object: 3, title: "Make time to talk", text: "Call now on Nearhome, or plan a time that works for your storyteller.", action: "Plan a call" },
     ],

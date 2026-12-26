@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import SampleCallPage from "@/app/demo/call/page";
 import MyCallPage from "@/app/demo/mine/call/page";
-import { MyCall } from "@/features/sample/my-call";
+import { MyCall, practiceShown } from "@/features/sample/my-call";
 import { PracticeCall, stopPracticeAgent, withoutSignedAddressLogs } from "@/features/sample/practice";
 import {
   practiceApiKey,
@@ -218,6 +218,13 @@ describe("the practice button and server pages", () => {
     expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: true, language: "hi-IN" }))).toContain("Practise the call");
     expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: false, language: "hi-IN" }))).toBe("");
     expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: true, language: "as-IN" }))).toBe("");
+  });
+
+  it("shows practice only with the setting, a spoken language and the story's questions", () => {
+    expect(practiceShown(true, "hi-IN", [])).toBe(false);
+    expect(practiceShown(true, "hi-IN", sampleQuestions)).toBe(true);
+    expect(practiceShown(false, "hi-IN", sampleQuestions)).toBe(false);
+    expect(practiceShown(true, "as-IN", sampleQuestions)).toBe(false);
   });
 
   it("passes only plain booleans from the server, never a setting's value", () => {

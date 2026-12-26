@@ -175,7 +175,7 @@ Pages call features, features call lib. Never the other way.
 | `/demo`, and `bedtime`, `story`, `call`, `draw`, `book` under it | Anyone | The sample family, step by step |
 | `/demo/mine`, and `bedtime`, `story`, `call`, `draw` under it | Anyone with a story in this browser | The visitor's own story, step by step, with the family book at `/demo/book` |
 | `/demo/try` | Anyone | Turn half a minute of your own story into cards and keep the story in this browser |
-| `/demo/grown-ups` | Anyone | The sample of "For grown-ups". Not linked yet |
+| `/demo/grown-ups` | Anyone | The sample of "For grown-ups". Linked from the front page and `/demo` |
 | `/how-it-works`, `/faq`, `/privacy` | Anyone | Help for families. The words are in `src/features/help` |
 | `/start`, `/start/forgot`, `/confirm`, `/password` | Parent | Account, mail links, password |
 | `/open` | Everyone | Sends each person to their own screen |

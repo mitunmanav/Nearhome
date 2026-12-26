@@ -20,6 +20,7 @@ type MyStoryItem = {
   signature?: string;
   english?: EnglishSound[];
   questions?: PlannerAnswer;
+  sampleVoice?: boolean;
 };
 
 export type MyStory = {
@@ -31,6 +32,7 @@ export type MyStory = {
   signature?: string;
   english?: EnglishSound[];
   questions?: PlannerAnswer;
+  sampleVoice?: boolean;
 };
 
 const stories = shelf<MyStoryItem>("nearhome-my-story", "stories");
@@ -40,7 +42,7 @@ let here: MyStoryItem | undefined;
 const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((listener) => listener());
 
-export async function keepStory(story: KidStory, sound: Blob, extras: { signature?: string } = {}): Promise<MyStoryItem> {
+export async function keepStory(story: KidStory, sound: Blob, extras: { signature?: string; sampleVoice?: boolean } = {}): Promise<MyStoryItem> {
   const kept: MyStoryItem = { id: "mine", key: crypto.randomUUID(), story, sound, made: new Date().toISOString(), ...extras };
   here = kept;
   await forgetStoryDrawing();
@@ -105,6 +107,7 @@ export function useMyStory(): MyStory | null | undefined {
         signature: kept.signature,
         english: kept.english,
         questions: kept.questions,
+        sampleVoice: kept.sampleVoice,
       });
     };
     void look();

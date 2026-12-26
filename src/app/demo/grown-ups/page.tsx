@@ -23,8 +23,8 @@ export default function SampleGrownUpsPage() {
       </div>
       <SampleGrownUps />
       <div className="mt-8 flex flex-wrap gap-3">
-        <ButtonLink href="/start" className="px-7">
-          Start your family
+        <ButtonLink href="/demo/try" className="px-7">
+          Try your own voice
         </ButtonLink>
         <ButtonLink href="/demo" look="quiet">
           Back to the sample family

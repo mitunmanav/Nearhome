@@ -180,6 +180,7 @@ type Visitor = {
   sound: Blob;
   signature?: string;
   english?: EnglishSound[];
+  sampleVoice?: boolean;
 };
 
 /**
@@ -264,6 +265,7 @@ export function useVisitorEnglish(mine: Visitor) {
     dialog:
       dialog.kind === "closed" ? null : (
         <EnglishConsent
+          sampleVoice={mine.sampleVoice}
           agreed={agreed}
           onAgree={setAgreed}
           making={dialog.kind === "making"}
@@ -286,6 +288,7 @@ export function EnglishConsent({
   onMake,
   onPlay,
   onClose,
+  sampleVoice = false,
 }: {
   agreed: boolean;
   onAgree: (agreed: boolean) => void;
@@ -295,6 +298,7 @@ export function EnglishConsent({
   onMake: () => void;
   onPlay?: () => void;
   onClose: () => void;
+  sampleVoice?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -319,7 +323,17 @@ export function EnglishConsent({
     >
       <div className="flex min-h-[22rem] flex-col justify-center gap-4 p-5">
         <h2 id="english-voice-title" className="text-xl">
-          {making ? "In your voice" : ready ? "Your English voice is ready." : "English in your voice"}
+          {sampleVoice
+            ? making
+              ? "In the sample voice"
+              : ready
+                ? "The English voice is ready."
+                : "English in the sample voice"
+            : making
+              ? "In your voice"
+              : ready
+                ? "Your English voice is ready."
+                : "English in your voice"}
         </h2>
         {making ? (
           <p role="status" className="animate-breathe py-6 text-center text-lg font-semibold">
@@ -362,7 +376,11 @@ export function EnglishConsent({
                   <path d="M5 12.5l4.5 4.5L19 7.5" />
                 </svg>
               </span>
-              <span>I&apos;m a grown-up, this is my own voice, and I agree that Sarvam makes English speech that sounds like me.</span>
+              <span>
+                {sampleVoice
+                  ? "I'm a grown-up, and I agree that Sarvam makes English speech that sounds like the sample recording. A computer made that voice."
+                  : "I'm a grown-up, this is my own voice, and I agree that Sarvam makes English speech that sounds like me."}
+              </span>
             </label>
             <div className="flex flex-col gap-2.5">
               <Button onClick={onMake} disabled={!agreed} className="min-h-13 text-lg">
