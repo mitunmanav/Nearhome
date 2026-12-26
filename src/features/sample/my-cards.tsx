@@ -4,16 +4,17 @@ import { Deck } from "@/features/kid/deck";
 import { clothOf } from "@/ui/art/places";
 import { Waiting } from "@/ui/layout";
 
+import { useVisitorEnglish } from "./english-voice";
 import { SampleFrame } from "./frame";
 import { NoStory } from "./my-states";
-import { useMyStory } from "./my-story";
+import { useMyStory, type MyStory } from "./my-story";
+import { englishNote } from "./sample";
 import { storyPictures } from "./story-picture";
 import { usePretendAsk } from "./use-pretend-ask";
 
 /** The visitor's own story as story cards, with the same Deck as the sample and the family. */
 export function MyCards() {
   const mine = useMyStory();
-  const ask = usePretendAsk("/demo/mine/call");
 
   if (mine === undefined) {
     return (
@@ -29,7 +30,12 @@ export function MyCards() {
       </SampleFrame>
     );
   }
+  return <MyStoryCards key={mine.key} mine={mine} />;
+}
 
+function MyStoryCards({ mine }: { mine: MyStory }) {
+  const { english, showNote, playbackProblem, dialog } = useVisitorEnglish(mine);
+  const ask = usePretendAsk("/demo/mine/call");
   const { place, scenes, pictures } = storyPictures(mine.story);
   const cloth = scenes[0] && "crow" in scenes[0] ? "peacock" : clothOf(place);
   return (
@@ -42,7 +48,15 @@ export function MyCards() {
         bedtime="/demo/mine/bedtime"
         draw="/demo/mine/draw"
         ask={ask}
+        english={english}
       />
+      {showNote && <p className="mt-5 text-sm text-soft transition-colors duration-500 group-has-data-[night=true]/page:text-day/80">{englishNote}</p>}
+      {playbackProblem && (
+        <p role="alert" className="mt-3 rounded-2xl bg-alarm/10 px-4 py-3 font-medium text-alarm">
+          The English voice didn&apos;t play. Check the internet, then tap again.
+        </p>
+      )}
+      {dialog}
     </SampleFrame>
   );
 }

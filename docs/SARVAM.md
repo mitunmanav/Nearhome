@@ -18,6 +18,9 @@ Facts below come from Sarvam's docs, read on Dec 25, 2026. The direct speech cal
 | Names said aloud | Dictate | `POST /v2/dictate`, a form with `output_rules`. 30 seconds at most, ours stops at 25 |
 | Read a handwritten recipe | Document AI | `POST /doc-ai/v1/job/parse`, a form. Then status, results and a ZIP |
 | Sort a recipe into cards | 105B, `sarvam-105b` | As for stories |
+| English in a visitor's own voice | Voices | `POST /voices/clone`, a form with `ref_audio` (the first 14 seconds of the visitor's recording as WAV), `text`, `language_code: en-IN` and `output_audio_codec: mp3`. At most 5 lines and 600 letters in all, one call for each line at the same time, 25 seconds at most, one try. If any line fails the answer is `busy`. The sample's five English lines are made once by `npm run extras` from the first 14 seconds of `public/sample/voice.wav` and shipped as MP3 files. Price: ₹2 for 1,000 letters, so 600 letters with GST are ₹1.42 at most |
+| Three questions about a visitor's story | Managed Agents | `scripts/make-extras.mjs` (`npm run extras`) makes or updates the agent once. Our server starts a session at `https://chat.sarvamclaw.sarvam.ai`, sends the language, title and each card's two texts with `stream: false`, asks for the status every second for 30 seconds at most, reads the answer and always deletes the session. The answer holds `opening` and exactly 3 questions, each `text`, `romanised` and `english`. Cost is noted at ₹3 for each run until measured on the dashboard |
+| Practise the call with Asha | Voice Agents, browser SDK `@sarvam/voice-agents-sdk` 0.0.42 | Our `GET /api/try/practice/orgs/[org]/workspaces/[workspace]/apps/[app]/url` notes the cost, asks Sarvam's app runtime with our key and settings, and passes on only `url` and `reference_id`. The browser asks for the microphone first. It loads the SDK only after it was allowed, so the cost is noted only then, with made-up ids, our `baseUrl`, an empty `apiKey`, and variables `language_name`, `story_title`, `teller` and `questions`. At most 2 minutes. Only the 11 languages Voice Agents speaks get the button. Price: ₹3.50 for each started minute, so 2 minutes with GST are ₹8.26 |
 
 Batch job, step by step: make the job, ask for an upload address, `PUT` the file with header `x-ms-blob-type: BlockBlob`, start it, ask for status, ask for a download address, read the JSON. The start call takes no body.
 
@@ -49,12 +52,13 @@ On Dec 26, 2026, a test of 45 real calls tried three ways of asking across 3 sto
 
 With `minItems` and `maxItems`, two runs went on writing until 4,096 tokens, for about 10 seconds. That is why the prompt describes the fields and the shape has no limits. As of Dec 26, 2026, the new code had not been tried on the live site yet.
 
+The last three rows were built on Dec 26, 2026 and have not run for real yet. Limits and costs come from the plan; questions are noted at ₹3 until measured.
+
 ## Planned
 
 | Job | Product | Call | Limits |
 | --- | --- | --- | --- |
 | Child's own question to text, with its own yes from a parent. Today the recording only goes to the grandparent, never to Sarvam | Saaras | `POST /speech-to-text` | 30 seconds |
-| Cloned voice, if time is left | Voices | `/voices/create`, `/voices/clone` | Beta. 10 to 15 second clip |
 
 The voice model's name is a setting, `SARVAM_VOICE_MODEL`. Empty means `bulbul:v4-flash`. The speaker is the model's default. The language goes in `language_code`, not `target_language_code`.
 
@@ -67,6 +71,8 @@ npm run voice
 ```
 
 It asks for the Sarvam key and never shows, saves or prints it. Sarvam's latest TTS model (speaker `roopa_hi_narration`) then speaks the 5 sentences and 3 words in `src/features/sample/story.json` as WAV. The script joins them into `public/sample/voice.wav` and writes the real times to `src/features/sample/voice.json`, which plays `public/sample/voice.mp3`, the same sound at 64 kbit/s. Commit both files together. It doesn't count toward the app's daily limit. If a call fails, nothing is changed.
+
+**The sample's English voice:** `npm run extras` asks for the key once. After the questions agent, it sends the first 14 seconds of `public/sample/voice.wav` and each of the story's five English lines to `/voices/clone`. Only when all five answers arrive does it write `public/sample/english-1.mp3` to `english-5.mp3` and add `"english": true` to `voice.json`. If one half fails it says which and keeps the other. `npm run voice` writes a fresh Hindi voice and keeps that field out, because old English would no longer match.
 
 **The model acts the story.** Each sentence gets a feeling from the list in `scripts/voice-parts.mjs`. The pages never show these marks. Things to know:
 
@@ -106,6 +112,8 @@ It asks for the Sarvam key and never shows, saves or prints it. Sarvam's latest 
 | `visitor_try_slow` | A visitor's try took more than 15 seconds in all; only numbers `heard_ms` and `cards_ms` |
 | `story_check_failed`, `drawing_words_failed`, `setup_names_failed` | An extra failed, or reached a limit |
 | `recipe_split_by_line` | 105B's plan for a recipe wasn't used |
+| `visitor_voice_sarvam`, `visitor_questions_sarvam`, `visitor_practice_sarvam` | A visitor's English, questions or practice call ended in a Sarvam problem |
+| `visitor_voice_not_reserved`, `visitor_questions_not_reserved`, `visitor_practice_not_reserved` | The database refused to note a visitor's cost |
 | `recipe_confidence_missing` | Document AI didn't say how sure it was |
 
 ## Cost

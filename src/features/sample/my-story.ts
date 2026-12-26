@@ -6,10 +6,32 @@ import type { KidStory } from "@/features/kid/deck";
 import { shelf } from "@/lib/shelf";
 
 import { forgetStoryDrawing } from "./mine";
+import type { PlannerAnswer } from "./visitor-story";
 
-type MyStoryItem = { id: "mine"; key: string; story: KidStory; sound: Blob; made?: string };
+export type EnglishSound = { position: number; mp3: string };
 
-export type MyStory = { key: string; story: KidStory; url: string; made?: string };
+/** Optional fields keep stories kept before English, signatures or questions working. */
+type MyStoryItem = {
+  id: "mine";
+  key: string;
+  story: KidStory;
+  sound: Blob;
+  made?: string;
+  signature?: string;
+  english?: EnglishSound[];
+  questions?: PlannerAnswer;
+};
+
+export type MyStory = {
+  key: string;
+  story: KidStory;
+  sound: Blob;
+  url: string;
+  made?: string;
+  signature?: string;
+  english?: EnglishSound[];
+  questions?: PlannerAnswer;
+};
 
 const stories = shelf<MyStoryItem>("nearhome-my-story", "stories");
 
@@ -18,13 +40,30 @@ let here: MyStoryItem | undefined;
 const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((listener) => listener());
 
-export async function keepStory(story: KidStory, sound: Blob): Promise<MyStoryItem> {
-  const kept: MyStoryItem = { id: "mine", key: crypto.randomUUID(), story, sound, made: new Date().toISOString() };
+export async function keepStory(story: KidStory, sound: Blob, extras: { signature?: string } = {}): Promise<MyStoryItem> {
+  const kept: MyStoryItem = { id: "mine", key: crypto.randomUUID(), story, sound, made: new Date().toISOString(), ...extras };
   here = kept;
   await forgetStoryDrawing();
   await stories.put(kept).catch(() => undefined);
   tell();
   return kept;
+}
+
+/** Keeps the English sounds with the story, and never wakes the object-URL listener above. */
+export async function keepEnglish(key: string, english: EnglishSound[]): Promise<void> {
+  const kept = await findStory();
+  if (!kept || kept.key !== key) return;
+  const next: MyStoryItem = { ...kept, english };
+  here = next;
+  await stories.put(next).catch(() => undefined);
+}
+
+export async function keepQuestions(key: string, questions: PlannerAnswer): Promise<void> {
+  const kept = await findStory();
+  if (!kept || kept.key !== key) return;
+  const next: MyStoryItem = { ...kept, questions };
+  here = next;
+  await stories.put(next).catch(() => undefined);
 }
 
 export const findStory = async (): Promise<MyStoryItem | undefined> => here ?? stories.get("mine").catch(() => undefined);
@@ -57,7 +96,16 @@ export function useMyStory(): MyStory | null | undefined {
       }
       if (!kept) return setMine(null);
       url = URL.createObjectURL(kept.sound);
-      setMine({ key: kept.key, story: kept.story, url, made: kept.made });
+      setMine({
+        key: kept.key,
+        story: kept.story,
+        sound: kept.sound,
+        url,
+        made: kept.made,
+        signature: kept.signature,
+        english: kept.english,
+        questions: kept.questions,
+      });
     };
     void look();
     listeners.add(look);

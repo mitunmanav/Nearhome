@@ -24,6 +24,13 @@ export type KidStory = {
   words: Pick<Word, "position" | "word" | "romanised" | "meaning" | "start_seconds" | "end_seconds">[];
 };
 
+/** Per card position: whether its English clip is playing, and what a tap on its button does. */
+export type SpokenEnglish = {
+  cards: Partial<Record<number, { playing: boolean; tap: () => void }>>;
+  /** Stops any English clip, for a page turn or the teller's voice. */
+  stop: () => void;
+};
+
 type Props = {
   story: KidStory;
   url: string | null;
@@ -33,6 +40,8 @@ type Props = {
   bedtime?: string;
   ask?: AskProps | null;
   draw?: string;
+  /** Only the demo's own cards pass this. Family pages never do. */
+  english?: SpokenEnglish;
 };
 
 const tints = ["bg-sky", "bg-mint", "bg-lilac"];
@@ -51,7 +60,7 @@ const longText = 100;
  * `ask` is missing for the sample family, who has nobody to ask. It is null for a grandparent
  * who isn't to be asked or called. `draw` is the way to the drawing screen.
  */
-export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props) {
+export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const { play, stop, playing, problem } = useClip(url);
@@ -65,6 +74,8 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props)
 
   const go = (to: number) => {
     const element = track.current;
+    stop();
+    english?.stop();
     element?.scrollTo({ left: to * element.clientWidth, behavior: "smooth" });
   };
 
@@ -75,6 +86,7 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props)
     if (now === page) return;
     setPage(now);
     stop();
+    english?.stop();
   };
 
   useEffect(() => {
@@ -91,7 +103,11 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props)
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const toggle = (name: string, from: number, to: number) => (playing === name ? stop() : void play(name, from, to));
+  const toggle = (name: string, from: number, to: number) => {
+    if (playing === name) return stop();
+    english?.stop();
+    void play(name, from, to);
+  };
 
   return (
     <div
@@ -134,7 +150,19 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw }: Props)
                 {card.text_original}
               </p>
             )}
-
+            {card.text_english && english?.cards[card.position] && (
+              <button
+                type="button"
+                onClick={() => {
+                  stop();
+                  english.cards[card.position]?.tap();
+                }}
+                className="mt-3 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-sheet px-4 text-base font-semibold text-ink shadow-[0_2px_1px_#49206a12,inset_0_0_0_1px_var(--color-line)] transition-transform ease-settle active:scale-[0.97] short:mt-2 short:min-h-11 short:text-sm"
+              >
+                <PlayMark playing={english.cards[card.position]?.playing ?? false} small />
+                In English
+              </button>
+            )}
           </Slide>
         ))}
 

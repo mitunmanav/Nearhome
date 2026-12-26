@@ -12,5 +12,10 @@
     { "word": "कौआ", "romanised": "kauaa", "meaning": "crow" },
     { "word": "पानी", "romanised": "paani", "meaning": "water" },
     { "word": "घड़ा", "romanised": "ghadaa", "meaning": "clay pot" }
+  ],
+  "questions": [
+    { "text": "फिर क्या हुआ, नानी?", "romanised": "phir kyaa huaa, naani?", "english": "What happened next, Nani?" },
+    { "text": "क्या कौए को पानी मिला?", "romanised": "kyaa kaue ko paani milaa?", "english": "Did the crow get the water?" },
+    { "text": "आपने यह कहानी किससे सुनी थी?", "romanised": "aapne yah kahaani kisse suni thi?", "english": "Who told you this story?" }
   ]
 }

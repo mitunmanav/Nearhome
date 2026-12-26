@@ -27,7 +27,10 @@ const reasons: Record<SarvamError["code"], TryProblem> = {
  * The ids in the address are ignored: only our own settings are used. Only the address and its
  * reference are passed on, and the address is never logged.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  // Another website must not be able to spend the day's pot on this GET. No header (an older browser) is let through.
+  const site = request.headers.get("sec-fetch-site");
+  if (site !== null && site !== "same-origin") return no("refused");
   const key = process.env.SARVAM_AGENTS_KEY;
   const org = process.env.SARVAM_AGENTS_ORG;
   const workspace = process.env.SARVAM_AGENTS_WORKSPACE;

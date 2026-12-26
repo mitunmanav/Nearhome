@@ -52,7 +52,13 @@ export async function POST(request: Request) {
 
     await reserve();
     try {
-      const reply = await askAgent(agentId, JSON.stringify(story), { key });
+      // Only what the agent needs: the language, the title and each card's two texts. Never the signature.
+      const brief = {
+        language: story.language,
+        title: story.title,
+        cards: story.cards.map((card) => ({ text_original: card.text_original, text_english: card.text_english })),
+      };
+      const reply = await askAgent(agentId, JSON.stringify(brief), { key });
       let value: unknown;
       try {
         value = JSON.parse(reply);

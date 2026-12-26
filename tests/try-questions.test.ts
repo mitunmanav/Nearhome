@@ -107,7 +107,7 @@ describe("questions for a visitor's story", () => {
     expect(fake.calls[0].headers).toMatchObject({ authorization: "Bearer test-key", "x-panja-origin": "managed_agents" });
     const sent = fake.calls[1].body as { id: string; stream: boolean; message: { id: string; role: string; parts: { type: string; text: string }[] } };
     expect(sent).toMatchObject({ id: "ses-1", stream: false, message: { role: "user", parts: [{ type: "text" }] } });
-    expect(JSON.parse(sent.message.parts[0].text)).toMatchObject({
+    expect(JSON.parse(sent.message.parts[0].text)).toEqual({
       language: "hi-IN",
       title: "A story",
       cards: [
@@ -115,6 +115,8 @@ describe("questions for a visitor's story", () => {
         { text_original: "दूसरा", text_english: "Second line" },
       ],
     });
+    expect(sent.message.parts[0].text).not.toContain("signature");
+    expect(sent.message.parts[0].text).not.toContain("position");
     expect(fake.calls.at(-1)).toMatchObject({ method: "DELETE", path: "/v1/conversations/ses-1" });
     expect(console.warn).not.toHaveBeenCalled();
   });

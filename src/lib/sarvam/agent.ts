@@ -28,19 +28,8 @@ export type AgentOptions = {
  * Polls the turn every second for at most 30 seconds, reads the answer, and always deletes the
  * session, also after an error. A failed delete changes nothing else.
  */
-export async function askAgent(
-  agentId: string,
-  question: string,
-  options: AgentOptions | string | typeof fetch = {},
-  fetcherArg?: typeof fetch,
-): Promise<string> {
-  const given: AgentOptions =
-    typeof options === "function"
-      ? { fetcher: options }
-      : typeof options === "string"
-        ? { key: options, ...(fetcherArg ? { fetcher: fetcherArg } : {}) }
-        : { ...options, ...(fetcherArg ? { fetcher: fetcherArg } : {}) };
-  const { key = process.env.SARVAM_API_KEY, fetcher = fetch, now = Date.now, sleep = wait, everyMs = 1000, budgetMs = 30_000 } = given;
+export async function askAgent(agentId: string, question: string, options: AgentOptions = {}): Promise<string> {
+  const { key = process.env.SARVAM_API_KEY, fetcher = fetch, now = Date.now, sleep = wait, everyMs = 1000, budgetMs = 30_000 } = options;
   if (!key) throw new SarvamError("no_key");
 
   const headers = () => ({

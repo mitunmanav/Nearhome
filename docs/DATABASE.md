@@ -129,6 +129,9 @@ Work that needs more rights lives in the `private` schema, which the API does no
 - `reserve_visitor_try()`: call it before a visitor's story is paid. It checks the visitors' pot and the app's limit, and notes ₹2, the most that one try can cost. So visitors have 10 tries a day together. Anyone may call it, signed in or not
 
 - `reserve_visitor_recipe()`: the same for a visitor's recipe, with its own cost of ₹4.71, from the same pot
+- `reserve_visitor_voice()`: call before a visitor's English voice is made. It checks the visitors' pot and the app's limit, and notes 142 paise (₹1.42) from the same pot
+- `reserve_visitor_questions()`: call before Sarvam's Managed Agent is asked for three questions. It notes 300 paise (₹3) from the same pot
+- `reserve_visitor_practice()`: call before the signed address for a practice call is fetched. It notes 826 paise (₹8.26) from the same pot
 
 **Anyone can empty the visitors' pot.** The function is open, so a stranger can call it by hand 10 times, and visitors can't try their own story until the next day. We accept that. It costs no money, because only our server can call Sarvam. It adds 10 rows at most. It can't touch a family's stories, daily stories or data, and at least ₹40 a day stay for families. The sample family keeps working.
 

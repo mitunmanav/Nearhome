@@ -13,7 +13,7 @@ import { languages } from "@/lib/languages";
 import { useLineAwake } from "@/lib/line-awake";
 import { Button, ButtonLink } from "@/ui/button";
 import { Field, Select } from "@/ui/field";
-import { Problem, Waiting } from "@/ui/layout";
+import { Problem } from "@/ui/layout";
 
 import { findStory, keepStory } from "./my-story";
 import { longestTrySeconds, mostBytes, tryReply, type TryProblem } from "./try-limits";
@@ -118,7 +118,7 @@ export function TryStory() {
         setBusy(false);
         return;
       }
-      await keepStory({ ...reply.story, teller: name.trim() || usualName, language }, take.sound);
+      await keepStory({ ...reply.story, teller: name.trim() || usualName, language }, take.sound, { signature: reply.signature });
       router.push("/demo/mine/story");
     } catch (error) {
       setProblem(error instanceof Error && error.name === "TimeoutError" ? "busy" : "offline");
@@ -178,12 +178,17 @@ export function TryStory() {
           <div className="animate-arrive flex flex-col gap-4">
             <Listen key={take.seconds} recording={take} text={text} />
             {problem && <Problem>{says[problem]}</Problem>}
-            <p role="status" className="empty:hidden">
-              {busy && "Making your cards. This can take a minute."}
-            </p>
             {busy ? (
-              <div aria-hidden="true">
-                <Waiting className="h-[8.25rem]" />
+              // Exactly as tall as the two buttons underneath, so the page never moves while it waits.
+              <div role="status" className="flex h-[8.25rem] flex-col gap-3">
+                <p>Making your cards. This can take a minute.</p>
+                <div aria-hidden="true" className="animate-breathe flex min-h-0 flex-1 items-center gap-3 rounded-3xl bg-sky px-4">
+                  <span className="size-9 shrink-0 rounded-full bg-sheet shadow-[inset_0_0_0_1px_var(--color-line)]" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-2">
+                    <span className="h-2.5 w-full rounded-full bg-sheet shadow-[inset_0_0_0_1px_var(--color-line)]" />
+                    <span className="h-2.5 w-2/3 rounded-full bg-sheet shadow-[inset_0_0_0_1px_var(--color-line)]" />
+                  </span>
+                </div>
               </div>
             ) : (
               <>

@@ -25,7 +25,29 @@ Many children cannot speak their grandparents' language well, and calls get shor
 
 ## Built with
 
-Next.js, Tailwind CSS, Supabase and Sarvam (Saaras for speech, 105B for planning cards, Translate for English, Bulbul for spoken questions, Prism to check a story, Gemma to describe a drawing, Dictate for names, Document AI for handwritten recipes).
+Next.js, Tailwind CSS, Supabase and Sarvam. The products in the app:
+
+- **Saaras** turns stories and visitor recordings into text, with a time for each word.
+- **105B** plans story cards, three words and recipe cards.
+- **Translate** puts the cards and recipes into English.
+- **Bulbul** says "And then?" aloud and the sample voice.
+- **Prism** checks a story, and **Gemma** describes a drawing.
+- **Dictate** says a family's names aloud, and **Document AI** reads handwritten recipes.
+- **Voices** copies a visitor's own voice to say their English lines, only after a grown-up agrees.
+- **Managed Agents** suggests three questions about a visitor's story.
+- **Voice Agents** runs "Practise the call" with a computer helper named Asha, for up to two minutes.
+
+## Settings for the demo's new products
+
+The server reads these five settings. Sign in, add them in Vercel (and in `.env.local` for local runs). Never give any a `NEXT_PUBLIC_` name. When one is missing, its button is hidden and the rest of the app works.
+
+- `SARVAM_AGENTS_KEY`: the key for Voice Agents practice.
+- `SARVAM_AGENTS_ORG`: the Voice Agents organization id.
+- `SARVAM_AGENTS_WORKSPACE`: the Voice Agents workspace id.
+- `SARVAM_AGENTS_APP`: the Voice Agents app id.
+- `SARVAM_PLANNER_AGENT`: the Managed Agent id printed by `npm run extras`.
+
+Run `npm run extras` once with your Sarvam key to make the questions agent and the sample story's five English lines. The key is asked for once in the terminal and is never saved or shown.
 
 ## Set up your own
 

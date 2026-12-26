@@ -8,11 +8,9 @@ const reply = z.object({ audio_b64: z.string().nullish(), audio: z.string().null
  * Voices a line in the speaker's own voice from a short WAV sample: POST /voices/clone.
  * Returns an MP3 as base64. Asks once only, and waits at most 25 seconds.
  */
-export async function cloneVoice(request: SarvamRequest, clip: Blob | { data: Blob; fileName?: string }, text: string): Promise<string> {
-  const sound = clip instanceof Blob ? clip : clip.data;
-  const fileName = clip instanceof Blob ? "voice.wav" : (clip.fileName ?? "voice.wav");
+export async function cloneVoice(request: SarvamRequest, clip: Blob, text: string): Promise<string> {
   const form = new FormData();
-  form.set("ref_audio", sound, fileName);
+  form.set("ref_audio", clip, "voice.wav");
   form.set("text", text);
   form.set("language_code", "en-IN");
   form.set("output_audio_codec", "mp3");

@@ -12,6 +12,8 @@ export type VoiceTimes = {
   stopAt: number;
   cards: { start: number; end: number }[];
   words: { start: number; end: number }[];
+  /** True only once `npm run extras` has made all five English lines. */
+  english?: boolean;
 };
 
 const voice = times as VoiceTimes;
@@ -19,12 +21,23 @@ const voice = times as VoiceTimes;
 /** Nothing while there is no sound, so no screen asks for a file that isn't there. */
 export const sampleVoice = voice.file ? { url: voice.file, until: voice.stopAt } : null;
 
+/** The sample's five English lines exist only when the script wrote both them and `english: true`. */
+export const sampleEnglish = voice.english === true;
+
+/** Said under the sample's cards, and wherever the visitor's English can be played. */
+export const englishNote = "The English voice is made by a computer from the teller's voice.";
+
 /** Said wherever the voice can be heard, or is missing. */
 export const voiceNote = !voice.file
   ? "This sample has no voice yet. In your family, you hear the real one."
   : voice.by === "computer"
     ? "This is a sample, and a computer made the voice. In your family, it is your real grandparent."
     : "This is a sample family. The voice is a real person's.";
+
+export type SampleQuestion = { text: string; romanised: string; english: string };
+
+/** Three questions written into story.json, so the sample pays nothing for them. */
+export const sampleQuestions: SampleQuestion[] = story.questions;
 
 export const teller = "Nani";
 export const child = "Meera";

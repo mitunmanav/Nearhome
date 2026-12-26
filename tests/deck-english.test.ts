@@ -1,0 +1,52 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { Deck, type SpokenEnglish } from "@/features/kid/deck";
+
+const story = {
+  title: "A short story",
+  teller: "Nani",
+  language: "hi-IN",
+  stopAt: 2,
+  cards: [
+    { position: 1, text_original: "पहला", text_english: "First line", start_seconds: 0, end_seconds: 1 },
+    { position: 2, text_original: "दूसरा", text_english: null, start_seconds: 1, end_seconds: 2 },
+    { position: 3, text_original: "तीसरा", text_english: "Third line", start_seconds: 2, end_seconds: 3 },
+  ],
+  words: [],
+};
+
+const base = {
+  story,
+  url: null,
+  cloth: "peacock" as const,
+  pictures: [createElement("div", { key: "picture" })],
+  ask: null,
+};
+
+describe("English on the story cards", () => {
+  it("renders exactly without the property: no In English pill or play mark", () => {
+    const html = renderToStaticMarkup(createElement(Deck, base));
+    expect(html).not.toContain("In English");
+    expect(html).not.toContain("min-h-11");
+  });
+
+  it("renders a 44px pill below the two texts only for cards with English and an entry", () => {
+    const taps: number[] = [];
+    const english: SpokenEnglish = {
+      cards: {
+        1: { playing: false, tap: () => taps.push(1) },
+        3: { playing: true, tap: () => taps.push(3) },
+      },
+      stop: () => undefined,
+    };
+    const html = renderToStaticMarkup(createElement(Deck, { ...base, english }));
+    expect(html.match(/In English/g)).toHaveLength(2);
+    expect(html).toMatch(/min-h-11[^"]*[^>]*>[^<]*(<svg[\s\S]*?<\/svg>)?In English/);
+    // A card with English text but no entry has no button, and the card without English text none either.
+    const onlyOne: SpokenEnglish = { cards: { 3: { playing: false, tap: () => undefined } }, stop: () => undefined };
+    const one = renderToStaticMarkup(createElement(Deck, { ...base, english: onlyOne }));
+    expect(one.match(/In English/g)).toHaveLength(1);
+  });
+});

@@ -1,7 +1,12 @@
 /**
- * Makes or updates the Managed Agent that writes the questions for a visitor's story: npm run planner
- * It asks for the Sarvam key, and never saves, shows or prints it.
+ * Makes or updates the questions agent, and then the sample story's five English lines: npm run extras
+ * It asks for the Sarvam key once, and never saves, shows or prints it. If one half fails, the other is kept.
  */
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+
+import { beginning } from "./voice-parts.mjs";
+
+const at = (/** @type {string} */ path) => new URL(`../${path}`, import.meta.url);
 const base = "https://chat.sarvamclaw.sarvam.ai";
 const name = "nearhome-call-planner";
 
@@ -122,10 +127,8 @@ async function findAgent(key) {
   }
 }
 
-try {
-  const key = await askSecretly("Paste your Sarvam key and press Enter. It stays hidden: ");
-  if (!/^[\x21-\x7e]+$/.test(key)) throw new Error("That doesn't look like a key. Nothing was changed.");
 
+async function makeAgent(key) {
   let id = await findAgent(key);
   if (id) {
     await call(key, `/v1/agents/${encodeURIComponent(id)}/instructions`, { method: "PUT", body: { data: instructions } });
@@ -145,11 +148,89 @@ try {
     if (typeof made?.id !== "string" || !made.id) throw new Error("Sarvam did not give the new agent an id.");
     id = made.id;
   }
-
   await call(key, `/v2/agents/${encodeURIComponent(id)}/versions`, { method: "POST", body: { note: "Nearhome call planner" } });
   await call(key, `/v2/agents/${encodeURIComponent(id)}/deploy`, { method: "POST", body: {} });
+  return id;
+}
 
-  console.log(`\nDone. The agent's id is ${id}\nAdd it as SARVAM_PLANNER_AGENT in Vercel, and in .env.local for local runs.\nRun npm run planner again after changing the instructions or the answer shape.`);
+async function replace(/** @type {string} */ path, /** @type {string | Buffer} */ content) {
+  await writeFile(at(`${path}.new`), content);
+  await rename(at(`${path}.new`), at(path));
+}
+
+const cloneReasons = {
+  400: "Sarvam did not accept the voice clone request. The sound or the model may have changed.",
+  402: "The Sarvam account has no credit left.",
+  403: "Sarvam did not accept this key. Copy it again from the Sarvam dashboard.",
+  429: "Sarvam is busy, or this account sent too many requests. Wait a minute and run it again.",
+};
+
+async function cloneLine(/** @type {string} */ key, /** @type {Buffer} */ clip, /** @type {string} */ text) {
+  const form = new FormData();
+  form.set("ref_audio", new Blob([clip], { type: "audio/wav" }), "voice.wav");
+  form.set("text", text);
+  form.set("language_code", "en-IN");
+  form.set("output_audio_codec", "mp3");
+  let response;
+  try {
+    response = await fetch("https://api.sarvam.ai/voices/clone", {
+      method: "POST",
+      headers: { "api-subscription-key": key },
+      body: form,
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch {
+    throw new Error("Sarvam did not answer the voice clone request. Check the internet and run it again.");
+  }
+  if (!response.ok) throw new Error(cloneReasons[response.status] ?? `Sarvam answered the voice clone with error ${response.status}. Try again later.`);
+  const answer = await response.json().catch(() => null);
+  const audio = answer?.audio_b64 || answer?.audio;
+  if (typeof audio !== "string" || !/^[A-Za-z0-9+/]+=*$/.test(audio)) throw new Error("Sarvam's voice clone answer had no sound in it.");
+  const mp3 = Buffer.from(audio, "base64");
+  if (!mp3.length) throw new Error("Sarvam's voice clone answer was empty.");
+  return mp3;
+}
+
+async function makeEnglish(key) {
+  const story = JSON.parse(await readFile(at("src/features/sample/story.json"), "utf8"));
+  const lines = story.cards.map((/** @type {{ english?: string }} */ card) => card.english).filter((/** @type {unknown} */ text) => typeof text === "string" && text.trim());
+  if (lines.length !== 5) throw new Error("src/features/sample/story.json must have five English lines.");
+  const clip = beginning(await readFile(at("public/sample/voice.wav")), 14);
+  /** @type {Buffer[]} */
+  const sounds = [];
+  for (const text of lines) {
+    sounds.push(await cloneLine(key, clip, text));
+    console.log(`${sounds.length} of ${lines.length} English lines done`);
+  }
+  // Only now, when all five are here, are any files changed.
+  await mkdir(at("public/sample/"), { recursive: true });
+  for (const [i, sound] of sounds.entries()) await replace(`public/sample/english-${i + 1}.mp3`, sound);
+  const voice = JSON.parse(await readFile(at("src/features/sample/voice.json"), "utf8"));
+  await replace("src/features/sample/voice.json", `${JSON.stringify({ ...voice, english: true }, null, 2)}\n`);
+}
+
+try {
+  const key = await askSecretly("Paste your Sarvam key and press Enter. It stays hidden: ");
+  if (!/^[\x21-\x7e]+$/.test(key)) throw new Error("That doesn't look like a key. Nothing was changed.");
+
+  let failed = false;
+  try {
+    const id = await makeAgent(key);
+    console.log(`\nThe questions agent is ready. Its id is ${id}\nAdd it as SARVAM_PLANNER_AGENT in Vercel, and in .env.local for local runs.\nRun npm run extras again after changing the instructions or the answer shape.`);
+  } catch (error) {
+    failed = true;
+    console.error(`\nThe questions agent part did not finish. ${error instanceof Error ? error.message : "Unknown problem."}\nThe sample English voice half is still tried.`);
+  }
+
+  try {
+    await makeEnglish(key);
+    console.log(`\nThe sample's five English lines are ready: public/sample/english-1.mp3 to english-5.mp3, and voice.json has \"english\": true.\nListen to all five before committing them together.`);
+  } catch (error) {
+    failed = true;
+    console.error(`\nThe sample English voice part did not finish. ${error instanceof Error ? error.message : "Unknown problem."}\nThe questions agent half, if it finished, was kept.`);
+  }
+
+  if (failed) process.exitCode = 1;
 } catch (error) {
   console.error(`\nIt didn't work. ${error instanceof Error ? error.message : "Unknown problem."}`);
   process.exitCode = 1;

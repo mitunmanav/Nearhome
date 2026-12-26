@@ -91,6 +91,14 @@ export function join(/** @type {Buffer[]} */ cards, /** @type {Buffer[]} */ word
   return { file: wav(Buffer.concat(parts)), stopAt, cards: cardTimes, words: wordTimes };
 }
 
+/** The first `seconds` of a WAV file, with its own header, for a voice clone's reference clip. */
+export function beginning(/** @type {Buffer} */ file, /** @type {number} */ seconds) {
+  const samples = samplesOf(file);
+  const most = Math.round(seconds * rate) * 2;
+  if (samples.length < most) throw new Error(`The reference sound is shorter than ${seconds} seconds.`);
+  return wav(samples.subarray(0, most));
+}
+
 /**
  * How each sentence of the sample story is acted: what goes before it and after it. Only Sarvam's
  * latest TTS model knows these marks. They stay out of story.json, because the pages show that text.

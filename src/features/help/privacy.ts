@@ -15,8 +15,8 @@ export const privacyParts: Part[] = [
           "A parent hears each story first. The child gets it only after a yes, and without the ending.",
           "We ask for first names and a parent's email. No last names and no photos of people. A parent may add a grandparent's phone number, but doesn't have to.",
           "A company called Sarvam turns recordings into text. That is how the story cards are made.",
-          "Calls are not recorded, and no computer listens to them.",
-          "There are no ads and no visitor tracking, and nobody's voice is copied.",
+          "Real calls between two phones are not recorded, and no computer listens to them. The demo's practice call talks to a computer called Asha, and Sarvam may keep a recording of it.",
+          "There are no ads and no visitor tracking. A family's voices are never copied. In the demo, a grown-up can choose to hear their own story in English in a computer copy of their own voice, the clip goes to Sarvam for that one job, and Nearhome keeps neither.",
           "You can remove a story, or the whole family.",
         ],
       },
@@ -93,6 +93,9 @@ export const privacyParts: Part[] = [
           "The photo of a recipe, when somebody sends one. Everything on that page can be seen, so look at what else is written there.",
           "A short recording of your family's names, only if you tap “Say the names instead”. Nearhome does not keep that recording.",
           "A drawing, only if a parent agreed, and only when a grandparent taps to hear it. The picture goes without names and without the story. Writing on the drawing can be seen.",
+          "For English in a visitor's own voice, only after a grown-up ticks the box: the first 14 seconds of their recording and the English lines of their story. Sarvam makes English speech that sounds like them, for that one job. The clip goes to Sarvam and Nearhome keeps neither the clip nor a saved voice; the English sounds stay in the visitor's browser with the story.",
+          "For three questions about a visitor's story, after they tap “What can I ask?”: the story's language, title and the text of each card. Sarvam's Managed Agent reads the story's text and suggests the questions. Nearhome keeps the answer in the visitor's browser with the story.",
+          "For the practice call, after a grown-up, or a child with a grown-up, taps Start: the voice and what is said, the story's title, the teller's name, the three questions and the language. They go to Sarvam's Voice Agents. Sarvam may keep a recording of the practice call. No AI joins a real call between two phones.",
         ],
       },
       "“And then?” is asked by a computer's voice. That is one fixed sentence for each language. It says nothing about your family.",
@@ -107,6 +110,7 @@ export const privacyParts: Part[] = [
       "Voice goes encrypted from phone to phone. Nearhome does not record it, and no computer listens to it. The microphone is on from the tap until the call ends.",
       "To connect, the two phones learn each other's internet address. Nearhome keeps no list of calls.",
       "Calls are new. They have been tried on one computer, not yet between two real phones.",
+      "This part is about the real call between two phones. The practice call in the demo talks to a computer called Asha, not to a grandparent; what it sends to Sarvam is in “What goes to Sarvam”.",
     ],
   },
   {
@@ -178,7 +182,8 @@ export const privacyParts: Part[] = [
     title: "Trying it without an account",
     blocks: [
       "The sample family is made up. Asking and calling there are pretend, and your microphone stays off. A drawing you make stays in your browser.",
-      "If you try your own story, the recording goes through our server to Sarvam and comes back as cards. Nearhome does not store the recording, the text or the cards on its servers. The story, its voice and its drawing stay in your browser, and you can take them out in the family book. We note that somebody tried, with the time and the cost. The only limit is how much all visitors together can spend in a day, in our database.",
+      "If you try your own story, the recording goes through our server to Sarvam and comes back as cards. Nearhome does not store the recording, the text or the cards on its servers. The story, its voice, the English sounds if a grown-up made them, the three questions if asked, and its drawing stay in your browser, and you can take them out in the family book. We note that somebody tried, with the time and the cost. The only limit is how much all visitors together can spend in a day, in our database.",
+      "In the demo you can also choose English in your own voice, ask Sarvam's helper for three questions, and practise the call with a computer called Asha. The “What goes to Sarvam” part says what each sends. The practice call is only with Asha, never with the grandparent.",
     ],
   },
   {

@@ -6,6 +6,8 @@ const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ serverClient: async () => ({ rpc }) }));
 
 const goodLink = { url: "wss://call.sarvam.ai/ws?token=once", reference_id: "ref-1" };
+const ask = (site: string | null = null) =>
+  GET(new Request("https://test/api/try/practice/orgs/o/workspaces/w/apps/a/url", site ? { headers: { "sec-fetch-site": site } } : undefined));
 
 function fakeApps({ answer = goodLink as unknown, status = 200 } = {}) {
   const calls: { url: string; method: string; headers: Record<string, string> }[] = [];
@@ -48,7 +50,7 @@ describe("a signed address for practicing the call", () => {
       return fake.fetcher(input as RequestInfo, init);
     }) as typeof fetch);
 
-    const response = await GET();
+    const response = await ask();
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual(goodLink);
@@ -69,7 +71,7 @@ describe("a signed address for practicing the call", () => {
   it("ignores the ids in the address", async () => {
     const fake = fakeApps();
     vi.stubGlobal("fetch", fake.fetcher);
-    await GET();
+    await ask();
     expect(fake.calls[0].url).toContain("/orgs/org-1/workspaces/work-1/apps/app-1/url");
   });
 
@@ -77,7 +79,7 @@ describe("a signed address for practicing the call", () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
     rpc.mockResolvedValue({ error: { message, code: "P0001" } });
-    const response = await GET();
+    const response = await ask();
     expect([response.status, await response.json()]).toEqual([429, { ok: false, problem: "full" }]);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -85,7 +87,7 @@ describe("a signed address for practicing the call", () => {
   it("answers busy after busy or too slow Sarvam answers", async () => {
     const busy = fakeApps({ status: 503 });
     vi.stubGlobal("fetch", busy.fetcher);
-    const first = await GET();
+    const first = await ask();
     expect([first.status, await first.json()]).toEqual([503, { ok: false, problem: "busy" }]);
 
     const slow = (async () => {
@@ -94,14 +96,14 @@ describe("a signed address for practicing the call", () => {
       throw error;
     }) as typeof fetch;
     vi.stubGlobal("fetch", slow);
-    const second = await GET();
+    const second = await ask();
     expect([second.status, await second.json()]).toEqual([503, { ok: false, problem: "busy" }]);
   });
 
   it("answers refused after a refused Sarvam call", async () => {
     const fake = fakeApps({ status: 400 });
     vi.stubGlobal("fetch", fake.fetcher);
-    const response = await GET();
+    const response = await ask();
     expect([response.status, await response.json()]).toEqual([400, { ok: false, problem: "refused" }]);
   });
 
@@ -109,7 +111,7 @@ describe("a signed address for practicing the call", () => {
     const url = "wss://call.sarvam.ai.evil.test/ws";
     const fake = fakeApps({ answer: { url, reference_id: "ref-1" } });
     vi.stubGlobal("fetch", fake.fetcher);
-    const response = await GET();
+    const response = await ask();
     expect([response.status, await response.json()]).toEqual([503, { ok: false, problem: "busy" }]);
     const logged = [...vi.mocked(console.warn).mock.calls, ...vi.mocked(console.error).mock.calls].map(String).join(" ");
     expect(logged).not.toContain(url);
@@ -121,7 +123,7 @@ describe("a signed address for practicing the call", () => {
     for (const url of ["https://call.sarvam.ai/ws", "wss://sarvam.ai/ws", "wss://evil.example/ws", "not a url"]) {
       const fake = fakeApps({ answer: { url, reference_id: "ref-1" } });
       vi.stubGlobal("fetch", fake.fetcher);
-      const response = await GET();
+      const response = await ask();
       expect([url, response.status, await response.json()]).toEqual([url, 503, { ok: false, problem: "busy" }]);
       const logged = [...vi.mocked(console.warn).mock.calls, ...vi.mocked(console.error).mock.calls].map(String).join(" ");
       expect(logged).not.toContain(url);
@@ -134,7 +136,7 @@ describe("a signed address for practicing the call", () => {
       const fetchSpy = vi.fn();
       vi.stubGlobal("fetch", fetchSpy);
       vi.stubEnv(name, "");
-      const response = await GET();
+      const response = await ask();
       expect([response.status, await response.json()]).toEqual([503, { ok: false, problem: "closed" }]);
       expect(rpc).not.toHaveBeenCalled();
       expect(fetchSpy).not.toHaveBeenCalled();
@@ -145,9 +147,26 @@ describe("a signed address for practicing the call", () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
     rpc.mockResolvedValue({ error: { message: "function not found", code: "PGRST202" } });
-    const response = await GET();
+    const response = await ask();
     expect([response.status, await response.json()]).toEqual([503, { ok: false, problem: "closed" }]);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(vi.mocked(console.error).mock.calls.map(String).join(" ")).toContain("PGRST202");
+  });
+
+  it("refuses another website before anything is noted or asked", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    for (const site of ["cross-site", "same-site", "none"]) {
+      const response = await ask(site);
+      expect([response.status, await response.json()]).toEqual([400, { ok: false, problem: "refused" }]);
+    }
+    expect(rpc).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("lets the same origin through", async () => {
+    const fake = fakeApps();
+    vi.stubGlobal("fetch", fake.fetcher);
+    expect((await ask("same-origin")).status).toBe(200);
   });
 });
