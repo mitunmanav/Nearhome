@@ -43,7 +43,7 @@ export type Role = { label: string; href: string; face: string };
 export const ROLES: Role[] = [
   { label: "Grandma", href: "/demo/try", face: "" },
   { label: "Child", href: "/demo/bedtime", face: "f1" },
-  { label: "Parent", href: "/start", face: "f2" },
+  { label: "Parent", href: "/demo/grown-ups", face: "f2" },
 ];
 
 export type Action = { label: string; href: string; icon?: "arrow" | "play"; primary?: boolean };
@@ -70,7 +70,7 @@ export const WORLDS: Record<WorldId, World> = {
     em: "the ending.",
     desc: ["Grandparents tell a story in their own language.", "Kids listen at bedtime, then call to hear the ending."],
     actions: [
-      { label: "Start your family", href: "/start", icon: "arrow", primary: true },
+      { label: "Try it now", href: "/demo/try", icon: "arrow", primary: true },
       { label: "Hear a sample", href: "/demo/bedtime", icon: "play" },
     ],
     steps: [
@@ -160,6 +160,7 @@ export const DIALOG_TIPS: Record<DialogPage, string> = {
 /** Footer links, all real screens. */
 export const FOOTER_LINKS = [
   { label: "Sample family", href: "/demo" },
+  { label: "Start your family", href: "/start" },
   { label: "How it works", href: "/how-it-works" },
   { label: "FAQ", href: "/faq" },
   { label: "Family home", href: "/home" },

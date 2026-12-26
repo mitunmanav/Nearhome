@@ -178,7 +178,7 @@ export const privacyParts: Part[] = [
     title: "Trying it without an account",
     blocks: [
       "The sample family is made up. Asking and calling there are pretend, and your microphone stays off. A drawing you make stays in your browser.",
-      "If you try your own story, the recording goes through our server to Sarvam and comes back as cards. Nearhome does not store the recording, the text or the cards. We note that somebody tried, with the time and the cost, and your browser remembers that today's try is used.",
+      "If you try your own story, the recording goes through our server to Sarvam and comes back as cards. Nearhome does not store the recording, the text or the cards on its servers. The story, its voice and its drawing stay in your browser, and you can take them out in the family book. We note that somebody tried, with the time and the cost. The only limit is how much all visitors together can spend in a day, in our database.",
     ],
   },
   {

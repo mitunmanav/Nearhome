@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 
-import { Deck, type KidStory } from "@/features/kid/deck";
 import { checkAudioFile, type AudioFileProblem } from "@/features/record/audio-file";
 import { clock, soundLength } from "@/features/record/format";
 import { Listen } from "@/features/record/tell";
@@ -10,15 +10,14 @@ import { useRecorder, type Take } from "@/features/record/use-recorder";
 import { VoiceLine } from "@/features/record/voice-line";
 import { elderText } from "@/features/story/elder-text";
 import { languages } from "@/lib/languages";
-import { clothOf, Place } from "@/ui/art/places";
 import { Button, ButtonLink } from "@/ui/button";
 import { Field, Select } from "@/ui/field";
 import { Problem } from "@/ui/layout";
 
-import { noteTry, useTriedToday } from "./once-a-day";
+import { findStory, keepStory } from "./my-story";
 import { longestTrySeconds, mostBytes, tryReply, type TryProblem } from "./try-limits";
 
-const says: Record<TryProblem | "offline" | "short" | "empty" | "type" | "big" | "unreadable" | "long" | "file_short", string> = {
+const says: Record<TryProblem | "offline" | "sample" | "short" | "empty" | "type" | "big" | "unreadable" | "long" | "file_short", string> = {
   closed: "Trying your own story isn't open right now. The sample story still works.",
   full: "Visitors have used up today's tries. Come back tomorrow, or walk through the sample story.",
   busy: "The cards didn't come this time. Your recording is still on this page. Try again in a minute.",
@@ -26,6 +25,7 @@ const says: Record<TryProblem | "offline" | "short" | "empty" | "type" | "big" |
   refused: "This recording couldn't be read. Tell it again, or use another browser.",
   too_big: "This recording is too large. Tell a shorter one.",
   offline: "It didn't get through. Your recording is still on this page. Check the internet, then try again.",
+  sample: "The sample recording didn't load. Check the internet, then try again, or choose your own.",
   short: "That was very short. Tell a little more.",
   empty: "That file is empty. Choose another recording.",
   type: "Choose an MP3, M4A, WAV, WebM or Ogg audio file.",
@@ -41,11 +41,11 @@ const worthAnother: (keyof typeof says)[] = ["busy", "offline"];
 const shortestSeconds = 5;
 const usualName = "Nani";
 
-const triedKey = "nearhome-tried";
 const nothing = () => undefined;
 
-/** A visitor tells half a story and sees its cards. Recording and cards live in this page only. */
+/** A visitor tells half a story and sees its cards. The recording and cards stay in this browser. */
 export function TryStory() {
+  const router = useRouter();
   const { text } = elderText("en-IN");
   const [language, setLanguage] = useState("hi-IN");
   const [name, setName] = useState(usualName);
@@ -53,17 +53,23 @@ export function TryStory() {
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
   const [problem, setProblem] = useState<keyof typeof says | null>(null);
-  const [made, setMade] = useState<{ story: KidStory; url: string } | null>(null);
-  const tried = useTriedToday(triedKey);
+  const [haveStory, setHaveStory] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    void findStory().then((kept) => {
+      if (current) setHaveStory(Boolean(kept));
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
 
   const done = useCallback((next: Take) => {
     if (next.seconds < shortestSeconds) return setProblem("short");
     setTake(next);
   }, []);
   const recorder = useRecorder({ onSave: nothing, onDone: done, longest: longestTrySeconds });
-
-  const address = useRef("");
-  useEffect(() => () => URL.revokeObjectURL(address.current), []);
 
   const begin = () => {
     setTake(null);
@@ -80,6 +86,24 @@ export function TryStory() {
     setTake(result.take);
   };
 
+  const takeSample = async () => {
+    setProblem(null);
+    setChecking(true);
+    setLanguage("hi-IN");
+    try {
+      const response = await fetch("/sample/try-nani.wav");
+      if (!response.ok) throw new Error("sample");
+      const file = new File([await response.blob()], "try-nani.wav", { type: "audio/wav" });
+      const result = await checkAudioFile(file, { mostBytes, shortestSeconds, longestSeconds: longestTrySeconds }, soundLength);
+      if (!result.ok) return setProblem(fileProblems[result.problem]);
+      setTake(result.take);
+    } catch {
+      setProblem("sample");
+    } finally {
+      setChecking(false);
+    }
+  };
+
   const send = async () => {
     if (!take || busy) return;
     setBusy(true);
@@ -87,28 +111,18 @@ export function TryStory() {
     try {
       const response = await fetch(`/api/try?language=${language}`, { method: "POST", headers: { "content-type": take.type }, body: take.sound });
       const reply = tryReply.parse(await response.json());
-      if (reply.ok) {
-        noteTry(triedKey);
-        address.current = URL.createObjectURL(take.sound);
-        setMade({ story: { ...reply.story, teller: name.trim() || usualName, language }, url: address.current });
-      } else setProblem(reply.problem);
+      if (!reply.ok) {
+        setProblem(reply.problem);
+        setBusy(false);
+        return;
+      }
+      await keepStory({ ...reply.story, teller: name.trim() || usualName, language }, take.sound);
+      router.push("/demo/mine/story");
     } catch {
       setProblem("offline");
+      setBusy(false);
     }
-    setBusy(false);
   };
-
-  if (made) {
-    return (
-      // No moving in on this one: a transform here would shrink the night of the last page to this box.
-      <div className="flex w-full flex-1 flex-col short:[--above:6.75rem]">
-        <p role="status" className="animate-arrive text-sm text-soft transition-colors duration-500 group-has-data-[night=true]/page:text-day/80">
-          Your story is ready. It is only on this page, and gone when you leave it.
-        </p>
-        <Deck story={made.story} url={made.url} cloth={clothOf("tree")} pictures={[<Place key="tree" name="tree" />]} />
-      </div>
-    );
-  }
 
   if (recorder.state === "recording") {
     return (
@@ -133,28 +147,32 @@ export function TryStory() {
   }
 
   return (
-    <div className="grid flex-1 content-center gap-x-10 gap-y-6 lg:grid-cols-2 lg:items-center">
-      <div className="rounded-3xl md:stitched md:bg-indigo md:print-dots md:p-9 md:text-day lg:self-stretch lg:p-12 short:p-6">
-        <h1 className="text-[2.6rem] leading-[1.05] md:text-6xl short:text-4xl">Tell half a story</h1>
-        <p className="mt-3 max-w-[46ch] text-lg text-soft md:text-day/90">
-          Tell the start of any story, in your own language, for up to half a minute. Stop just before the ending. You get story cards with your own voice.
-        </p>
-        <h2 className="mt-7 text-xl md:text-2xl">Before you start</h2>
-        <ul className="mt-2 flex max-w-[50ch] list-disc flex-col gap-1.5 pl-5 text-soft md:text-day/90">
-          <li>This is for a grown-up.</li>
-          <li>When you tap “{makeCardsLabel}”, the recording goes through our server to a company called Sarvam, which turns it into text. Sarvam has its own rules about what it keeps.</li>
-          <li>Nearhome keeps nothing: no recording, no text, no cards. They are gone when you leave this page.</li>
-        </ul>
+    <div className="grid flex-1 content-center gap-x-10 gap-y-4 md:gap-y-6 lg:grid-cols-2 lg:items-center">
+      <div className="contents rounded-3xl md:block md:stitched md:bg-indigo md:print-dots md:p-9 md:text-day lg:self-stretch lg:p-12 short:p-6">
+        <div className="order-1">
+          <h1 className="text-[2.6rem] leading-[1.05] md:text-6xl short:text-4xl">Tell half a story</h1>
+          <p className="mt-2 max-w-[46ch] text-base text-soft md:hidden">Tell the start of any story, then stop before the ending.</p>
+          <p className="mt-3 hidden max-w-[46ch] text-lg text-soft md:block md:text-day/90">
+            Tell the start of any story, in your own language, for up to half a minute. Stop just before the ending. You get story cards with your own voice.
+          </p>
+        </div>
+        <div className="order-3">
+          <h2 className="text-xl md:mt-7 md:text-2xl">Before you start</h2>
+          <ul className="mt-2 flex max-w-[50ch] list-disc flex-col gap-1.5 pl-5 text-soft md:text-day/90">
+            <li>This is for a grown-up.</li>
+            <li>When you tap “{makeCardsLabel}”, the recording goes through our server to a company called Sarvam, which turns it into text. Sarvam has its own rules about what it keeps.</li>
+            <li>Nearhome&apos;s server keeps nothing. Your story stays in this browser, and you can take it out in the family book.</li>
+          </ul>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-4 rounded-3xl bg-sheet p-5 sm:p-7">
-        {tried && !take ? (
-          <>
-            <h2 className="text-2xl">You had your try today</h2>
-            <p className="text-soft">Each try costs a little, so there is one a day. With your own family there is room for more.</p>
-            <ButtonLink href="/start">Start your family</ButtonLink>
-          </>
-        ) : take ? (
+      <div className="order-2 flex flex-col gap-3 rounded-3xl bg-sheet p-5 md:gap-4 sm:p-7">
+        {haveStory && !take && (
+          <ButtonLink href="/demo/mine/story" look="quiet" className="-ml-3 self-start">
+            Go on with your story
+          </ButtonLink>
+        )}
+        {take ? (
           <div className="animate-arrive flex flex-col gap-4">
             <Listen key={take.seconds} recording={take} text={text} />
             {problem && <Problem>{says[problem]}</Problem>}
@@ -182,6 +200,7 @@ export function TryStory() {
             <Field label="What would a child call you?" hint="Shown on the cards. It never leaves this page." value={name} maxLength={40} autoComplete="off" onChange={(event) => setName(event.target.value)} />
             {recorder.state === "blocked" && <Problem>{text.noMic}</Problem>}
             {problem && <Problem>{says[problem]}</Problem>}
+            <p className="text-sm text-soft md:hidden">This is for a grown-up. Your recording goes to Sarvam.</p>
             <Button onClick={begin} disabled={recorder.state === "asking" || checking} className="min-h-16 py-2 text-xl">
               I&apos;m a grown-up and I agree. Start
             </Button>
@@ -200,6 +219,10 @@ export function TryStory() {
                 }}
               />
             </label>
+            <Button look="plain" onClick={() => void takeSample()} disabled={checking || recorder.state === "asking"}>
+              Use Nani&apos;s sample recording
+            </Button>
+            <p className="text-sm text-soft">No microphone? This is a computer&apos;s voice, telling a story in Hindi.</p>
           </>
         )}
         <ButtonLink href="/demo" look="quiet">

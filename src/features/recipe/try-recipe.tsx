@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 
 import type { Picture } from "@/features/draw/picture";
-import { noteTry, useTriedToday } from "@/features/sample/once-a-day";
 import { languages } from "@/lib/languages";
 import { clothLook } from "@/ui/art/cloth";
 import { Hoop } from "@/ui/art/hoop";
@@ -34,7 +33,6 @@ const says: Record<RecipeProblem | "offline" | RecipePhotoProblem, string> = {
 /** After these, sending the same photo again makes sense. */
 const worthAnother: (keyof typeof says)[] = ["busy", "offline"];
 const photoInputProblems: (keyof typeof says)[] = ["empty", "type", "big", "unreadable", "reduce"];
-const triedKey = "nearhome-tried-recipe";
 const makeCardsLabel = "Make cooking cards";
 
 /** A visitor photographs a recipe on paper and cooks from the cards. Photo and cards live in this page only. */
@@ -44,7 +42,6 @@ export function TryRecipe() {
   const [state, setState] = useState<"still" | "opening" | "sending">("still");
   const [problem, setProblem] = useState<keyof typeof says | null>(null);
   const [made, setMade] = useState<{ title: string | null; cards: CookCard[] } | null>(null);
-  const tried = useTriedToday(triedKey);
 
   const url = photo?.url;
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
@@ -66,7 +63,6 @@ export function TryRecipe() {
       const response = await fetch(`/api/try/recipe?language=${language}`, { method: "POST", headers: { "content-type": "image/jpeg" }, body: photo.picture.file });
       const reply = recipeReply.parse(await response.json());
       if (reply.ok) {
-        noteTry(triedKey);
         setMade(reply);
       } else setProblem(reply.problem);
     } catch {
@@ -113,47 +109,37 @@ export function TryRecipe() {
       </div>
 
       <div className="flex flex-col gap-4 rounded-3xl bg-sheet p-5 sm:p-7">
-        {tried && !photo ? (
+        <Select label="Which language is it written in?" value={language} onChange={(event) => setLanguage(event.target.value)} disabled={busy}>
+          {languages.map((l) => (
+            <option key={l.code} value={l.code}>
+              {l.english === l.native ? l.english : `${l.english}, ${l.native}`}
+            </option>
+          ))}
+        </Select>
+        {!photo && (
+          <p className="text-sm text-soft">Use a photo you already have, or take a new one: JPEG, PNG, WebP or HEIC, up to 12 MB. It is cleaned to a JPEG under 2 MB before sending.</p>
+        )}
+        {photo && (
+          // eslint-disable-next-line @next/next/no-img-element -- a photo that is still on this phone
+          <img src={photo.url} alt="Your recipe" width={photo.picture.width} height={photo.picture.height} className="h-auto max-h-[46dvh] w-full rounded-2xl border-2 border-line bg-sheet object-contain" />
+        )}
+        {problem && <Problem>{says[problem]}</Problem>}
+        <p role="status" className="empty:hidden">
+          {state === "sending" && "Reading the paper. This can take a minute."}
+        </p>
+        {photo ? (
           <>
-            <h2 className="text-2xl">You had your try today</h2>
-            <p className="text-soft">Each try costs a little, so there is one a day. With your own family there is room for more.</p>
-            <ButtonLink href="/start">Start your family</ButtonLink>
+            {(!problem || worthAnother.includes(problem) || photoInputProblems.includes(problem)) && (
+              <Button onClick={send} disabled={busy} className="min-h-16 text-xl">
+                {state === "sending" ? "One moment" : problem ? "Try again" : makeCardsLabel}
+              </Button>
+            )}
+            <Pick label="Take another photo" busy={busy} quiet onFile={take} />
           </>
         ) : (
           <>
-            <Select label="Which language is it written in?" value={language} onChange={(event) => setLanguage(event.target.value)} disabled={busy}>
-              {languages.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.english === l.native ? l.english : `${l.english}, ${l.native}`}
-                </option>
-              ))}
-            </Select>
-            {!photo && (
-              <p className="text-sm text-soft">Use a photo you already have, or take a new one: JPEG, PNG, WebP or HEIC, up to 12 MB. It is cleaned to a JPEG under 2 MB before sending.</p>
-            )}
-            {photo && (
-              // eslint-disable-next-line @next/next/no-img-element -- a photo that is still on this phone
-              <img src={photo.url} alt="Your recipe" width={photo.picture.width} height={photo.picture.height} className="h-auto max-h-[46dvh] w-full rounded-2xl border-2 border-line bg-sheet object-contain" />
-            )}
-            {problem && <Problem>{says[problem]}</Problem>}
-            <p role="status" className="empty:hidden">
-              {state === "sending" && "Reading the paper. This can take a minute."}
-            </p>
-            {photo ? (
-              <>
-                {(!problem || worthAnother.includes(problem) || photoInputProblems.includes(problem)) && (
-                  <Button onClick={send} disabled={busy} className="min-h-16 text-xl">
-                    {state === "sending" ? "One moment" : problem ? "Try again" : makeCardsLabel}
-                  </Button>
-                )}
-                <Pick label="Take another photo" busy={busy} quiet onFile={take} />
-              </>
-            ) : (
-              <>
-                <Pick label={state === "opening" ? "One moment" : "Take a photo"} camera busy={busy} onFile={take} />
-                <Pick label="Choose a photo" busy={busy} onFile={take} />
-              </>
-            )}
+            <Pick label={state === "opening" ? "One moment" : "Take a photo"} camera busy={busy} onFile={take} />
+            <Pick label="Choose a photo" busy={busy} onFile={take} />
           </>
         )}
         <ButtonLink href="/demo" look="quiet">

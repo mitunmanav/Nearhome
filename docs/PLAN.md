@@ -71,7 +71,7 @@ Spoken setup is part of number 1. Cloned voice for translated messages comes onl
 
 **Recipes.** Use the story and card tables, with `kind` set to `recipe`. Unclear words become questions, never guesses.
 
-**Sample family.** Runs on saved results, so it works without a Sarvam key. A visitor may record one short story. Nothing of it is kept: the cards come back in the answer and live only in the open page.
+**Sample family.** Runs on saved results, so it works without a Sarvam key. A visitor may record one short story. Nearhome's server keeps nothing of it: the story, its sound and its drawing stay in the browser, so the visitor can go on through bedtime, call and drawing to the family book, and can take them out there.
 
 ## What will not be perfect
 

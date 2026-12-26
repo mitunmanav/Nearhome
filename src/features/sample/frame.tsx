@@ -1,27 +1,25 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { ButtonLink } from "@/ui/button";
 import { Wordmark } from "@/ui/layout";
+import { ThemeToggle } from "@/ui/theme-toggle";
 
-import { steps, type StepName } from "./sample";
+import { mineSteps, steps, type StepName } from "./sample";
 
 /**
  * Around the sample's screens. Like `Page`, with the steps as knots on one thread: beside the
  * content on a laptop, above it on a phone or tablet, and in the top line of a phone on its side.
  */
-export function SampleFrame({ step, children }: { step?: StepName; children: ReactNode }) {
+export function SampleFrame({ step, children, mine = false }: { step?: StepName; children: ReactNode; mine?: boolean }) {
   return (
     <div className="group/page relative mx-auto flex min-h-dvh w-full max-w-[82rem] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] [--above:10rem] md:px-10 md:[--above:12.5rem] lg:px-14 lg:[--above:9.5rem] short:pt-2 short:pb-4 short:[--above:4.75rem]">
       <header className="mb-2 flex items-center justify-between gap-4 transition-colors duration-500 group-has-data-[night=true]/page:text-day group-has-data-[night=true]/page:[&_a]:text-day md:mb-4 lg:mb-8 short:mb-2">
         <Wordmark />
-        <ButtonLink href="/start" look="quiet" className="-mr-3 max-[374px]:text-sm max-[374px]:leading-tight min-[375px]:whitespace-nowrap">
-          Start your family
-        </ButtonLink>
+        <ThemeToggle className="group-has-data-[night=true]/page:bg-day/15 group-has-data-[night=true]/page:text-day group-has-data-[night=true]/page:shadow-[inset_0_0_0_1px_var(--color-day)] group-has-data-[night=true]/page:hover:text-day" />
       </header>
       {step ? (
         <div className="flex flex-1 flex-col gap-3 md:gap-6 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12">
-          <Steps now={step} />
+          <Steps now={step} mine={mine} />
           <main className="flex min-w-0 flex-1 flex-col">{children}</main>
         </div>
       ) : (
@@ -31,12 +29,13 @@ export function SampleFrame({ step, children }: { step?: StepName; children: Rea
   );
 }
 
-function Steps({ now }: { now: StepName }) {
+function Steps({ now, mine }: { now: StepName; mine: boolean }) {
+  const list = mine ? mineSteps : steps;
   return (
-    <nav aria-label="Sample family" className="transition-colors duration-500 group-has-data-[night=true]/page:text-day lg:pt-6 short:absolute short:top-3 short:left-1/2 short:-translate-x-1/2">
-      <p className="mb-3 hidden font-heading text-xl font-bold lg:block">Sample family</p>
+    <nav aria-label={mine ? "Your story" : "Sample family"} className="transition-colors duration-500 group-has-data-[night=true]/page:text-day lg:pt-6 short:absolute short:top-3 short:left-1/2 short:-translate-x-1/2">
+      <p className="mb-3 hidden font-heading text-xl font-bold lg:block">{mine ? "Your story" : "Sample family"}</p>
       <ol className="flex items-center justify-between lg:flex-col lg:items-stretch lg:justify-start short:justify-start">
-        {steps.map(({ name, href }, i) => {
+        {list.map(({ name, href }, i) => {
           const here = name === now;
           return (
             // The thread from one knot to the next.

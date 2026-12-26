@@ -60,4 +60,13 @@ export const steps = [
   { name: "Family book", href: "/demo/book" },
 ] as const;
 
+/** The same walk with the visitor's own story. The book is shared. */
+export const mineSteps = [
+  { name: "Bedtime", href: "/demo/mine/bedtime" },
+  { name: "Story cards", href: "/demo/mine/story" },
+  { name: "The call", href: "/demo/mine/call" },
+  { name: "Draw the ending", href: "/demo/mine/draw" },
+  { name: "Family book", href: "/demo/book" },
+] as const;
+
 export type StepName = (typeof steps)[number]["name"];

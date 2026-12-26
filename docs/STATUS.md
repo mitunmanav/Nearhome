@@ -1,12 +1,12 @@
 # Status
 
-As of Dec 25, 2026, with the four extras (story check, drawing read aloud, spoken setup, recipes) and the small gaps (sending again, more people, links, deleting a family, card text, the child's own voice). If code and this page differ, the code is right. Fix the page.
+As of Dec 26, 2026, with the four extras (story check, drawing read aloud, spoken setup, recipes) and the small gaps (sending again, more people, links, deleting a family, card text, the child's own voice). If code and this page differ, the code is right. Fix the page.
 
 ## Built and really tested
 
 Seen working on the live site, or proven by a test that runs the real thing.
 
-- **Front page:** opens. Its new design has not been live yet, see below.
+- **Front page:** its new design has been live since Dec 26, 2026.
 - **Start and forgot password pages:** open and read well at phone width.
 - **Sign up:** a real account, made on the live site on Dec 25. The mail came through Resend, and its button confirmed the account and signed in.
 - **Old mail links:** a bad or expired link gets a clear message and a way to ask for a new one.
@@ -44,7 +44,7 @@ Code is there. Some parts ran with made-up data. None has been used by a real pe
 - **Family book:** stories, voice up to the stop point, and drawings, for child, parent and grandparent. A parent can remove a drawing. A new drawing shows on the grandparent's screen. Tried in the same way: many pictures, none, long names, an address that stopped working, Hindi, Tamil and Bengali. Not tried with real files.
 - **Sample family:** `/demo` leads through bedtime, story cards, the call, drawing and the family book, without an account. Asking and calling are pretend, and the page says so. What a visitor can try for real sits in its own step: their own story under bedtime, a real call under the call, a recipe under the family book. Tried in a desktop browser at phone, tablet and laptop width: every step, a drawing that is saved and shown in the book without anything being sent, the keyboard, and the reduced motion rules switched on by hand. Not tried on a real phone.
 - **Voice of the sample family:** made by Sarvam's latest TTS model with `npm run voice`, with a feeling for each sentence, see [Sarvam](SARVAM.md#the-sample-voice). Listened to as a whole. In a desktop browser, all cards and words play, and bedtime stops at "And then?". Not tried on a real phone, and no native speaker has checked it.
-- **A visitor's own story:** `/demo/try` turns up to 28 seconds into cards and keeps nothing. One real recording became cards on the live site on Dec 25, 2026, through Sarvam and the database. Its problem messages were tried only with pretend answers. The dark last page now covers the whole screen, and three words fit on a phone without scrolling, also on the sample's cards and the child's. Checked with a pretend recording and a pretend answer. On a 320x568 phone the words still scroll. Not tried: an iPhone, several languages.
+- **A visitor's own story:** `/demo/try` turns up to 28 seconds into cards, or uses Nani's sample recording, then keeps the story, its sound and its drawing in this browser. The visitor's own path goes through `/demo/mine/story`, `bedtime`, `call` and `draw`, first in the family book at `/demo/book`, and "Take my story out" removes them. The old sample path still stops at the sample story. One real recording became cards on the live site on Dec 25, 2026, through Sarvam and the database. Its problem messages were tried only with pretend answers. Not yet tried in a browser with the new saved story path. Not tried: an iPhone, several languages.
 - **A visitor's recipe:** `/demo/recipe` turns a photo of a handwritten page into cooking cards and keeps nothing. Tried with pretend answers only. Not tried: Sarvam, real handwriting, a real camera.
 - **A visitor's call:** `/demo/ring` connects two phones without an account. Tried between two tabs of one browser on a pretend line, with made-up tones: sound arrived on both sides. A second program reads the QR code back. Not tried: Supabase's line, a phone's camera, two real phones, two networks.
 - **Story check:** the parent's review page warns if the ending may have slipped out before the stop point, or if the story may not suit a young child. It is a guess, says so, and never blocks a yes.

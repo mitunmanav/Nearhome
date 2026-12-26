@@ -50,10 +50,10 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 
 - **Sample family:** made-up people. "And then?" and the call in the walk-through are pretend: nothing is sent, nobody is rung and the microphone stays off.
 - **A visitor's drawing** stays in their browser. It never goes to a server, and they can take it out of the sample book.
-- **A visitor's own story:** goes through our server to Sarvam, and comes back as cards. Nearhome writes no sound, text or cards to a database, a file or a log. It is gone when the page is closed.
+- **A visitor's own story:** goes through our server to Sarvam, and comes back as cards. Nearhome writes no sound, text or cards to a database, a file or a log. The story, its sound and its drawing stay in the visitor's browser, so they are there on a new visit in the same browser, and the visitor can take them out in the family book.
 - **A visitor's recipe:** the photo goes the same way as a visitor's story, and nothing of it is kept either.
 - **A visitor's call:** goes straight from one phone to the other, as in a family. The two phones find each other on a line with a random name, which stands after the `#` of the link and so never reaches a web server. Supabase carries that line. Nobody's name is asked.
-- **What stays:** one note in the database that somebody tried, with the time and cost, and one in the browser that today's try is used. Neither says who it was or what was said.
+- **What stays:** one note in the database that somebody tried, with the time and cost. The browser keeps no count of tries. The only limit is the shared visitors' pot in the database, and the note does not say who it was or what was said.
 
 ## Calls
 

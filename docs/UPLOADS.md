@@ -40,7 +40,7 @@ so a retry can never turn into a second row or a false quota error.
 
 ### Visitor story (`/demo/try`)
 
-A visitor can record or choose a file. Both use the existing visitor limits:
+A visitor can record, choose a file, or use Nani's sample recording (`public/sample/try-nani.wav`). All three use the existing visitor limits:
 
 | Check | Limit |
 | --- | --- |
@@ -48,7 +48,7 @@ A visitor can record or choose a file. Both use the existing visitor limits:
 | Size | At most 1,500,000 bytes |
 | Length | 5 to 28 seconds inclusive (client-decoded before preview) |
 | Preview | Shown before the explicit "Make my cards" tap; choosing a file never sends automatically |
-| Storage | Nothing is kept by Nearhome. The request body goes only to the server, which sends it to Sarvam; no Supabase row or file is written for visitor media |
+| Storage | The server keeps nothing: the request body goes only to the server, which sends it to Sarvam; no Supabase row or file is written for visitor media. The browser keeps the story, its sound and its drawing so the visitor can go on to bedtime, call, drawing and the family book, and "Take my story out" removes them |
 
 Server safeguards in `POST /api/try`: non-empty body, `readUpTo` stops at 1,500,000 bytes,
 type and language allow-lists, the database reserves one visitor try inside the existing daily

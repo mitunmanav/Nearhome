@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { sampleStory, sampleVoice, steps } from "@/features/sample/sample";
+import { mineSteps, sampleStory, sampleVoice, steps } from "@/features/sample/sample";
 import story from "@/features/sample/story.json";
 import times from "@/features/sample/voice.json";
 
@@ -127,6 +128,19 @@ describe("the sample as it is now", () => {
   it("has five cards and three words, and leads through every step", () => {
     expect([sampleStory.cards.length, sampleStory.words.length]).toEqual([5, 3]);
     expect(steps.map((step) => step.href)).toEqual(["bedtime", "story", "call", "draw", "book"].map((name) => `/demo/${name}`));
+  });
+
+  it("has a second path for the visitor's own story, ending at the shared book", () => {
+    expect(mineSteps.map((step) => step.name)).toEqual(steps.map((step) => step.name));
+    expect(mineSteps.map((step) => step.href)).toEqual(["/demo/mine/bedtime", "/demo/mine/story", "/demo/mine/call", "/demo/mine/draw", "/demo/book"]);
+  });
+
+  it("points every new link at a real page", () => {
+    const links = [...mineSteps.map((step) => step.href), "/demo/try", "/demo", "/demo/ring?mine"];
+    for (const href of links) {
+      const path = href.split(/[?#]/)[0].replace(/^\/+|\/+$/g, "");
+      expect(existsSync(resolve(process.cwd(), "src/app", path, "page.tsx")), href).toBe(true);
+    }
   });
 
   it("asks for no sound while there is none, and otherwise has a time for everything", () => {

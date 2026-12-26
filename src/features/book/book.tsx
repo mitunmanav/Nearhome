@@ -24,6 +24,8 @@ type Props = {
   /** A picture that belongs to one story, by its id. Only the sample has one. */
   covers?: Record<string, ReactNode>;
   actions?: { voice: typeof freshStoryVoice; picture: typeof freshPicture; remove: typeof removeDrawing };
+  /** Where an undrawn story sends the child. */
+  drawAt?: (storyId: string) => string;
 };
 
 const real = { voice: freshStoryVoice, picture: freshPicture, remove: removeDrawing };
@@ -37,7 +39,7 @@ function onlyThis(event: SyntheticEvent<HTMLElement>) {
  * Stories and their drawings. A drawing closes the line of its story. One column on a phone, then
  * two, then three. A single story opens like a book instead, with the drawing on the right page.
  */
-export function Book({ stories, role, language, covers, actions = real }: Props) {
+export function Book({ stories, role, language, covers, actions = real, drawAt = drawAddress }: Props) {
   const { text, lang } = elderText(language);
   if (!stories.length) {
     return (
@@ -87,7 +89,7 @@ export function Book({ stories, role, language, covers, actions = real }: Props)
                   </ul>
                 )}
                 {!closed && role !== "grandparent" && (
-                  <Link href={drawAddress(story.id)} className="mt-3 inline-flex min-h-12 items-center font-semibold text-leaf underline underline-offset-4">
+                  <Link href={drawAt(story.id)} className="mt-3 inline-flex min-h-12 items-center font-semibold text-leaf underline underline-offset-4">
                     Draw the ending
                   </Link>
                 )}

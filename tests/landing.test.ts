@@ -44,9 +44,15 @@ describe("landing worlds", () => {
 
   it("has step-by-step content for the two reading modes and none for the preview", () => {
     expect(WORLDS.bedtime.steps.map((step) => step.href)).toEqual(["/demo/try", "/demo/bedtime", "/demo/call", "/demo/draw"]);
+    expect(WORLDS.bedtime.actions.map((action) => [action.label, action.href])).toEqual([
+      ["Try it now", "/demo/try"],
+      ["Hear a sample", "/demo/bedtime"],
+    ]);
     expect(WORLDS["grown-ups"].steps.length).toBeGreaterThanOrEqual(2);
     expect(WORLDS["at-home"].steps).toEqual([]);
     expect(WORLDS["at-home"].actions).toEqual([]);
+    expect(ROLES.find((role) => role.label === "Parent")?.href).toBe("/demo/grown-ups");
+    expect(FOOTER_LINKS).toContainEqual({ label: "Start your family", href: "/start" });
   });
 
   it("has real questions and answers for every mode", () => {

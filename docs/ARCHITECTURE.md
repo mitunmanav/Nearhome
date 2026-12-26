@@ -141,16 +141,16 @@ Code: `src/features/sample`. Its pages show the real screens with sample data, s
 - **No key, no database, no sign-in.** Text is in `story.json`. The address of the voice and all times are in `voice.json`. While its `file` is `null`, nothing asks for a sound and no play button shows.
 - **One sound file holds the story and then the 3 words.** Bedtime and the book get `until`, the second at which the story ends, so they never reach the words. A real story has no `until`: its bedtime copy simply ends there.
 - **Asking and calling are pretend.** `pretend` on `Ask` leaves WhatsApp out and says that nothing is sent. The call page only explains.
-- **A visitor's drawing** goes into the browser's own storage, not to a server. The newest one shows in the sample book, and can be taken out there.
+- **A visitor's drawing** goes into the browser's own storage, not to a server. A drawing of the sample story shows with it in the sample book; a drawing of the visitor's own story stays with that story in `/demo/book`. Both can be taken out there.
 
 **A visitor's own story**, at `/demo/try`:
 
 1. The page says what happens to the recording. The microphone starts only after "I'm a grown-up and I agree". It stops by itself after 28 seconds.
 2. "Make my cards" sends the sound as the body of one `POST /api/try`. The server takes three sound types and at most 1.5 MB, and stops reading after that.
 3. The server asks `reserve_visitor_try`. Only after a yes does it call Sarvam: direct speech to text, then the same `makeCards` as for families.
-4. The cards come back in the answer. Nothing is written to the database, to files or to logs. The page plays the visitor's own recording from its memory.
+4. The cards come back in the answer. Nothing is written to the database, to files or to logs. The story, its recording and its drawing stay in the browser, under `nearhome-my-story` and `nearhome-sample`. The visitor's own path carries them through `/demo/mine/story`, `bedtime`, `call` and `draw`, and into `/demo/book`, where the story comes first and "Take my story out" removes the story, its sound and its drawing. "Use Nani's sample recording" loads `public/sample/try-nani.wav`, which ends before the ending.
 
-One try a day in each browser is only a polite limit. The real one is the visitors' pot in the [database](DATABASE.md#functions).
+A visitor's browser keeps no count of tries. The only limit is the shared visitors' pot in the [database](DATABASE.md#functions); when it is empty, the visitor is told “Visitors have used up today's tries”.
 
 ## Where code lives
 
@@ -162,7 +162,7 @@ src/ui           shared buttons, fields, layout
 supabase         tables, access rules, their tests, mails
 tests            unit tests
 scripts          makes the voice of the sample family, looks for leaked keys
-public/sample    its drawing, its sample story voice, and the grown-ups sample note
+public/sample    its drawing, its sample story voice, the visitor sample recording and the grown-ups sample note
 ```
 
 Pages call features, features call lib. Never the other way.
@@ -171,7 +171,8 @@ Pages call features, features call lib. Never the other way.
 | --- | --- | --- |
 | `/` | Anyone | Front page |
 | `/demo`, and `bedtime`, `story`, `call`, `draw`, `book` under it | Anyone | The sample family, step by step |
-| `/demo/try` | Anyone | Turn half a minute of your own story into cards |
+| `/demo/mine`, and `bedtime`, `story`, `call`, `draw` under it | Anyone with a story in this browser | The visitor's own story, step by step, with the family book at `/demo/book` |
+| `/demo/try` | Anyone | Turn half a minute of your own story into cards and keep the story in this browser |
 | `/demo/grown-ups` | Anyone | The sample of "For grown-ups". Not linked yet |
 | `/how-it-works`, `/faq`, `/privacy` | Anyone | Help for families. The words are in `src/features/help` |
 | `/start`, `/start/forgot`, `/confirm`, `/password` | Parent | Account, mail links, password |

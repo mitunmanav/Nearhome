@@ -268,7 +268,7 @@ export function Landing() {
             <BookIcon />
             <span>Family book</span>
           </Link>
-          <Link href="/start?have=account" className="btn primary sign">
+          <Link href="/start?have=account" className="btn sign">
             Sign in
           </Link>
         </div>

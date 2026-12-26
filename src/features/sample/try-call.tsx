@@ -48,8 +48,9 @@ const onHash = (changed: () => void) => {
 export function TryCall() {
   const asked = useSyncExternalStore(onHash, askedRoom, () => null);
   const own = useSyncExternalStore(never, ownRoom, () => null);
+  const mine = useSyncExternalStore(never, () => new URLSearchParams(window.location.search).has("mine"), () => false);
   if (asked === null || own === null) return <div className="flex-1" />;
-  return asked ? <Phone key={asked} room={asked} side="elder" /> : <Phone key={own} room={own} side="family" />;
+  return asked ? <Phone key={asked} room={asked} side="elder" /> : <Phone key={own} room={own} side="family" mine={mine} />;
 }
 
 /** Says so when the other phone shows up, and answers its hello, so that both know in either order. */
@@ -67,7 +68,7 @@ function noticing(open: OpenLine, side: Side, seen: () => void): OpenLine {
   };
 }
 
-export function Phone({ room, side, openLine = tryLine }: { room: string; side: Side; openLine?: OpenLine }) {
+export function Phone({ room, side, openLine = tryLine, mine = false }: { room: string; side: Side; openLine?: OpenLine; mine?: boolean }) {
   const [here, setHere] = useState(false);
   const [open] = useState(() => noticing(openLine, side, () => setHere(true)));
   const address = `${window.location.origin}/demo/ring#${room}`;
@@ -81,9 +82,9 @@ export function Phone({ room, side, openLine = tryLine }: { room: string; side: 
       names,
       invitation: `Open this and you are ${teller}, a grandmother in a sample story. Then I call you: ${address}`,
       endings: [{ id: storyId, title: sampleStory.title }],
-      drawAt: "/demo/draw",
+      drawAt: mine ? "/demo/mine/draw" : "/demo/draw",
     }),
-    [room, side, address],
+    [room, side, address, mine],
   );
   const line = useRoom({ elderId: room, side, me: call.me, openLine: open });
   if (!line) return null;
@@ -163,7 +164,7 @@ function Answerer() {
       <div>
         <h1 className="text-[2.3rem] leading-[1.05] md:text-5xl lg:text-6xl short:text-4xl">You are {teller} now</h1>
         <p className="mt-3 max-w-[44ch] text-lg text-soft">
-          {child} heard your story about the thirsty crow, but not the ending. How did the crow get to the water? Tell it on the phone, in your own words.
+          {child} heard your story, but not the ending. Tell it on the phone, in your own words. No story in mind? How did the thirsty crow get to the water?
         </p>
         <div className="mt-6 flex flex-col items-start gap-3">
           {!ready && (
