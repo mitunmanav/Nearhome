@@ -288,6 +288,9 @@ export type Database = {
       may_describe: { Args: { target_drawing: string }; Returns: boolean };
       set_drawing_consent: { Args: { kid: string; agreed: boolean }; Returns: undefined };
       reserve_visitor_recipe: { Args: Record<never, never>; Returns: undefined };
+      reserve_visitor_voice: { Args: Record<never, never>; Returns: undefined };
+      reserve_visitor_questions: { Args: Record<never, never>; Returns: undefined };
+      reserve_visitor_practice: { Args: Record<never, never>; Returns: undefined };
       reserve_visitor_try: { Args: Record<never, never>; Returns: undefined };
     };
     Enums: { member_role: MemberRole; story_status: StoryStatus };

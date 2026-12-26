@@ -17,6 +17,7 @@
     "test": "vitest run",
     "smoke": "node scripts/landing-smoke.mjs",
     "voice": "node scripts/sample-voice.mjs",
+    "planner": "node scripts/make-planner.mjs",
     "test:db": "bash supabase/tests/run.sh",
     "keys": "node scripts/key-scan.mjs",
     "check": "npm run keys && npm run typecheck && npm run lint && npm test"

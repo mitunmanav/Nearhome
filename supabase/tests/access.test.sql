@@ -1085,6 +1085,41 @@ reset role;
 select t.check((select count(*) = 1 from public.usage_events where product = 'visitor' and cost_paise = 471 and units = 1 and family_id is null and owner_id is null), 'a recipe is noted with its own cost');
 delete from public.usage_events where product = 'visitor' and cost_paise = 471;
 
+-- The English voice, the questions and practice calls each note their own cost from the same pot
+reset role; update private.limits set visitor_paise_per_day = 2141;
+set role anon;
+select t.refused('select public.reserve_visitor_voice()', 'visitor''s voice that is one paisa too much', 'limit_visitors');
+reset role; update private.limits set visitor_paise_per_day = 2142;
+set role anon;
+select public.reserve_visitor_voice();
+select t.refused('select private.note_visitor(0, 1)', 'visitor names a cost', 'permission denied');
+reset role;
+select t.check((select count(*) = 1 from public.usage_events where product = 'visitor' and cost_paise = 142 and units = 1 and family_id is null and owner_id is null), 'a voice is noted with its own cost');
+delete from public.usage_events where product = 'visitor' and cost_paise = 142;
+
+reset role; update private.limits set visitor_paise_per_day = 2299;
+set role anon;
+select t.refused('select public.reserve_visitor_questions()', 'visitor''s questions that are one paisa too much', 'limit_visitors');
+reset role; update private.limits set visitor_paise_per_day = 2300;
+set role anon;
+select public.reserve_visitor_questions();
+select t.refused('select private.note_visitor(0, 1)', 'visitor names a cost for questions', 'permission denied');
+reset role;
+select t.check((select count(*) = 1 from public.usage_events where product = 'visitor' and cost_paise = 300 and units = 1 and family_id is null and owner_id is null), 'questions are noted with their own cost');
+delete from public.usage_events where product = 'visitor' and cost_paise = 300;
+
+reset role; update private.limits set visitor_paise_per_day = 2825;
+set role anon;
+select t.refused('select public.reserve_visitor_practice()', 'visitor''s practice that is one paisa too much', 'limit_visitors');
+reset role; update private.limits set visitor_paise_per_day = 2826;
+set role anon;
+select public.reserve_visitor_practice();
+select t.refused('select private.note_visitor(0, 1)', 'visitor names a cost for practice', 'permission denied');
+reset role;
+select t.check((select count(*) = 1 from public.usage_events where product = 'visitor' and cost_paise = 826 and units = 1 and family_id is null and owner_id is null), 'practice is noted with its own cost');
+delete from public.usage_events where product = 'visitor' and cost_paise = 826;
+update private.limits set visitor_paise_per_day = 2000;
+
 -- Two visitors may talk on a line with a random name, and on no other
 set role anon;
 select t.line_open('try:0b5c7c0e-6d1f-4a55-9d3b-2f8f0c1d2e3f', 'visitor on a try line');

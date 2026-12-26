@@ -1,3 +1,4 @@
+import { signStory } from "@/features/sample/signed";
 import { PotEmpty, tryStory } from "@/features/sample/try";
 import { mostBytes, tryRequest, type TryProblem, type TryReply } from "@/features/sample/try-limits";
 import { supabaseIsSet } from "@/lib/env";
@@ -23,7 +24,10 @@ export async function POST(request: Request) {
     if (!bytes) return no("too_big");
     if (!bytes.size) return no("refused");
     const { language, type } = asked.data;
-    return answer(await tryStory({ sound: new Blob([bytes], { type }), type, language, reserve, sarvam: sarvamClient() }));
+    const reply = await tryStory({ sound: new Blob([bytes], { type }), type, language, reserve, sarvam: sarvamClient() });
+    if (!reply.ok) return answer(reply);
+    const signature = signStory({ language, title: reply.story.title, cards: reply.story.cards });
+    return answer({ ...reply, signature });
   } catch (error) {
     // Only the kind of error. Its text could hold something that was said.
     console.error(JSON.stringify({ event: "visitor_try_failed", reason: error instanceof Error ? error.name : "unknown" }));

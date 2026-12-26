@@ -42,6 +42,8 @@ export const tryReply = z.discriminatedUnion("ok", [
         }),
       ),
     }),
+    /** Missing on stories kept before signatures were added. */
+    signature: z.string().optional(),
   }),
   z.object({ ok: z.literal(false), problem: z.enum(tryProblems) }),
 ]);
