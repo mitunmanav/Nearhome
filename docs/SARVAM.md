@@ -84,6 +84,10 @@ It asks for the Sarvam key and never shows, saves or prints it. Sarvam's latest 
 
 **To use a real person's recording instead:** put the sound file into `public/sample`. In `voice.json`, set `file` to its address, such as `/sample/nani.m4a`, and `by` to `person`, so that the pages stop saying that a computer made the voice. Then write the start and end of each card and word in seconds. The words may lie inside the story. `stopAt` is where the story ends, before the ending is told. `npm test` checks that the file is there and no time is missing. Cut the ending out of the file, because anyone can open it.
 
+## The other sample stories
+
+Run `npm run voices`, or `npm run voices -- monkey lion`, to make the voices of the five made-up stories in `src/features/sample/stories.json`. It asks for the Sarvam key once and uses Bulbul v4 Flash (`bulbul:v4-flash`) with one speaker for each language. It keeps each story's sound in `public/sample/stories/<id>.wav` and its times in `src/features/sample/story-voices.json`. A story shows only once it has a voice. Listen to each one on `/demo` before you commit.
+
 ## Languages
 
 `src/lib/languages.ts` is the one list. Codes differ between products, so never write one by hand elsewhere.

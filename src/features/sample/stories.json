@@ -1,0 +1,132 @@
+[
+  {
+    "id": "monkey",
+    "language": "ta-IN",
+    "teller": "Paati",
+    "child": "Kavin",
+    "speaker": "meenakshi_ta_narration",
+    "title": "குரங்கும் முதலையும்",
+    "english": "The monkey and the crocodile",
+    "cards": [
+      { "original": "ஆற்றங்கரையில் ஒரு நாவல் மரம் இருந்தது. அதில் ஒரு குரங்கு வாழ்ந்தது.", "english": "A fruit tree stood by a river. A monkey lived in it." },
+      { "original": "தினமும் ஒரு முதலை வரும். குரங்கு அதற்கு இனிப்பான பழங்களைக் கொடுக்கும்.", "english": "Every day a crocodile came. The monkey gave him sweet fruit." },
+      { "original": "குரங்கும் முதலையும் நல்ல நண்பர்கள் ஆனார்கள்.", "english": "The monkey and the crocodile became good friends." },
+      { "original": "ஒரு நாள் முதலை குரங்கைத் தன் முதுகில் ஏற்றி, ஆற்றின் நடுவே சென்றது.", "english": "One day the crocodile took the monkey on his back, to the middle of the river." },
+      { "original": "அங்கே முதலை குரங்கிடம் சொன்னது: “உன் இதயத்தைக் கொண்டு வரச் சொன்னார்கள்!”", "english": "There the crocodile said to the monkey, “I was told to bring your heart!”" }
+    ],
+    "words": [
+      { "word": "குரங்கு", "romanised": "kurangu", "meaning": "monkey" },
+      { "word": "முதலை", "romanised": "mudhalai", "meaning": "crocodile" },
+      { "word": "மரம்", "romanised": "maram", "meaning": "tree" }
+    ],
+    "questions": [
+      { "text": "அப்புறம் என்ன ஆச்சு, பாட்டி?", "romanised": "appuram enna aachu, paatti?", "english": "What happened next, Paati?" },
+      { "text": "குரங்கு என்ன செய்தது?", "romanised": "kurangu enna seidhadhu?", "english": "What did the monkey do?" },
+      { "text": "இந்தக் கதையை உங்களுக்கு யார் சொன்னார்கள்?", "romanised": "indhak kadhaiyai ungalukku yaar sonnaargal?", "english": "Who told you this story?" }
+    ]
+  },
+  {
+    "id": "tortoise",
+    "language": "bn-IN",
+    "teller": "Thakuma",
+    "child": "Mithu",
+    "speaker": "roopa_bn_conversational",
+    "title": "কচ্ছপ আর দুই রাজহাঁস",
+    "english": "The tortoise and the two swans",
+    "cards": [
+      { "original": "একটা পুকুরে এক কচ্ছপ থাকত। সে খুব কথা বলত।", "english": "A tortoise lived in a pond. He talked all the time." },
+      { "original": "দুটো রাজহাঁস ছিল কচ্ছপের বন্ধু।", "english": "Two swans were the tortoise's friends." },
+      { "original": "গরমে পুকুরের জল শুকিয়ে গেল।", "english": "In the hot summer, the water in the pond dried up." },
+      { "original": "রাজহাঁসেরা একটা লাঠি এনে বলল, “মাঝখানটা কামড়ে ধরো, মুখ খুলো না!”", "english": "The swans brought a stick and said, “Bite the middle, and don't open your mouth!”" },
+      { "original": "কচ্ছপকে নিয়ে রাজহাঁসেরা উড়ে চলল। নিচে লোকেরা চিৎকার করে উঠল।", "english": "The swans flew off with the tortoise. Down below, people began to shout." }
+    ],
+    "words": [
+      { "word": "কচ্ছপ", "romanised": "kochchhop", "meaning": "tortoise" },
+      { "word": "পুকুর", "romanised": "pukur", "meaning": "pond" },
+      { "word": "বন্ধু", "romanised": "bondhu", "meaning": "friend" }
+    ],
+    "questions": [
+      { "text": "তারপর কী হল, ঠাকুমা?", "romanised": "taarpor ki holo, thaakumaa?", "english": "What happened next, Thakuma?" },
+      { "text": "কচ্ছপ কী করল?", "romanised": "kochchhop ki korlo?", "english": "What did the tortoise do?" },
+      { "text": "এই গল্পটা তোমায় কে বলেছিল?", "romanised": "ei golpota tomaay ke bolechhilo?", "english": "Who told you this story?" }
+    ]
+  },
+  {
+    "id": "lion",
+    "language": "mr-IN",
+    "teller": "Aaji",
+    "child": "Aarav",
+    "speaker": "rupali_mr_stories",
+    "title": "सिंह आणि ससा",
+    "english": "The lion and the rabbit",
+    "cards": [
+      { "original": "एका जंगलात एक सिंह होता. सगळे प्राणी त्याला घाबरत.", "english": "A lion lived in a forest. All the animals were afraid of him." },
+      { "original": "सिंह म्हणाला, “रोज एक प्राणी माझ्याकडे आला पाहिजे!”", "english": "The lion said, “One animal must come to me every day!”" },
+      { "original": "एके दिवशी छोट्या सशाची पाळी आली. तो मुद्दाम उशिरा गेला.", "english": "One day it was the little rabbit's turn. He went late on purpose." },
+      { "original": "सिंह खूप रागावला. ससा म्हणाला, “वाटेत मला दुसरा सिंह भेटला!”", "english": "The lion was very angry. The rabbit said, “I met another lion on the way!”" },
+      { "original": "“कुठे आहे तो?” सिंह ओरडला. ससा त्याला एका विहिरीकडे घेऊन गेला.", "english": "“Where is he?” roared the lion. The rabbit led him to a well." }
+    ],
+    "words": [
+      { "word": "सिंह", "romanised": "sinh", "meaning": "lion" },
+      { "word": "ससा", "romanised": "sasaa", "meaning": "rabbit" },
+      { "word": "विहीर", "romanised": "vihir", "meaning": "well" }
+    ],
+    "questions": [
+      { "text": "मग काय झालं, आजी?", "romanised": "mag kaay zaala, aaji?", "english": "What happened next, Aaji?" },
+      { "text": "विहिरीत काय होतं?", "romanised": "vihirit kaay hota?", "english": "What was in the well?" },
+      { "text": "ही गोष्ट तुला कोणी सांगितली?", "romanised": "hi goshta tulaa koni saangitli?", "english": "Who told you this story?" }
+    ]
+  },
+  {
+    "id": "elephants",
+    "language": "te-IN",
+    "teller": "Ammamma",
+    "child": "Chinni",
+    "speaker": "kavitha_te_narration",
+    "title": "ఏనుగులు, ఎలుకలు",
+    "english": "The elephants and the mice",
+    "cards": [
+      { "original": "ఒక పాత ఊరిలో ఎలుకలు హాయిగా ఉండేవి.", "english": "Some mice lived happily in an old village." },
+      { "original": "ఒక రోజు ఏనుగులు నీళ్ళ కోసం ఆ దారిలో వచ్చాయి.", "english": "One day elephants came that way, looking for water." },
+      { "original": "చిన్న ఎలుక ఏనుగులను అడిగింది, “దయచేసి వేరే దారిలో వెళ్తారా?”", "english": "A little mouse asked the elephants, “Please, could you take another path?”" },
+      { "original": "పెద్ద ఏనుగు ఒప్పుకుంది. ఎలుక అంది, “ఒక రోజు మేమూ మీకు సాయం చేస్తాం!”", "english": "The biggest elephant agreed. The mouse said, “One day we will help you too!”" },
+      { "original": "కొన్నాళ్ళకు ఏనుగులు పెద్ద వలల్లో చిక్కుకున్నాయి.", "english": "Some time later, the elephants were caught in big nets." }
+    ],
+    "words": [
+      { "word": "ఏనుగు", "romanised": "enugu", "meaning": "elephant" },
+      { "word": "ఎలుక", "romanised": "eluka", "meaning": "mouse" },
+      { "word": "దారి", "romanised": "daari", "meaning": "path" }
+    ],
+    "questions": [
+      { "text": "తర్వాత ఏమైంది, అమ్మమ్మా?", "romanised": "tarvaata emaindi, ammammaa?", "english": "What happened next, Ammamma?" },
+      { "text": "ఎలుకలు ఏం చేశాయి?", "romanised": "elukalu em chesaayi?", "english": "What did the mice do?" },
+      { "text": "ఈ కథ నీకు ఎవరు చెప్పారు?", "romanised": "ee katha neeku evaru cheppaaru?", "english": "Who told you this story?" }
+    ]
+  },
+  {
+    "id": "tiger",
+    "language": "gu-IN",
+    "teller": "Ba",
+    "child": "Jay",
+    "speaker": "pooja_gu_conversational",
+    "title": "વાઘ, મુસાફર અને શિયાળ",
+    "english": "The tiger, the traveller and the jackal",
+    "cards": [
+      { "original": "એક વાઘ પાંજરામાં પુરાયેલો હતો.", "english": "A tiger was locked in a cage." },
+      { "original": "વાઘે એક મુસાફરને કહ્યું, “મને બહાર કાઢો ને!”", "english": "The tiger said to a man walking by, “Please let me out!”" },
+      { "original": "મુસાફરને વાઘની દયા આવી. તેણે પાંજરું ખોલ્યું.", "english": "The man felt sorry for the tiger. He opened the cage." },
+      { "original": "વાઘ કૂદીને બહાર આવ્યો ને મુસાફરને બોલ્યો, “હવે હું તને ખાઈશ!”", "english": "The tiger jumped out and said to the man, “Now I will eat you!”" },
+      { "original": "ત્યાં એક શિયાળ આવ્યું. તેણે વાઘને પૂછ્યું, “તમે આવડા મોટા, આ પાંજરામાં કેવી રીતે માયા?”", "english": "Then a jackal came by. He asked the tiger, “You are so big. How did you fit in that cage?”" }
+    ],
+    "words": [
+      { "word": "વાઘ", "romanised": "vaagh", "meaning": "tiger" },
+      { "word": "પાંજરું", "romanised": "paanjru", "meaning": "cage" },
+      { "word": "શિયાળ", "romanised": "shiyaal", "meaning": "jackal" }
+    ],
+    "questions": [
+      { "text": "પછી શું થયું, બા?", "romanised": "pachhi shu thayu, baa?", "english": "What happened next, Ba?" },
+      { "text": "શિયાળે શું કર્યું?", "romanised": "shiyaale shu karyu?", "english": "What did the jackal do?" },
+      { "text": "આ વાર્તા તમને કોણે કહી હતી?", "romanised": "aa vaartaa tamne kone kahi hati?", "english": "Who told you this story?" }
+    ]
+  }
+]

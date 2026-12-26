@@ -1,0 +1,27 @@
+"use client";
+
+import { Bedtime } from "@/features/kid/bedtime";
+
+import { computerVoiceNote } from "./sample";
+import type { MoreStory } from "./stories";
+import { storyPictures } from "./story-picture";
+import { usePretendAsk } from "./use-pretend-ask";
+
+/** One more sample story at bedtime, with its own voice and its own way to ask. */
+export function MoreBedtime({ story }: { story: MoreStory }) {
+  const ask = usePretendAsk(story.steps[2].href);
+  const { pictures } = storyPictures(story.story);
+  return (
+    <Bedtime
+      title={story.story.title}
+      teller={story.teller}
+      url={story.voice.url}
+      until={story.voice.until}
+      freshUrl={async () => story.voice.url}
+      back={story.steps[1].href}
+      ask={ask}
+      note={computerVoiceNote}
+      picture={pictures[0]}
+    />
+  );
+}

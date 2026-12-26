@@ -4,13 +4,31 @@ import type { ReactNode } from "react";
 import { Wordmark } from "@/ui/layout";
 import { ThemeToggle } from "@/ui/theme-toggle";
 
-import { mineSteps, steps, type StepName } from "./sample";
+import { mineSteps, steps as sampleSteps, type StepName } from "./sample";
+
+type FrameStep = { name: StepName; href: string };
 
 /**
  * Around the sample's screens. Like `Page`, with the steps as knots on one thread: beside the
  * content on a laptop, above it on a phone or tablet, and in the top line of a phone on its side.
  */
-export function SampleFrame({ step, children, mine = false }: { step?: StepName; children: ReactNode; mine?: boolean }) {
+export function SampleFrame({
+  step,
+  children,
+  mine = false,
+  steps,
+  heading,
+}: {
+  step?: StepName;
+  children: ReactNode;
+  mine?: boolean;
+  /** Another sample story's steps. The crow and the visitor keep their own. */
+  steps?: readonly FrameStep[];
+  /** The name above another sample story's steps. */
+  heading?: string;
+}) {
+  const list = steps ?? (mine ? mineSteps : sampleSteps);
+  const title = heading ?? (mine ? "Your story" : "Sample family");
   return (
     <div className="group/page relative mx-auto flex min-h-dvh w-full max-w-[82rem] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] [--above:10rem] md:px-10 md:[--above:12.5rem] lg:px-14 lg:[--above:9.5rem] short:pt-2 short:pb-4 short:[--above:4.75rem]">
       <header className="mb-2 flex items-center justify-between gap-4 transition-colors duration-500 group-has-data-[night=true]/page:text-day group-has-data-[night=true]/page:[&_a]:text-day md:mb-4 lg:mb-8 short:mb-2">
@@ -19,7 +37,7 @@ export function SampleFrame({ step, children, mine = false }: { step?: StepName;
       </header>
       {step ? (
         <div className="flex flex-1 flex-col gap-3 md:gap-6 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12">
-          <Steps now={step} mine={mine} />
+          <Steps now={step} list={list} title={title} />
           <main className="flex min-w-0 flex-1 flex-col">{children}</main>
         </div>
       ) : (
@@ -29,11 +47,10 @@ export function SampleFrame({ step, children, mine = false }: { step?: StepName;
   );
 }
 
-function Steps({ now, mine }: { now: StepName; mine: boolean }) {
-  const list = mine ? mineSteps : steps;
+function Steps({ now, list, title }: { now: StepName; list: readonly FrameStep[]; title: string }) {
   return (
-    <nav aria-label={mine ? "Your story" : "Sample family"} className="transition-colors duration-500 group-has-data-[night=true]/page:text-day lg:pt-6 short:absolute short:top-3 short:left-1/2 short:-translate-x-1/2">
-      <p className="mb-3 hidden font-heading text-xl font-bold lg:block">{mine ? "Your story" : "Sample family"}</p>
+    <nav aria-label={title} className="transition-colors duration-500 group-has-data-[night=true]/page:text-day lg:pt-6 short:absolute short:top-3 short:left-1/2 short:-translate-x-1/2">
+      <p className="mb-3 hidden font-heading text-xl font-bold lg:block">{title}</p>
       <ol className="flex items-center justify-between lg:flex-col lg:items-stretch lg:justify-start short:justify-start">
         {list.map(({ name, href }, i) => {
           const here = name === now;

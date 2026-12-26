@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { SampleFrame } from "@/features/sample/frame";
+import { MoreStoriesShelf } from "@/features/sample/more-shelf";
 import { CrowPicture } from "@/features/sample/pictures";
 import { child, sampleStory, steps, teller } from "@/features/sample/sample";
 import type { Cloth } from "@/ui/art/cloth";
@@ -79,6 +80,7 @@ export default function Sample() {
             </li>
           ))}
         </ol>
+        <MoreStoriesShelf />
         {/* After the children's thread, the second mode in one line. */}
         <p className="text-lg">
           <span className="font-heading font-bold">Grown-ups get a story too.</span> {teller} leaves her busy daughter a few seconds, and the rest comes on a call.{" "}

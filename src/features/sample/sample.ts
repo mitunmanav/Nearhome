@@ -27,11 +27,14 @@ export const sampleEnglish = voice.english === true;
 /** Said under the sample's cards, and wherever the visitor's English can be played. */
 export const englishNote = "The English voice is made by a computer from the teller's voice.";
 
+/** Said when a computer made the sample voice. */
+export const computerVoiceNote = "This is a sample, and a computer made the voice. In your family, it is your real grandparent.";
+
 /** Said wherever the voice can be heard, or is missing. */
 export const voiceNote = !voice.file
   ? "This sample has no voice yet. In your family, you hear the real one."
   : voice.by === "computer"
-    ? "This is a sample, and a computer made the voice. In your family, it is your real grandparent."
+    ? computerVoiceNote
     : "This is a sample family. The voice is a real person's.";
 
 export type SampleQuestion = { text: string; romanised: string; english: string };

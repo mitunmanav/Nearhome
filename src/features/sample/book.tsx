@@ -8,15 +8,17 @@ import { drawAddress } from "@/features/draw/address";
 import { Button, ButtonLink } from "@/ui/button";
 import { Waiting } from "@/ui/layout";
 
-import { findMine, findStoryDrawing, forgetMine } from "./mine";
+import { findMine, findSampleDrawing, findStoryDrawing, forgetMine, forgetSampleDrawing } from "./mine";
 import { SampleFrame } from "./frame";
 import { forgetStory, storyDay, useMyStory } from "./my-story";
 import { CrowPicture } from "./pictures";
 import { child, sampleStory, sampleVoice, storyId, teller, voiceNote } from "./sample";
+import { moreStories, type MoreStory } from "./stories";
 import { storyPictures } from "./story-picture";
 
 /** Meera's own idea, not the ending. The picture itself says that it is a sample. */
 const meeras: BookDrawing = { id: "meera", width: 1280, height: 1600, url: "/sample/rain.svg", missing: false };
+const sampleDay = "a winter evening";
 
 /** The frame of the book. Its steps follow the visitor's story when this browser has one. */
 export function SampleBookFrame({ children }: { children: ReactNode }) {
@@ -29,8 +31,15 @@ export function SampleBookFrame({ children }: { children: ReactNode }) {
 }
 
 /** The line under "Family book", true for the voice that is in the book. Both lines share a place so the page doesn't jump. */
-export function SampleBookNote() {
+export function SampleBookNote({ more = moreStories }: { more?: readonly MoreStory[] }) {
   const my = useMyStory();
+  if (more.length > 0) {
+    return (
+      <div className="mt-1 mb-5">
+        <p className="text-soft">The sample stories are made up, and a computer made their voices.</p>
+      </div>
+    );
+  }
   return (
     <div className="mt-1 mb-5 grid text-soft *:col-start-1 *:row-start-1">
       <p className={my ? "invisible" : ""}>{voiceNote}</p>
@@ -39,11 +48,32 @@ export function SampleBookNote() {
   );
 }
 
-/** The real family book, with the visitor's story first, then the sample story and the sample drawing. */
-export function SampleBook({ children }: { children: ReactNode }) {
+/** The other sample stories as the book shows them, after the crow story. */
+export function moreBookStories(more: readonly MoreStory[], drawings: Readonly<Record<string, BookDrawing>>): BookStory[] {
+  return more.map((story) => {
+    const drawing = drawings[story.id];
+    return {
+      id: story.id,
+      title: story.story.title,
+      teller: story.teller,
+      day: sampleDay,
+      voice: story.voice,
+      drawings: drawing ? [drawing] : [],
+    };
+  });
+}
+
+/** The cover of each other sample story: its first picture. */
+export function moreBookCovers(more: readonly MoreStory[]): Record<string, ReactNode> {
+  return Object.fromEntries(more.map((story) => [story.id, storyPictures(story.story).pictures[0]]));
+}
+
+/** The real family book, with the visitor's story first, then the sample stories and their drawings. */
+export function SampleBook({ children, more = moreStories }: { children: ReactNode; more?: readonly MoreStory[] }) {
   const my = useMyStory();
   const [sampleDrawing, setSampleDrawing] = useState<BookDrawing | null>(null);
   const [myDrawing, setMyDrawing] = useState<{ key: string; drawing: BookDrawing | null } | null>(null);
+  const [moreDrawings, setMoreDrawings] = useState<Record<string, BookDrawing>>({});
 
   useEffect(() => {
     let url = "";
@@ -58,6 +88,27 @@ export function SampleBook({ children }: { children: ReactNode }) {
       URL.revokeObjectURL(url);
     };
   }, []);
+
+  useEffect(() => {
+    let current = true;
+    const urls: string[] = [];
+    const load = async () => {
+      const found: Record<string, BookDrawing> = {};
+      for (const story of more) {
+        const picture = await findSampleDrawing(story.id).catch(() => undefined);
+        if (!picture || !current) continue;
+        const url = URL.createObjectURL(picture.file);
+        urls.push(url);
+        found[story.id] = { id: `more-${story.id}`, width: picture.width, height: picture.height, url, missing: false };
+      }
+      if (current) setMoreDrawings(found);
+    };
+    void load();
+    return () => {
+      current = false;
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, [more]);
 
   const myKey = my?.key;
   useEffect(() => {
@@ -82,31 +133,47 @@ export function SampleBook({ children }: { children: ReactNode }) {
 
   const drawing = my && myDrawing?.key === my.key ? myDrawing.drawing : null;
   const sampleDrawings = sampleDrawing ? [sampleDrawing, meeras] : [meeras];
-  const crow: BookStory = { id: storyId, title: sampleStory.title, teller, day: "a winter evening", voice: sampleVoice, drawings: sampleDrawings };
+  const crow: BookStory = { id: storyId, title: sampleStory.title, teller, day: sampleDay, voice: sampleVoice, drawings: sampleDrawings };
   const mine: BookStory | null = my
     ? { id: my.key, title: my.story.title, teller: my.story.teller, day: storyDay(my.made), voice: { url: my.url, until: my.story.stopAt }, drawings: drawing ? [drawing] : [] }
     : null;
-  const stories = mine ? [mine, crow] : [crow];
-  const allDrawings = [...sampleDrawings, ...(drawing ? [drawing] : [])];
+  const extra = moreBookStories(more, moreDrawings);
+  const stories = mine ? [mine, crow, ...extra] : [crow, ...extra];
+  const allDrawings = [...sampleDrawings, ...(drawing ? [drawing] : []), ...Object.values(moreDrawings)];
   const myCover = my ? storyPictures(my.story).pictures[0] : undefined;
+  const sampleDrawingCount = (sampleDrawing ? 1 : 0) + Object.keys(moreDrawings).length;
 
   return (
     <div className="grid items-start gap-6 lg:gap-8 xl:grid-cols-[minmax(0,1fr)_16rem]">
       <Book
         role="child"
-        covers={{ [storyId]: <CrowPicture card={0} />, ...(mine && myCover ? { [mine.id]: myCover } : {}) }}
+        covers={{ [storyId]: <CrowPicture card={0} />, ...moreBookCovers(more), ...(mine && myCover ? { [mine.id]: myCover } : {}) }}
         language="en-IN"
         stories={stories}
-        drawAt={(id) => (my && id === my.key ? "/demo/mine/draw" : drawAddress(id))}
+        drawAt={(id) => {
+          if (my && id === my.key) return "/demo/mine/draw";
+          const one = more.find((story) => story.id === id);
+          return one ? one.steps[3].href : drawAddress(id);
+        }}
         actions={{
-          voice: async (id) => (my && id === my.key ? my.url : sampleVoice?.url ?? null),
+          voice: async (id) => {
+            if (my && id === my.key) return my.url;
+            const one = more.find((story) => story.id === id);
+            return one ? one.voice.url : (sampleVoice?.url ?? null);
+          },
           picture: async (id) => allDrawings.find((item) => item.id === id)?.url ?? null,
           remove: async () => false,
         }}
       />
       <div>
         <p className="text-soft">
-          {my ? "Your story, its voice and its drawing are yours. They are only in this browser. " : sampleDrawing ? "Your sample drawing is yours. It is only in this browser. " : ""}
+          {my
+            ? "Your story, its voice and its drawing are yours. They are only in this browser. "
+            : sampleDrawingCount === 1
+              ? "Your sample drawing is yours. It is only in this browser. "
+              : sampleDrawingCount > 1
+                ? "Your sample drawings are yours. They are only in this browser. "
+                : ""}
           {child}&apos;s drawing is a made-up sample. It is {child}&apos;s own idea, not the ending. Only {teller} tells that.
         </p>
         <div className="mt-1 flex flex-col items-start">
@@ -121,13 +188,15 @@ export function SampleBook({ children }: { children: ReactNode }) {
               Take my story out
             </Button>
           )}
-          {sampleDrawing ? (
+          {sampleDrawingCount > 0 ? (
             <Button
               look="quiet"
               className="-ml-3"
               onClick={() => {
                 setSampleDrawing(null);
+                setMoreDrawings({});
                 void forgetMine();
+                for (const story of more) void forgetSampleDrawing(story.id);
               }}
             >
               Take my drawing out

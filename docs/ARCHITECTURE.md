@@ -177,6 +177,7 @@ Pages call features, features call lib. Never the other way.
 | `/demo/try` | Anyone | Turn half a minute of your own story into cards and keep the story in this browser |
 | `/demo/grown-ups` | Anyone | The sample of "For grown-ups". Linked from the front page and `/demo` |
 | `/demo/recipe/<id>` | Anyone | One of six sample recipes as cooking cards |
+| `/demo/stories/<id>/bedtime`, `/story`, `/call`, `/draw` | Anyone | One of the other sample stories, step by step |
 | `/how-it-works`, `/faq`, `/privacy` | Anyone | Help for families. The words are in `src/features/help` |
 | `/start`, `/start/forgot`, `/confirm`, `/password` | Parent | Account, mail links, password |
 | `/open` | Everyone | Sends each person to their own screen |

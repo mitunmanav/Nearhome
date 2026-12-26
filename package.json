@@ -17,6 +17,7 @@
     "test": "vitest run",
     "smoke": "node scripts/landing-smoke.mjs",
     "voice": "node scripts/sample-voice.mjs",
+    "voices": "node scripts/story-voices.mjs",
     "extras": "node scripts/make-extras.mjs",
     "test:db": "bash supabase/tests/run.sh",
     "keys": "node scripts/key-scan.mjs",
