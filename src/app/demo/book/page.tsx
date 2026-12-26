@@ -16,7 +16,7 @@ export default function SampleBookPage() {
           <div className="mt-4 flex flex-col gap-3 sm:flex-row xl:flex-col">
             <ButtonLink href="/demo/try">Try your own voice</ButtonLink>
             <ButtonLink href="/demo/recipe" look="plain">
-              Cook your own recipe
+              Cook from a recipe
             </ButtonLink>
           </div>
         </section>

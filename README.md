@@ -30,7 +30,7 @@ No account is needed for any of this.
 3. **[Practise the call](https://nearhome.oddlybuilt.in/demo/call).** Talk to Asha, a computer helper, who practises your questions with you. It needs a microphone.
 4. **[Tell half a story yourself](https://nearhome.oddlybuilt.in/demo/try).** Up to 28 seconds become your own cards. No microphone? Tap "Use Nani's sample recording".
 
-More to try: [a real call between two phones](https://nearhome.oddlybuilt.in/demo/ring), [a handwritten recipe](https://nearhome.oddlybuilt.in/demo/recipe) and [a note for a busy grown-up](https://nearhome.oddlybuilt.in/demo/grown-ups).
+More to try: [a real call between two phones](https://nearhome.oddlybuilt.in/demo/ring), [six sample recipes, or a photo of your own](https://nearhome.oddlybuilt.in/demo/recipe) and [a note for a busy grown-up](https://nearhome.oddlybuilt.in/demo/grown-ups).
 
 ## How a family uses it
 

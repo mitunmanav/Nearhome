@@ -16,7 +16,7 @@ export const tryParts: Part[] = [
     blocks: [
       "Walk through a story of a made-up family: bedtime, cards, the call, the drawing and the book. Nothing is sent, and nobody is rung.",
       "You can also call between two phones of your own. Open the page on one, scan the code with the other, and talk. No account is needed, and nothing is recorded.",
-      "Or take a photo of a handwritten recipe and cook from its cards. The photo goes to Sarvam, and Nearhome does not store it.",
+      "Or cook from one of six sample recipes, or take a photo of a handwritten one. Your photo goes to Sarvam, and Nearhome does not store it.",
       "Or tell the start of your own story, for up to 28 seconds, and see it as cards. The recording goes to Sarvam, and Nearhome does not store it. There is room for a few visitors each day.",
       {
         links: [

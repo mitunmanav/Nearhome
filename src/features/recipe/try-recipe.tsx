@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import type { Picture } from "@/features/draw/picture";
 import { languages } from "@/lib/languages";
@@ -37,7 +37,7 @@ const photoInputProblems: (keyof typeof says)[] = ["empty", "type", "big", "unre
 const makeCardsLabel = "Make cooking cards";
 
 /** A visitor photographs a recipe on paper and cooks from the cards. Photo and cards live in this page only. */
-export function TryRecipe() {
+export function TryRecipe({ samples }: { samples?: ReactNode }) {
   const [language, setLanguage] = useState("hi-IN");
   const [photo, setPhoto] = useState<{ picture: Picture; url: string } | null>(null);
   const [state, setState] = useState<"still" | "opening" | "sending">("still");
@@ -93,60 +93,72 @@ export function TryRecipe() {
 
   const busy = state !== "still";
   return (
-    <div className="grid flex-1 content-center gap-x-10 gap-y-6 lg:grid-cols-2 lg:items-center">
-      <div className={`stitched rounded-3xl p-6 text-day md:p-9 lg:self-stretch lg:p-12 ${clothLook.peacock}`}>
-        <Hoop dark className="mb-5 hidden w-40 md:block lg:w-52 short:hidden">
-          <Place name="kitchen" />
-        </Hoop>
+    <div className="flex flex-1 flex-col gap-8">
+      <div>
         <h1 className="text-[2.4rem] leading-[1.05] md:text-6xl short:text-4xl">A recipe on paper</h1>
-        <p className="mt-3 max-w-[46ch] text-lg text-day/90">
-          Every family has one: a page in a grandmother&apos;s handwriting. Take a photo of it, and cook from large cards in English and in her own words.
+        <p className="mt-3 max-w-[46ch] text-lg text-soft">
+          Every family has one: a page in a grandmother&apos;s handwriting. Cook from large cards, in English and in her own words.
         </p>
-        <h2 className="mt-6 text-xl md:text-2xl">Before you start</h2>
-        <ul className="mt-2 flex max-w-[50ch] list-disc flex-col gap-1.5 pl-5 text-day/90">
-          <li>This is for a grown-up. Leave out pages with names or addresses.</li>
-          <li>When you tap “{makeCardsLabel}”, the photo goes through our server to a company called Sarvam, which reads it. Sarvam has its own rules about what it keeps.</li>
-          <li>Nearhome keeps nothing: no photo, no text, no cards.</li>
-        </ul>
-      </div>
-
-      <div className="flex flex-col gap-4 rounded-3xl bg-sheet p-5 sm:p-7">
-        <Select label="Which language is it written in?" value={language} onChange={(event) => setLanguage(event.target.value)} disabled={busy}>
-          {languages.map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.english === l.native ? l.english : `${l.english}, ${l.native}`}
-            </option>
-          ))}
-        </Select>
         {!photo && (
-          <p className="text-sm text-soft">Use a photo you already have, or take a new one: JPEG, PNG, WebP or HEIC, up to 12 MB. It is cleaned to a JPEG under 2 MB before sending.</p>
+          <a href="#own" className="mt-2 inline-flex min-h-12 items-center font-semibold text-leaf underline underline-offset-4 hover:text-ink lg:hidden">
+            Use your own page
+          </a>
         )}
-        {photo && (
-          // eslint-disable-next-line @next/next/no-img-element -- a photo that is still on this phone
-          <img src={photo.url} alt="Your recipe" width={photo.picture.width} height={photo.picture.height} className="h-auto max-h-[46dvh] w-full rounded-2xl border-2 border-line bg-sheet object-contain" />
-        )}
-        {problem && <Problem>{says[problem]}</Problem>}
-        <p role="status" className="empty:hidden">
-          {state === "sending" && "Reading the paper. This can take a minute."}
-        </p>
-        {photo ? (
-          <>
-            {(!problem || worthAnother.includes(problem) || photoInputProblems.includes(problem)) && (
-              <Button onClick={send} disabled={busy} className="min-h-16 text-xl">
-                {state === "sending" ? "One moment" : problem ? "Try again" : makeCardsLabel}
-              </Button>
-            )}
-            <Pick label="Take another photo" busy={busy} quiet onFile={take} />
-          </>
-        ) : (
-          <>
-            <Pick label={state === "opening" ? "One moment" : "Take a photo"} camera busy={busy} onFile={take} />
-            <Pick label="Choose a photo" busy={busy} onFile={take} />
-          </>
-        )}
-        <ButtonLink href="/demo" look="quiet">
-          Back to the sample family
-        </ButtonLink>
+      </div>
+      {!photo && samples}
+      <div id="own" className="grid flex-1 content-center gap-x-10 gap-y-6 lg:grid-cols-2 lg:items-center">
+        <div className={`stitched rounded-3xl p-6 text-day md:p-9 lg:self-stretch lg:p-12 ${clothLook.peacock}`}>
+          <Hoop dark className="mb-5 hidden w-40 md:block lg:w-52 short:hidden">
+            <Place name="kitchen" />
+          </Hoop>
+          <h2 className="text-[2.4rem] leading-[1.05] md:text-6xl short:text-4xl">Now with your own page</h2>
+          <p className="mt-3 max-w-[46ch] text-lg text-day/90">Take a photo of it, and see it as cooking cards.</p>
+          <h3 className="mt-6 text-xl md:text-2xl">Before you start</h3>
+          <ul className="mt-2 flex max-w-[50ch] list-disc flex-col gap-1.5 pl-5 text-day/90">
+            <li>This is for a grown-up. Leave out pages with names or addresses.</li>
+            <li>When you tap “{makeCardsLabel}”, the photo goes through our server to a company called Sarvam, which reads it. Sarvam has its own rules about what it keeps.</li>
+            <li>Nearhome keeps nothing: no photo, no text, no cards.</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-4 rounded-3xl bg-sheet p-5 sm:p-7">
+          <Select label="Which language is it written in?" value={language} onChange={(event) => setLanguage(event.target.value)} disabled={busy}>
+            {languages.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.english === l.native ? l.english : `${l.english}, ${l.native}`}
+              </option>
+            ))}
+          </Select>
+          {!photo && (
+            <p className="text-sm text-soft">Use a photo you already have, or take a new one: JPEG, PNG, WebP or HEIC, up to 12 MB. It is cleaned to a JPEG under 2 MB before sending.</p>
+          )}
+          {photo && (
+            // eslint-disable-next-line @next/next/no-img-element -- a photo that is still on this phone
+            <img src={photo.url} alt="Your recipe" width={photo.picture.width} height={photo.picture.height} className="h-auto max-h-[46dvh] w-full rounded-2xl border-2 border-line bg-sheet object-contain" />
+          )}
+          {problem && <Problem>{says[problem]}</Problem>}
+          <p role="status" className="empty:hidden">
+            {state === "sending" && "Reading the paper. This can take a minute."}
+          </p>
+          {photo ? (
+            <>
+              {(!problem || worthAnother.includes(problem) || photoInputProblems.includes(problem)) && (
+                <Button onClick={send} disabled={busy} className="min-h-16 text-xl">
+                  {state === "sending" ? "One moment" : problem ? "Try again" : makeCardsLabel}
+                </Button>
+              )}
+              <Pick label="Take another photo" busy={busy} quiet onFile={take} />
+            </>
+          ) : (
+            <>
+              <Pick label={state === "opening" ? "One moment" : "Take a photo"} camera busy={busy} onFile={take} />
+              <Pick label="Choose a photo" busy={busy} onFile={take} />
+            </>
+          )}
+          <ButtonLink href="/demo" look="quiet">
+            Back to the sample family
+          </ButtonLink>
+        </div>
       </div>
     </div>
   );

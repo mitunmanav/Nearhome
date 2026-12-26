@@ -1,0 +1,137 @@
+[
+  {
+    "id": "masala-chai",
+    "language": "hi-IN",
+    "cook": "Nani",
+    "title": "मसाला चाय",
+    "english": "Masala chai",
+    "ingredients": [
+      ["1 कप पानी", "1 cup water"],
+      ["1 कप दूध", "1 cup milk"],
+      ["2 छोटे चम्मच चाय पत्ती", "2 teaspoons tea leaves"],
+      ["2 छोटे चम्मच चीनी", "2 teaspoons sugar"],
+      ["1 छोटा टुकड़ा अदरक", "1 small piece of ginger"],
+      ["2 इलायची", "2 cardamom pods"]
+    ],
+    "steps": [
+      ["अदरक और इलायची कूट लो।", "Crush the ginger and cardamom."],
+      ["पानी में डालकर 2 मिनट उबालो।", "Put them in the water and boil for 2 minutes."],
+      ["चाय पत्ती और चीनी डालो।", "Add the tea leaves and sugar."],
+      ["दूध डालो और उबाल आने दो।", "Add the milk and let it come to a boil."],
+      ["छानकर गरम-गरम पिलाओ।", "Strain it and serve it hot."]
+    ]
+  },
+  {
+    "id": "lemon-rice",
+    "language": "ta-IN",
+    "cook": "Paati",
+    "title": "எலுமிச்சை சாதம்",
+    "english": "Lemon rice",
+    "ingredients": [
+      ["2 கப் வடித்த சாதம்", "2 cups cooked rice"],
+      ["1 எலுமிச்சம்பழம்", "1 lemon"],
+      ["2 மேசைக்கரண்டி நல்லெண்ணெய்", "2 tablespoons sesame oil"],
+      ["1 தேக்கரண்டி கடுகு", "1 teaspoon mustard seeds"],
+      ["2 மேசைக்கரண்டி வேர்க்கடலை", "2 tablespoons peanuts"],
+      ["2 பச்சை மிளகாய்", "2 green chillies"],
+      ["மஞ்சள் தூள், கறிவேப்பிலை, உப்பு", "Turmeric, curry leaves, salt"]
+    ],
+    "steps": [
+      ["சாதத்தை ஆற வை.", "Let the rice cool."],
+      ["எண்ணெயில் கடுகைத் தாளித்து, வேர்க்கடலையை வறு.", "Pop the mustard seeds in the oil, then fry the peanuts."],
+      ["பச்சை மிளகாய், கறிவேப்பிலை, மஞ்சள் தூள் சேர்.", "Add the green chillies, curry leaves and turmeric."],
+      ["அடுப்பை அணைத்து, எலுமிச்சைச் சாறும் உப்பும் சேர்.", "Turn off the stove, then add the lemon juice and salt."],
+      ["சாதத்தைப் போட்டு மெதுவாகக் கிளறு.", "Add the rice and stir gently."]
+    ]
+  },
+  {
+    "id": "khichuri",
+    "language": "bn-IN",
+    "cook": "Thakuma",
+    "title": "খিচুড়ি",
+    "english": "Khichuri, rice and dal",
+    "ingredients": [
+      ["1 কাপ চাল", "1 cup rice"],
+      ["1 কাপ মুগ ডাল", "1 cup moong dal"],
+      ["2 টি আলু", "2 potatoes"],
+      ["1 চামচ আদা বাটা", "1 spoon ginger paste"],
+      ["1 চামচ জিরে", "1 spoon cumin seeds"],
+      ["2 চামচ ঘি", "2 spoons ghee"],
+      ["হলুদ, নুন", "Turmeric, salt"]
+    ],
+    "steps": [
+      ["মুগ ডাল শুকনো খোলায় ভেজে নাও।", "Roast the moong dal in a dry pan."],
+      ["চাল আর ডাল ধুয়ে নাও।", "Wash the rice and dal."],
+      ["ঘিয়ে জিরে আর আদা বাটা ভাজো।", "Fry the cumin seeds and ginger paste in the ghee."],
+      ["আলু, চাল, ডাল, হলুদ আর নুন দাও।", "Add the potatoes, rice, dal, turmeric and salt."],
+      ["5 কাপ গরম জল দিয়ে নরম হওয়া পর্যন্ত রান্না করো।", "Add 5 cups of hot water and cook until soft."]
+    ]
+  },
+  {
+    "id": "kande-pohe",
+    "language": "mr-IN",
+    "cook": "Aaji",
+    "title": "कांदे पोहे",
+    "english": "Kande pohe, flattened rice with onion",
+    "ingredients": [
+      ["2 कप जाड पोहे", "2 cups thick flattened rice"],
+      ["1 मोठा कांदा", "1 large onion"],
+      ["1 हिरवी मिरची", "1 green chilli"],
+      ["1 छोटा चमचा मोहरी", "1 teaspoon mustard seeds"],
+      ["2 मोठे चमचे तेल", "2 tablespoons oil"],
+      ["हळद, मीठ, लिंबू, कोथिंबीर", "Turmeric, salt, lemon, coriander leaves"]
+    ],
+    "steps": [
+      ["पोहे धुवून 10 मिनिटे निथळत ठेवा.", "Rinse the flattened rice and let it drain for 10 minutes."],
+      ["तेलात मोहरी तडतडू द्या.", "Let the mustard seeds pop in the oil."],
+      ["कांदा आणि मिरची परतून घ्या.", "Fry the onion and chilli."],
+      ["हळद, मीठ आणि पोहे घालून हलक्या हाताने मिसळा.", "Add the turmeric, salt and flattened rice, and mix gently."],
+      ["झाकण ठेवून 2 मिनिटे वाफ येऊ द्या.", "Cover and let it steam for 2 minutes."],
+      ["वरून लिंबू आणि कोथिंबीर घाला.", "Finish with lemon and coriander leaves."]
+    ]
+  },
+  {
+    "id": "tomato-pappu",
+    "language": "te-IN",
+    "cook": "Ammamma",
+    "title": "టమాటా పప్పు",
+    "english": "Tomato pappu, dal with tomato",
+    "ingredients": [
+      ["1 కప్పు కందిపప్పు", "1 cup toor dal"],
+      ["3 టమాటాలు", "3 tomatoes"],
+      ["2 పచ్చిమిరపకాయలు", "2 green chillies"],
+      ["1 చెంచా ఆవాలు", "1 spoon mustard seeds"],
+      ["2 చెంచాల నూనె", "2 spoons oil"],
+      ["పసుపు, ఉప్పు, కరివేపాకు", "Turmeric, salt, curry leaves"]
+    ],
+    "steps": [
+      ["కందిపప్పు కడిగి 3 కప్పుల నీళ్ళు పోయాలి.", "Wash the toor dal and pour in 3 cups of water."],
+      ["టమాటాలు, పచ్చిమిరపకాయలు, పసుపు వేసి మెత్తగా ఉడికించాలి.", "Add the tomatoes, green chillies and turmeric, and cook until soft."],
+      ["ఉప్పు వేసి పప్పును మెదపాలి.", "Add the salt and mash the dal."],
+      ["నూనెలో ఆవాలు, కరివేపాకు వేయించాలి.", "Fry the mustard seeds and curry leaves in the oil."],
+      ["ఈ పోపును పప్పులో కలపాలి.", "Stir the hot oil and spices into the dal."]
+    ]
+  },
+  {
+    "id": "methi-thepla",
+    "language": "gu-IN",
+    "cook": "Ba",
+    "title": "મેથીના થેપલા",
+    "english": "Methi thepla, fenugreek flatbread",
+    "ingredients": [
+      ["2 કપ ઘઉંનો લોટ", "2 cups wheat flour"],
+      ["1 કપ ઝીણી સમારેલી મેથી", "1 cup finely chopped fenugreek leaves"],
+      ["3 ચમચી દહીં", "3 spoons yoghurt"],
+      ["2 ચમચી તેલ", "2 spoons oil"],
+      ["1 ચમચી તલ", "1 spoon sesame seeds"],
+      ["હળદર, મરચું, મીઠું", "Turmeric, chilli powder, salt"]
+    ],
+    "steps": [
+      ["બધું ભેગું કરી, થોડું પાણી લઈ નરમ લોટ બાંધો.", "Mix everything and knead a soft dough with a little water."],
+      ["10 મિનિટ ઢાંકીને રાખો.", "Cover it and leave it for 10 minutes."],
+      ["નાના લૂઆ કરી પાતળા થેપલા વણો.", "Make small balls and roll them out thin."],
+      ["ગરમ તવા પર તેલ લગાવી બંને બાજુ શેકો.", "Cook both sides on a hot griddle with a little oil."],
+      ["દહીં કે અથાણા સાથે ખાઓ.", "Eat with yoghurt or pickle."]
+    ]
+  }
+]
