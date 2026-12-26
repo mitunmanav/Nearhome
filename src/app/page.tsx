@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { preload } from "react-dom";
 
 import { Landing } from "@/features/landing/landing";
 
@@ -13,5 +14,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: [] };
 
 export default function Welcome() {
+  preload("/nearhome/scene.webp", { as: "image", fetchPriority: "high" });
   return <Landing />;
 }

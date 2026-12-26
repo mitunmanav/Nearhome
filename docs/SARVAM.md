@@ -66,7 +66,7 @@ Run this once, in a terminal on Windows, Mac or Linux:
 npm run voice
 ```
 
-It asks for the Sarvam key and never shows, saves or prints it. Sarvam's latest TTS model (speaker `roopa_hi_narration`) then speaks the 5 sentences and 3 words in `src/features/sample/story.json` as WAV. The script joins them into `public/sample/voice.wav` and writes the real times to `src/features/sample/voice.json`. Commit both files together. It doesn't count toward the app's daily limit. If a call fails, nothing is changed.
+It asks for the Sarvam key and never shows, saves or prints it. Sarvam's latest TTS model (speaker `roopa_hi_narration`) then speaks the 5 sentences and 3 words in `src/features/sample/story.json` as WAV. The script joins them into `public/sample/voice.wav` and writes the real times to `src/features/sample/voice.json`, which plays `public/sample/voice.mp3`, the same sound at 64 kbit/s. Commit both files together. It doesn't count toward the app's daily limit. If a call fails, nothing is changed.
 
 **The model acts the story.** Each sentence gets a feeling from the list in `scripts/voice-parts.mjs`. The pages never show these marks. Things to know:
 

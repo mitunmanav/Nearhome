@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import type { Picture } from "@/features/draw/picture";
 import { languages } from "@/lib/languages";
+import { useLineAwake } from "@/lib/line-awake";
 import { clothLook } from "@/ui/art/cloth";
 import { Hoop } from "@/ui/art/hoop";
 import { Place } from "@/ui/art/places";
@@ -42,6 +43,7 @@ export function TryRecipe() {
   const [state, setState] = useState<"still" | "opening" | "sending">("still");
   const [problem, setProblem] = useState<keyof typeof says | null>(null);
   const [made, setMade] = useState<{ title: string | null; cards: CookCard[] } | null>(null);
+  useLineAwake(photo);
 
   const url = photo?.url;
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
@@ -60,13 +62,13 @@ export function TryRecipe() {
     setState("sending");
     setProblem(null);
     try {
-      const response = await fetch(`/api/try/recipe?language=${language}`, { method: "POST", headers: { "content-type": "image/jpeg" }, body: photo.picture.file });
+      const response = await fetch(`/api/try/recipe?language=${language}`, { method: "POST", headers: { "content-type": "image/jpeg" }, body: photo.picture.file, signal: AbortSignal.timeout(180_000) });
       const reply = recipeReply.parse(await response.json());
       if (reply.ok) {
         setMade(reply);
       } else setProblem(reply.problem);
-    } catch {
-      setProblem("offline");
+    } catch (error) {
+      setProblem(error instanceof Error && error.name === "TimeoutError" ? "busy" : "offline");
     }
     setState("still");
   };

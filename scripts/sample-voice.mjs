@@ -80,7 +80,7 @@ try {
   const { file, ...times } = join(sounds.slice(0, cards.length), sounds.slice(cards.length));
   await mkdir(at("public/sample/"), { recursive: true });
   await replace(soundPath, file);
-  await replace(timesPath, `${JSON.stringify({ file: "/sample/voice.wav", by: "computer", ...times }, null, 2)}\n`);
+  await replace(timesPath, `${JSON.stringify({ file: "/sample/voice.mp3", by: "computer", ...times }, null, 2)}\n`);
   console.log(`\nDone. The story is ${Math.round(times.stopAt)} seconds long. Two files changed:\n  ${soundPath}\n  ${timesPath}\nListen to all of it on /demo, because a feeling or a word can go wrong. Run this again for another try.\nThen commit both together.`);
 } catch (error) {
   console.error(`\nIt didn't work. ${error instanceof Error ? error.message : "Unknown problem."}`);

@@ -40,7 +40,7 @@ so a retry can never turn into a second row or a false quota error.
 
 ### Visitor story (`/demo/try`)
 
-A visitor can record, choose a file, or use Nani's sample recording (`public/sample/try-nani.wav`). All three use the existing visitor limits:
+A visitor can record, choose a file, or use Nani's sample recording (`public/sample/try-nani.mp3`). All three use the existing visitor limits:
 
 | Check | Limit |
 | --- | --- |

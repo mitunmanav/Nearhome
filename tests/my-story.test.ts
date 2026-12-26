@@ -92,4 +92,32 @@ describe("the sample recording for visitors", () => {
     expect(seconds).toBeLessThanOrEqual(20.3);
     expect(seconds).toBeCloseTo(20.29, 2);
   });
+
+  it("also has a small MP3 of the same recording", () => {
+    const file = resolve(process.cwd(), "public/sample/try-nani.mp3");
+    expect(existsSync(file)).toBe(true);
+    const bytes = readFileSync(file);
+    expect(bytes.length).toBeLessThan(1_500_000);
+    expect(bytes.subarray(0, 3).toString("latin1")).toBe("ID3");
+    const tag = 10 + (((bytes[6] & 0x7f) << 21) | ((bytes[7] & 0x7f) << 14) | ((bytes[8] & 0x7f) << 7) | (bytes[9] & 0x7f));
+    const bitrates = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0];
+    const rates = [22_050, 24_000, 16_000, 0];
+    let at = tag;
+    let frames = 0;
+    while (at + 4 <= bytes.length) {
+      const head = bytes.readUInt32BE(at);
+      if (head >>> 21 !== 0x7ff) break;
+      const bitrate = bitrates[(head >> 12) & 15] * 1_000;
+      const rate = rates[(head >> 10) & 3];
+      if (!bitrate || !rate) break;
+      const length = Math.floor((72 * bitrate) / rate) + ((head >> 9) & 1);
+      if (length <= 0) break;
+      at += length;
+      frames++;
+    }
+    expect(at).toBe(bytes.length);
+    const seconds = (frames * 576) / 24_000;
+    expect(seconds).toBeGreaterThan(20);
+    expect(seconds).toBeLessThan(20.5);
+  });
 });

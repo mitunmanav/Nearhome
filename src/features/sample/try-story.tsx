@@ -10,9 +10,10 @@ import { useRecorder, type Take } from "@/features/record/use-recorder";
 import { VoiceLine } from "@/features/record/voice-line";
 import { elderText } from "@/features/story/elder-text";
 import { languages } from "@/lib/languages";
+import { useLineAwake } from "@/lib/line-awake";
 import { Button, ButtonLink } from "@/ui/button";
 import { Field, Select } from "@/ui/field";
-import { Problem } from "@/ui/layout";
+import { Problem, Waiting } from "@/ui/layout";
 
 import { findStory, keepStory } from "./my-story";
 import { longestTrySeconds, mostBytes, tryReply, type TryProblem } from "./try-limits";
@@ -70,6 +71,7 @@ export function TryStory() {
     setTake(next);
   }, []);
   const recorder = useRecorder({ onSave: nothing, onDone: done, longest: longestTrySeconds });
+  useLineAwake(recorder.state);
 
   const begin = () => {
     setTake(null);
@@ -91,9 +93,9 @@ export function TryStory() {
     setChecking(true);
     setLanguage("hi-IN");
     try {
-      const response = await fetch("/sample/try-nani.wav");
+      const response = await fetch("/sample/try-nani.mp3");
       if (!response.ok) throw new Error("sample");
-      const file = new File([await response.blob()], "try-nani.wav", { type: "audio/wav" });
+      const file = new File([await response.blob()], "try-nani.mp3", { type: "audio/mpeg" });
       const result = await checkAudioFile(file, { mostBytes, shortestSeconds, longestSeconds: longestTrySeconds }, soundLength);
       if (!result.ok) return setProblem(fileProblems[result.problem]);
       setTake(result.take);
@@ -179,14 +181,22 @@ export function TryStory() {
             <p role="status" className="empty:hidden">
               {busy && "Making your cards. This can take a minute."}
             </p>
-            {(!problem || worthAnother.includes(problem)) && (
-              <Button onClick={send} disabled={busy} className="min-h-16 text-xl">
-                {busy ? "One moment" : problem ? "Try again" : makeCardsLabel}
-              </Button>
+            {busy ? (
+              <div aria-hidden="true">
+                <Waiting className="h-[8.25rem]" />
+              </div>
+            ) : (
+              <>
+                {(!problem || worthAnother.includes(problem)) && (
+                  <Button onClick={send} className="min-h-16 text-xl">
+                    {problem ? "Try again" : makeCardsLabel}
+                  </Button>
+                )}
+                <Button look="quiet" onClick={begin}>
+                  {text.again}
+                </Button>
+              </>
             )}
-            <Button look="quiet" onClick={begin} disabled={busy}>
-              {text.again}
-            </Button>
           </div>
         ) : (
           <>
