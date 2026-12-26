@@ -1,18 +1,38 @@
 # Nearhome
 
-Grandparents start a story in their own language. Kids hear it at bedtime, then call to learn how it ends.
+**Grandparents tell half a story in their own language. Kids call to hear the ending.**
 
-**Live:** https://nearhome.oddlybuilt.in. The [sample family](https://nearhome.oddlybuilt.in/demo) opens without an account.
+[![A grandmother reads a story to her granddaughter](public/nearhome/scene.webp)](https://nearhome.oddlybuilt.in)
 
-**Demo video:** https://youtu.be/RDDknfcQDFI
+| | |
+| --- | --- |
+| **Live app** | https://nearhome.oddlybuilt.in |
+| **Try it, no account** | https://nearhome.oddlybuilt.in/demo |
+| **Demo video** | https://youtu.be/RDDknfcQDFI |
+| **Made for** | Sarvam Year-End Hackathon, track **Call Family More** |
+| **Sarvam products** | [11, each with its code](#sarvam-products) |
+| **Set it up yourself** | [Steps](#set-up-your-own) |
 
-Built for the Sarvam Year-End Hackathon, Call Family More track. See [what is built and what was really tested](docs/STATUS.md).
+[![Check](https://github.com/mitunmanav/Nearhome/actions/workflows/check.yml/badge.svg)](https://github.com/mitunmanav/Nearhome/actions/workflows/check.yml)
 
 ## Why
 
-Many children cannot speak their grandparents' language well, and calls get short. A story that stops before the ending gives both sides a real reason to talk. The app never tells the ending. Only the grandparent does, on a call.
+Many children cannot speak their grandparents' language well, and calls get short. A story that stops before the ending gives both sides a real reason to talk.
 
-## How it works
+**The app never tells the ending.** Only the grandparent does, on a call. No computer takes the grandparent's place on the call.
+
+## Try it in three minutes
+
+No account is needed for any of this.
+
+1. **[Hear a bedtime story](https://nearhome.oddlybuilt.in/demo/bedtime).** Nani tells it in Hindi, and it stops just before the ending.
+2. **[Open the story cards](https://nearhome.oddlybuilt.in/demo/story).** Read it in Hindi and English, hear the lines in English, and learn three words.
+3. **[Practise the call](https://nearhome.oddlybuilt.in/demo/call).** Talk to Asha, a computer helper, who practises your questions with you. It needs a microphone.
+4. **[Tell half a story yourself](https://nearhome.oddlybuilt.in/demo/try).** Up to 28 seconds become your own cards. No microphone? Tap "Use Nani's sample recording".
+
+More to try: [a real call between two phones](https://nearhome.oddlybuilt.in/demo/ring), [a handwritten recipe](https://nearhome.oddlybuilt.in/demo/recipe) and [a note for a busy grown-up](https://nearhome.oddlybuilt.in/demo/grown-ups).
+
+## How a family uses it
 
 1. A parent makes an account and sends the grandparent a private link.
 2. The grandparent taps once, records a story, and stops before the ending. No app, no password.
@@ -21,37 +41,51 @@ Many children cannot speak their grandparents' language well, and calls get shor
 5. The child hears the real voice, and calls to find out what happened. The call runs in the browser, straight between two phones.
 6. The child draws the ending. The drawing goes into the family book, next to the grandparent's voice.
 
-**For grown-ups too.** The grandparent can leave their busy son or daughter a short teaser of up to 20 seconds that stops before the best part. The parent hears it, then calls now or picks a time that suits the grandparent. Children never see these. [See the sample](https://nearhome.oddlybuilt.in/demo/grown-ups).
+**For grown-ups too.** The grandparent can leave their busy son or daughter a short teaser of up to 20 seconds that stops before the best part. The parent hears it, then calls now or picks a time that suits the grandparent. Children never see these.
+
+## Sarvam products
+
+Only the server holds the keys. Every answer is checked before it is used.
+
+| Product | What it does in Nearhome | Where | Code |
+| --- | --- | --- | --- |
+| **Saaras** | Turns a story into text, with a time for each word | [Demo](https://nearhome.oddlybuilt.in/demo/try) and family | [speech.ts](src/lib/sarvam/speech.ts) |
+| **105B** | Plans the story cards, the three words and the recipe cards | [Demo](https://nearhome.oddlybuilt.in/demo/try) and family | [plan.ts](src/features/story/plan.ts), [chat.ts](src/lib/sarvam/chat.ts) |
+| **Translate** | Puts cards and recipes into English | [Demo](https://nearhome.oddlybuilt.in/demo/try) and family | [translate.ts](src/lib/sarvam/translate.ts) |
+| **Content Studio** (Voices, voice cloning) | Says a story's English lines in the teller's own voice, after a grown-up agrees | [Demo](https://nearhome.oddlybuilt.in/demo/story) | [clone.ts](src/lib/sarvam/clone.ts) |
+| **Cowork** (Managed Agents) | Reads a visitor's story and suggests three questions to ask on the call | [Demo](https://nearhome.oddlybuilt.in/demo/try), at the call step of your own story | [agent.ts](src/lib/sarvam/agent.ts) |
+| **Voice Agents** | Runs "Practise the call" with Asha, for up to two minutes | [Demo](https://nearhome.oddlybuilt.in/demo/call) | [practice.tsx](src/features/sample/practice.tsx) |
+| **Document AI** | Reads a photo of a handwritten recipe | [Demo](https://nearhome.oddlybuilt.in/demo/recipe) and family | [document.ts](src/lib/sarvam/document.ts) |
+| **Bulbul** | Asks "And then?" aloud in the grandparent's language | Family | [voice.ts](src/lib/sarvam/voice.ts) |
+| **Prism** | Warns a parent if the ending may have slipped out, or if a story may not suit a young child | Family | [check.ts](src/features/story/check.ts), [decide.ts](src/lib/sarvam/decide.ts) |
+| **Token Factory** (Gemma) | Describes a child's drawing, so a grandparent can hear what is in it | Family | [describe.ts](src/features/aloud/describe.ts), [look.ts](src/lib/sarvam/look.ts) |
+| **Dictate** | Lets a parent say the family's names in place of typing them | Family | [dictate.ts](src/lib/sarvam/dictate.ts) |
+
+"Family" means it needs a parent's account. The sample family's Hindi voice is made with Sarvam's latest TTS model. Models, limits and costs are in [docs/SARVAM.md](docs/SARVAM.md).
+
+## Languages
+
+Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia go the whole way: story, cards, English, "And then?" aloud and the practice call.
+
+A story can also be told in English, or in 12 more Indian languages, from Assamese to Dogri. The full list is in [languages.ts](src/lib/languages.ts).
+
+## What was really tested
+
+On December 26, 2026, on the live site and without an account:
+
+- A Hindi story and a Tamil story became cards with English and three questions.
+- A person practised the call with Asha in Tamil. The Hindi call was tried with a made-up microphone sound.
+- Our live server had a Hindi story's English lines spoken in the teller's voice.
+
+Every push to `main` runs over 400 unit tests, a build, and the database access rules on a real Postgres. Some parts, such as handwritten recipes and drawings read aloud, have not been tried with a real family yet. [Status](docs/STATUS.md) lists each part.
 
 ## Built with
 
-Next.js, Tailwind CSS, Supabase and Sarvam. The products in the app:
-
-- **Saaras** turns stories and visitor recordings into text, with a time for each word.
-- **105B** plans story cards, three words and recipe cards.
-- **Translate** puts the cards and recipes into English.
-- **Bulbul** says "And then?" aloud and the sample voice.
-- **Prism** checks a story, and **Gemma** describes a drawing.
-- **Dictate** says a family's names aloud, and **Document AI** reads handwritten recipes.
-- **Voices** copies a visitor's own voice to say their English lines, only after a grown-up agrees.
-- **Managed Agents** suggests three questions about a visitor's story.
-- **Voice Agents** runs "Practise the call" with a computer helper named Asha, for up to two minutes.
-
-## Settings for the demo's new products
-
-The server reads these five settings. Sign in, add them in Vercel (and in `.env.local` for local runs). Never give any a `NEXT_PUBLIC_` name. When one is missing, its button is hidden and the rest of the app works.
-
-- `SARVAM_AGENTS_KEY`: the key for Voice Agents practice.
-- `SARVAM_AGENTS_ORG`: the Voice Agents organization id.
-- `SARVAM_AGENTS_WORKSPACE`: the Voice Agents workspace id.
-- `SARVAM_AGENTS_APP`: the Voice Agents app id.
-- `SARVAM_PLANNER_AGENT`: the Managed Agent id printed by `npm run extras`.
-
-Run `npm run extras` once with your Sarvam key to make the questions agent and the sample story's five English lines. The key is asked for once in the terminal and is never saved or shown.
+Next.js, React, TypeScript, Tailwind CSS, Supabase, Vercel and Sarvam. Calls use WebRTC. [Architecture](docs/ARCHITECTURE.md) shows how the parts fit.
 
 ## Set up your own
 
-You need Node 22 and free accounts on [Supabase](https://supabase.com) and [Vercel](https://vercel.com).
+You need Node 22, free accounts on [Supabase](https://supabase.com) and [Vercel](https://vercel.com), and an API key from [Sarvam](https://dashboard.sarvam.ai).
 
 1. **Get the code.** Fork this repository, then run `npm install`.
 2. **Make the database.** Make a Supabase project and run the files in `supabase/migrations`, in order.
@@ -65,6 +99,18 @@ You need Node 22 and free accounts on [Supabase](https://supabase.com) and [Verc
 Open `/setup-check` on your site to see what is still missing.
 
 To run it on your computer, copy `.env.example` to `.env.local`, fill it in, and run `npm run dev`.
+
+### Settings for the English voice, the questions and the practice call
+
+These five are optional. When one is missing, its button is hidden and the rest of the app works. Add them in Vercel, and in `.env.local` for local runs. Never give any a `NEXT_PUBLIC_` name.
+
+- `SARVAM_AGENTS_KEY`: the key for Voice Agents practice.
+- `SARVAM_AGENTS_ORG`: the Voice Agents organization id.
+- `SARVAM_AGENTS_WORKSPACE`: the Voice Agents workspace id.
+- `SARVAM_AGENTS_APP`: the Voice Agents app id.
+- `SARVAM_PLANNER_AGENT`: the Managed Agent id printed by `npm run extras`.
+
+Run `npm run extras` once with your Sarvam key to make the questions agent and the sample story's five English lines. The key is asked for once in the terminal and is never saved or shown.
 
 ## Docs
 
