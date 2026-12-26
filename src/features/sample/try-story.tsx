@@ -109,7 +109,7 @@ export function TryStory() {
     setBusy(true);
     setProblem(null);
     try {
-      const response = await fetch(`/api/try?language=${language}`, { method: "POST", headers: { "content-type": take.type }, body: take.sound });
+      const response = await fetch(`/api/try?language=${language}`, { method: "POST", headers: { "content-type": take.type }, body: take.sound, signal: AbortSignal.timeout(60_000) });
       const reply = tryReply.parse(await response.json());
       if (!reply.ok) {
         setProblem(reply.problem);
@@ -118,8 +118,8 @@ export function TryStory() {
       }
       await keepStory({ ...reply.story, teller: name.trim() || usualName, language }, take.sound);
       router.push("/demo/mine/story");
-    } catch {
-      setProblem("offline");
+    } catch (error) {
+      setProblem(error instanceof Error && error.name === "TimeoutError" ? "busy" : "offline");
       setBusy(false);
     }
   };
@@ -197,7 +197,7 @@ export function TryStory() {
                 </option>
               ))}
             </Select>
-            <Field label="What would a child call you?" hint="Shown on the cards. It never leaves this page." value={name} maxLength={40} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+            <Field label="What would a child call you?" hint="Shown on the cards. It stays in this browser." value={name} maxLength={40} autoComplete="off" onChange={(event) => setName(event.target.value)} />
             {recorder.state === "blocked" && <Problem>{text.noMic}</Problem>}
             {problem && <Problem>{says[problem]}</Problem>}
             <p className="text-sm text-soft md:hidden">This is for a grown-up. Your recording goes to Sarvam.</p>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { StoryPlan } from "@/features/story/plan";
-import { endsInTime, plainPlan, stopPoint, toCards, toSentences, toSpans, toWords, type Sentence } from "@/features/story/shape";
+import { comparePlans, coversEnough, endsInTime, isGoodPlan, plainPlan, stopPoint, toCards, toSentences, toSpans, toWords, type Sentence } from "@/features/story/shape";
 
 const say = (text: string, start: number) =>
   text.split(" ").map((word, i) => ({ text: word, start: start + i * 0.5, end: start + i * 0.5 + 0.4 }));
@@ -117,6 +117,38 @@ describe("cards", () => {
     expect(cards).toHaveLength(5);
     expect(cards.flatMap((c) => Array.from({ length: c.to - c.from + 1 }, (_, i) => c.from + i))).toEqual(many.map((_, i) => i));
     expect(plainPlan(sentences.slice(0, 2)).cards).toHaveLength(2);
+  });
+});
+
+describe("plans", () => {
+  const word = (w: string) => ({ word: w, romanised: "x", meaning: "y" });
+  const good: StoryPlan = {
+    title: "The thirsty crow",
+    ending_starts_at: 3,
+    cards: [{ from: 0, to: 1, key: 1 }, { from: 2, to: 2, key: 2 }],
+    words: [word("कौआ"), word("प्यास"), word("पानी")],
+  };
+
+  it("is good when cards cover enough, 3 words are there and the title has a Latin letter", () => {
+    expect(isGoodPlan(good, sentences)).toBe(true);
+    expect(isGoodPlan({ ...good, cards: [] }, sentences)).toBe(false);
+    expect(isGoodPlan({ ...good, cards: [{ from: 0, to: 0, key: 0 }] }, sentences)).toBe(false);
+    expect(isGoodPlan({ ...good, title: "..." }, sentences)).toBe(false);
+    expect(isGoodPlan({ ...good, words: good.words.slice(0, 2) }, sentences)).toBe(false);
+    expect(coversEnough({ ...good, ending_starts_at: 2, cards: [{ from: 0, to: 0, key: 0 }] }, sentences)).toBe(false);
+    expect(coversEnough({ ...good, ending_starts_at: 2, cards: [{ from: 0, to: 1, key: 1 }] }, sentences)).toBe(true);
+  });
+
+  it("asks only for as many words as a tiny story has", () => {
+    const tiny = toSentences(say("one two.", 0));
+    expect(isGoodPlan({ title: "Tiny", ending_starts_at: null, cards: [{ from: 0, to: 0, key: 0 }], words: [word("one"), word("two")] }, tiny)).toBe(true);
+  });
+
+  it("prefers enough cards, then more words, then a readable title", () => {
+    const coveredOneWord = { ...good, words: [word("कौआ")] };
+    expect(comparePlans(coveredOneWord, { ...good, cards: [{ from: 0, to: 0, key: 0 }] }, sentences)).toBeGreaterThan(0);
+    expect(comparePlans(good, coveredOneWord, sentences)).toBeGreaterThan(0);
+    expect(comparePlans(good, { ...good, title: "..." }, sentences)).toBeGreaterThan(0);
   });
 });
 

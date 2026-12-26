@@ -37,6 +37,18 @@ The direct call takes `timestamp_granularity: word` too, and answers with the sa
 
 The prompt for 105B is in `src/features/story/plan.ts`, and for recipes in `src/features/recipe/plan.ts`. For a recipe it only points at lines. It can't add, change or lose one.
 
+For a story, 105B is asked for the fields in the system prompt as well as in the JSON shape: the title, `ending_starts_at`, 3 to 5 cards that cover every event, and 3 useful everyday words. The shape has no `minItems` or `maxItems`, and a story plan is limited to 2,048 tokens. When the first plan has no usable cards or words, or the reply is `bad_reply`, 105B is asked once more and the better plan is used.
+
+On Dec 26, 2026, a test of 45 real calls tried three ways of asking across 3 stories and 3 runs:
+
+| Way of asking | At least one usable card | 3 usable words |
+| --- | --- | --- |
+| Fields only in the JSON shape | 5 of 9 | 2 of 9 |
+| Fields also described in the system prompt | 9 of 9 | 8 of 9 |
+| `minItems` and `maxItems` in the shape | 8 of 9 | 7 of 9 |
+
+With `minItems` and `maxItems`, two runs went on writing until 4,096 tokens, for about 10 seconds. That is why the prompt describes the fields and the shape has no limits. As of Dec 26, 2026, the new code had not been tried on the live site yet.
+
 ## Planned
 
 | Job | Product | Call | Limits |
@@ -75,7 +87,7 @@ It asks for the Sarvam key and never shows, saves or prints it. Sarvam's latest 
 ## When Sarvam fails
 
 - No voice for "And then?": the grandparent reads the question and taps "I heard it". That call is never repeated by itself.
-- Time limits: 20 seconds for most calls, 90 for 105B, 60 for sending a recording.
+- Time limits: 20 seconds for most calls, 90 for 105B, 60 for sending a recording. A visitor's try caps each call at 15 seconds for each of its 2 tries.
 - Tries again only on 429, 500, 502 and 503, or when the network drops.
 - 402 means no credit left. The story waits.
 - No story check: the page says that no computer has checked this story. It never looks like "all fine".
@@ -88,8 +100,10 @@ It asks for the Sarvam key and never shows, saves or prints it. Sarvam's latest 
 
 | Event | Means |
 | --- | --- |
-| `cards_split_evenly` | 105B's plan wasn't used: `bad_reply` or `no_cards` |
+| `cards_split_evenly` | 105B's plan wasn't used: `bad_reply`, `no_cards` or `too_few` (cards covered too little) |
+| `cards_planned_twice` | The first plan was not good, so 105B was asked once more |
 | `visitor_try_sarvam`, `visitor_recipe_sarvam` | A visitor's try ended in a Sarvam problem |
+| `visitor_try_slow` | A visitor's try took more than 15 seconds in all; only numbers `heard_ms` and `cards_ms` |
 | `story_check_failed`, `drawing_words_failed`, `setup_names_failed` | An extra failed, or reached a limit |
 | `recipe_split_by_line` | 105B's plan for a recipe wasn't used |
 | `recipe_confidence_missing` | Document AI didn't say how sure it was |
@@ -113,7 +127,7 @@ Every run that starts a speech job or makes cards asks `reserve_usage` first. Th
 
 All of it counts toward the ₹60 a day. The code holds to these sizes. As with stories, later tries of the same thing are counted but not added to the sum. That includes "Add the English" on a recipe.
 
-**A visitor's try** is noted by `reserve_visitor_try` as ₹2, the most it can cost: half a minute of speech, two tries at planning cards, 600 letters of translation, plus GST. The code holds to these sizes: speech is asked once, longer text is cut, and no sentence is translated twice. The price of 105B is an introductory one until the end of 2026. If it changes, change `private.visitor_try_cost_paise` in a new migration.
+**A visitor's try** is noted by `reserve_visitor_try` as ₹2, the most it can cost: half a minute of speech, two tries at planning cards, 600 letters of translation, plus GST. The ₹2 already counts two questions to 105B, and each call stops at 15 seconds per try. The code holds to these sizes: speech is asked once, longer text is cut, and no sentence is translated twice. The price of 105B is an introductory one until the end of 2026. If it changes, change `private.visitor_try_cost_paise` in a new migration.
 
 Daily limits are in the [database](DATABASE.md#tables), since Sarvam has no spending limit of its own.
 

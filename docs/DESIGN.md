@@ -16,8 +16,8 @@ You see the line today in the logo, on the front page, in the voice line while r
 
 - **Patches.** A story is a piece of cloth in one of four dyes, with a block print and a running stitch along its edge. A family's stories lie together like a quilt.
 - **Hoop.** The picture of a story sits in a round embroidery hoop. The rim of the hoop is the unfinished line, so it has a gap, and the lamp dot marks it. At "And then?" the hoop is empty.
-- **Pictures** are drawn in code, in `src/ui/art`. There are no picture files and no stock pictures.
-- **A picture never hints at an ending.** A real story gets one of nine quiet places, such as a well, a tree or a river, chosen from its id and never from its words. Only the sample story has a picture for each card, and each one shows only what its sentence says.
+- **Pictures.** Places are drawn in code, in `src/ui/art`. A visitor's own story also gets pictures for each card from `public/nearhome/story` (Fluent Emoji 3D, MIT) or our own crow pictures.
+- **A picture never hints at an ending.** A visitor's story gets a place and up to two pictures for each card, found by a fixed list of words in that card's English. Only shown cards are read, so nothing after the stop point can show. A family's story still gets a quiet place from its id.
 - **Quiet around it.** Forms, settings and long texts stay plain, so that the patches stand out.
 
 ## Screens

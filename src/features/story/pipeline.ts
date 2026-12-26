@@ -5,7 +5,7 @@ import { translate } from "@/lib/sarvam/translate";
 import type { Story } from "@/lib/supabase/types";
 import { LimitReached } from "@/lib/usage";
 import { planStory, type StoryPlan } from "./plan";
-import { joined, plainPlan, stopPoint, toCards, toSentences, toSpans, toWords, type CardDraft, type Span, type WordDraft } from "./shape";
+import { comparePlans, coversEnough, hasLatinLetter, isGoodPlan, joined, plainPlan, stopPoint, toCards, toSentences, toSpans, toWords, type CardDraft, type Span, type WordDraft } from "./shape";
 
 /**
  * uploaded, transcribing, transcribed, ready.
@@ -99,28 +99,48 @@ export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, l
     ? sentences
     : await Promise.all(sentences.map(async (s) => ({ ...s, text: await translate(sarvam, s.text, languageCode, "en-IN") })));
 
-  let plan: StoryPlan;
-  try {
-    plan = await planStory(sarvam, readable, language.thinks ? language.english : "English");
-  } catch (error) {
-    if (!(error instanceof SarvamError) || error.code !== "bad_reply") throw error;
-    noteFallback("bad_reply");
-    plan = plainPlan(sentences);
+  const ask = async () => {
+    try {
+      return await planStory(sarvam, readable, language.thinks ? language.english : "English");
+    } catch (error) {
+      if (error instanceof SarvamError && error.code === "bad_reply") return null;
+      throw error;
+    }
+  };
+
+  let plan: StoryPlan | null = await ask();
+  if (!plan || !isGoodPlan(plan, sentences)) {
+    console.warn(JSON.stringify({ event: "cards_planned_twice" }));
+    try {
+      const again = await ask();
+      if (again && (!plan || comparePlans(again, plan, sentences) > 0)) plan = again;
+    } catch (error) {
+      if (!plan) throw error;
+    }
   }
 
-  let spans = toSpans(plan, sentences);
-  if (!spans.length) {
-    noteFallback("no_cards");
-    plan = { ...plainPlan(sentences), title: plan.title, words: plan.words };
+  let spans: Span[] = [];
+  if (!plan) {
+    noteFallback("bad_reply");
+    plan = plainPlan(sentences);
     spans = toSpans(plan, sentences);
+  } else {
+    spans = toSpans(plan, sentences);
+    if (!spans.length || !coversEnough(plan, sentences)) {
+      noteFallback(spans.length ? "too_few" : "no_cards");
+      // The even split keeps the ending, title and words the planner found.
+      plan = { ...plainPlan(sentences), title: plan.title, words: plan.words, ending_starts_at: plan.ending_starts_at };
+      spans = toSpans(plan, sentences);
+    }
   }
 
   // An English copy that is already there is not paid for twice.
   const english = (card: CardDraft, { first, last }: Span) =>
     language.thinks ? translate(sarvam, card.text_original, languageCode, "en-IN") : joined(readable, first, last);
+  const title = plan.title.trim();
 
   return {
-    title: plan.title.trim().slice(0, 80) || "A new story",
+    title: hasLatinLetter(title) ? title.slice(0, 80) : "A new story",
     stopAt: stopPoint(plan, sentences),
     cards: await Promise.all(
       toCards(spans, sentences).map(async (card, i) => ({ ...card, text_english: await english(card, spans[i]) })),
@@ -130,7 +150,7 @@ export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, l
 }
 
 /** The even split shows no sign of itself on the page, so the log says when 105B's plan wasn't used. Never any words. */
-function noteFallback(code: "bad_reply" | "no_cards") {
+function noteFallback(code: "bad_reply" | "no_cards" | "too_few") {
   console.warn(JSON.stringify({ event: "cards_split_evenly", code }));
 }
 

@@ -7,7 +7,16 @@ import type { Story } from "@/lib/supabase/types";
 import { isLimit, LimitReached } from "@/lib/usage";
 
 const words = "एक कौआ था। उसे बहुत प्यास लगी थी। फिर पानी ऊपर आ गया।".split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 }));
-const plan = { title: "The thirsty crow", ending_starts_at: 2, cards: [{ from: 0, to: 0, key: 0 }, { from: 1, to: 1, key: 1 }], words: [{ word: "कौआ", romanised: "kaua", meaning: "crow" }] };
+const plan = {
+  title: "The thirsty crow",
+  ending_starts_at: 2,
+  cards: [{ from: 0, to: 0, key: 0 }, { from: 1, to: 1, key: 1 }],
+  words: [
+    { word: "कौआ", romanised: "kaua", meaning: "crow" },
+    { word: "उसे", romanised: "use", meaning: "to him" },
+    { word: "प्यास", romanised: "pyaas", meaning: "thirst" },
+  ],
+};
 
 const story = (change: Partial<Story> = {}) =>
   ({ id: "s", family_id: "f", status: "uploaded", language: "hi-IN", audio_path: "f/stories/s/recording.webm", audio_type: "audio/webm", duration_seconds: 60, ...change }) as Story;
@@ -33,8 +42,17 @@ function fakeStore(row: Story | null, change: Partial<StoryStore> = {}) {
 }
 
 /** Stands in for Sarvam's servers. Answers follow the shapes in Sarvam's own client library. */
-function fakeSarvam({ running = 0, status = {} as Record<string, number>, transcript = words, answer = JSON.stringify(plan) } = {}) {
+function fakeSarvam({
+  running = 0,
+  status = {} as Record<string, number>,
+  transcript = words,
+  answer = JSON.stringify(plan),
+  chatStatus = [] as number[],
+}: { running?: number; status?: Record<string, number>; transcript?: typeof words; answer?: string | string[]; chatStatus?: number[] } = {}) {
   const calls: { path: string; body: Record<string, unknown> | undefined }[] = [];
+  const chatCodes = [...chatStatus];
+  const answers = Array.isArray(answer) ? answer : [answer];
+  let answered = 0;
   const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     const path = url.replace("https://api.sarvam.ai", "");
@@ -50,7 +68,11 @@ function fakeSarvam({ running = 0, status = {} as Record<string, number>, transc
     if (path.endsWith("/download-files")) return Response.json({ download_urls: { "0.json": { file_url: "https://files.test/out" } } });
     if (url === "https://files.test/in") return new Response(null, { status: 201 });
     if (url === "https://files.test/out") return Response.json({ transcript: "…", language_code: "hi-IN", words: transcript });
-    if (path === "/v2/chat/completions") return Response.json({ choices: [{ message: { content: answer } }] });
+    if (path === "/v2/chat/completions") {
+      const code = chatCodes.shift();
+      if (code) return new Response("{}", { status: code });
+      return Response.json({ choices: [{ message: { content: answers[Math.min(answered++, answers.length - 1)] } }] });
+    }
     if (path === "/translate") return Response.json({ translated_text: `EN(${body.input})`, source_language_code: "hi-IN" });
     throw new Error(`unexpected call ${url}`);
   }) as typeof fetch;
@@ -69,6 +91,7 @@ describe("work on a story", () => {
 
     expect(log).toEqual(["reserve", "job j1", "transcript", "cards"]);
     expect(saved.cards).toMatchObject({ title: "The thirsty crow", stopAt: 7.8 });
+    expect(calls.find((c) => c.path === "/v2/chat/completions")?.body).toMatchObject({ max_tokens: 2048 });
     expect(saved.cards?.cards.map((c) => c.text_english)).toEqual(["EN(एक कौआ था।)", "EN(उसे बहुत प्यास लगी थी।)"]);
     expect(saved.cards?.words[0]).toMatchObject({ word: "कौआ", start_seconds: 1 });
     expect(calls[0].body).toMatchObject({ job_parameters: { model: "saaras:v4", language_code: "hi-IN", timestamp_granularity: "word", keyterms: ["Meera", "Nani"] } });
@@ -158,7 +181,80 @@ describe("work on a story", () => {
     expect(warn).not.toHaveBeenCalled();
     await workOnStory({ store: fakeStore(story()).store, sarvam: fakeSarvam({ answer: "sorry, no" }).sarvam, sleep });
     await workOnStory({ store: fakeStore(story()).store, sarvam: fakeSarvam({ answer: JSON.stringify({ ...plan, cards: [] }) }).sarvam, sleep });
-    expect(warn.mock.calls.flat()).toEqual(["bad_reply", "no_cards"].map((code) => JSON.stringify({ event: "cards_split_evenly", code })));
+    expect(warn.mock.calls.flat()).toEqual([
+      JSON.stringify({ event: "cards_planned_twice" }),
+      JSON.stringify({ event: "cards_split_evenly", code: "bad_reply" }),
+      JSON.stringify({ event: "cards_planned_twice" }),
+      JSON.stringify({ event: "cards_split_evenly", code: "no_cards" }),
+    ]);
+    warn.mockRestore();
+  });
+
+  it("asks once more when the first plan is not good, and uses the better one", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { store, saved } = fakeStore(story());
+    const weak = { ...plan, title: "First try", cards: [{ from: 0, to: 0, key: 0 }] };
+    const { sarvam, calls } = fakeSarvam({ answer: [JSON.stringify(weak), JSON.stringify(plan)] });
+    await workOnStory({ store, sarvam, sleep });
+    expect(calls.filter((c) => c.path === "/v2/chat/completions")).toHaveLength(2);
+    expect(saved.cards?.title).toBe("The thirsty crow");
+    expect(warn.mock.calls.flat()).toEqual([JSON.stringify({ event: "cards_planned_twice" })]);
+    warn.mockRestore();
+  });
+
+  it.each([
+    ["no_cards", []],
+    ["too_few", [{ from: 0, to: 0, key: 0 }]],
+  ])("keeps the ending, title and words when the even split is used (%s)", async (code, cards) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { store, saved } = fakeStore(story());
+    const weak = { ...plan, title: "Kept title", cards };
+    const { sarvam, calls } = fakeSarvam({ answer: JSON.stringify(weak) });
+    await workOnStory({ store, sarvam, sleep });
+    expect(calls.filter((c) => c.path === "/v2/chat/completions")).toHaveLength(2);
+    expect(saved.cards?.title).toBe("Kept title");
+    expect(saved.cards?.stopAt).toBe(7.8);
+    expect(saved.cards?.cards.map((c) => c.text_original)).toEqual(["एक कौआ था।", "उसे बहुत प्यास लगी थी।"]);
+    expect(saved.cards?.words.map((w) => w.word)).toEqual(["कौआ", "उसे", "प्यास"]);
+    expect(warn.mock.calls.flat()).toEqual([
+      JSON.stringify({ event: "cards_planned_twice" }),
+      JSON.stringify({ event: "cards_split_evenly", code }),
+    ]);
+    warn.mockRestore();
+  });
+
+  it("keeps the first plan when the second try fails with another Sarvam error", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { store, saved } = fakeStore(story());
+    const weak = { ...plan, title: "First plan", cards: [{ from: 0, to: 0, key: 0 }] };
+    const { sarvam, calls } = fakeSarvam({ answer: JSON.stringify(weak), chatStatus: [0, 402] });
+    await workOnStory({ store, sarvam, sleep });
+    expect(calls.filter((c) => c.path === "/v2/chat/completions")).toHaveLength(2);
+    expect(saved.cards?.title).toBe("First plan");
+    expect(saved.cards?.stopAt).toBe(7.8);
+    expect(warn.mock.calls.flat()).toEqual([
+      JSON.stringify({ event: "cards_planned_twice" }),
+      JSON.stringify({ event: "cards_split_evenly", code: "too_few" }),
+    ]);
+    warn.mockRestore();
+  });
+
+  it("throws other Sarvam errors from the first try, and asks only once", async () => {
+    const { store, saved, log } = fakeStore(story());
+    const { sarvam, calls } = fakeSarvam({ chatStatus: [402] });
+    await workOnStory({ store, sarvam, sleep });
+    expect(saved.code).toBe("sarvam_no_credit");
+    expect(calls.filter((c) => c.path === "/v2/chat/completions")).toHaveLength(1);
+    expect(log).toContain("wait");
+  });
+
+  it("gives a story with no letters in its title a plain title", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { store, saved } = fakeStore(story());
+    await workOnStory({ store, sarvam: fakeSarvam({ answer: JSON.stringify({ ...plan, title: "..." }) }).sarvam, sleep });
+    expect(saved.cards?.title).toBe("A new story");
+    expect(saved.cards?.cards.map((c) => c.text_original)).toEqual(["एक कौआ था।", "उसे बहुत प्यास लगी थी।"]);
+    expect(warn.mock.calls.flat()).toEqual([JSON.stringify({ event: "cards_planned_twice" })]);
     warn.mockRestore();
   });
 

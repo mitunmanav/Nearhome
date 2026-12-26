@@ -24,7 +24,9 @@ type Try = {
 export async function tryStory({ sound, type, language, reserve, sarvam }: Try): Promise<TryReply> {
   try {
     await reserve();
+    const heardAt = Date.now();
     const heard = await hearShort(sarvam, { data: sound, fileName: `story.${extensionFor(type)}`, language });
+    const heardMs = Date.now() - heardAt;
     if (!heard.text.trim()) return problem("quiet");
     const words = firstLetters(heard.words, mostLetters);
     // Text without times can't be matched to the voice, so there is nothing honest to show.
@@ -32,7 +34,13 @@ export async function tryStory({ sound, type, language, reserve, sarvam }: Try):
       noteProblem("no_times");
       return problem("busy");
     }
-    return { ok: true, story: await makeCards(thrifty(sarvam), { ...heard, words }, language) };
+    const cardsAt = Date.now();
+    const story = await makeCards(thrifty(sarvam), { ...heard, words }, language);
+    const cardsMs = Date.now() - cardsAt;
+    if (heardMs + cardsMs > 15_000) {
+      console.warn(JSON.stringify({ event: "visitor_try_slow", heard_ms: heardMs, cards_ms: cardsMs }));
+    }
+    return { ok: true, story };
   } catch (error) {
     if (error instanceof PotEmpty) return problem("full");
     if (error instanceof SarvamError) {
@@ -68,7 +76,7 @@ export function firstLetters(words: SpokenWord[], most: number) {
 export function thrifty(request: SarvamRequest): SarvamRequest {
   const known = new Map<string, Promise<unknown>>();
   return <T>(path: string, ...[reply, options = {}]: [Parameters<typeof request<T>>[1], Parameters<typeof request<T>>[2]?]) => {
-    const ask = () => request(path, reply, { ...options, timeoutMs: Math.min(options.timeoutMs ?? 20_000, 40_000), tries: 2 });
+    const ask = () => request(path, reply, { ...options, timeoutMs: Math.min(options.timeoutMs ?? 15_000, 15_000), tries: 2 });
     if (path !== "/translate") return ask();
     const key = JSON.stringify(options.body);
     const answer = (known.get(key) as Promise<T> | undefined) ?? ask();

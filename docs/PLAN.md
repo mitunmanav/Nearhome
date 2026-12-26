@@ -69,6 +69,8 @@ Spoken setup is part of number 1. Cloned voice for translated messages comes onl
 
 **Drawing.** Make the picture smaller on the phone. Save WebP, or JPEG where the browser can't. Load pictures in the family book only on scroll. At most 10 drawings for one story. A grandparent who can't be called still has drawings: the child draws what they think happened.
 
+**Pictures.** A visitor's story picks its place once and up to two pictures for each card from a fixed list of words in that card's English text (pictures.ts). Only the cards it is given are read, so the pictures cannot show the ending. The files are Microsoft's Fluent Emoji 3D, MIT licensed. Families still use a place by the story's number.
+
 **Recipes.** Use the story and card tables, with `kind` set to `recipe`. Unclear words become questions, never guesses.
 
 **Sample family.** Runs on saved results, so it works without a Sarvam key. A visitor may record one short story. Nearhome's server keeps nothing of it: the story, its sound and its drawing stay in the browser, so the visitor can go on through bedtime, call and drawing to the family book, and can take them out there.

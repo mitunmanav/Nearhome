@@ -3,8 +3,9 @@ import { type ReactNode } from "react";
 import { cloths, numberOf, type Cloth } from "./cloth";
 
 /**
- * Places where a story may be told. Never something out of the story itself: the app doesn't know
- * what a picture would give away, so the picture is chosen by the story's number and not by its words.
+ * Places where a story may be told. A visitor's story picks its place and pictures from the words
+ * of its shown cards (pictures.ts), so nothing after the stop point can give the ending away.
+ * Families still pick a place by the story's number.
  *
  * What matters stands in the middle, because a picture is cut round in a hoop and wide on a patch.
  */

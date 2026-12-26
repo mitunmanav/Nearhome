@@ -11,7 +11,16 @@ vi.mock("@/lib/supabase/server", () => ({ serverClient: async () => ({ rpc }) })
 vi.mock("@/lib/env", () => ({ supabaseIsSet: true }));
 
 const words = "एक कौआ था। उसे बहुत प्यास लगी थी। फिर पानी ऊपर आ गया।".split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 }));
-const plan = { title: "The thirsty crow", ending_starts_at: 2, cards: [{ from: 0, to: 0, key: 0 }, { from: 1, to: 1, key: 1 }], words: [{ word: "कौआ", romanised: "kaua", meaning: "crow" }] };
+const plan = {
+  title: "The thirsty crow",
+  ending_starts_at: 2,
+  cards: [{ from: 0, to: 0, key: 0 }, { from: 1, to: 1, key: 1 }],
+  words: [
+    { word: "कौआ", romanised: "kaua", meaning: "crow" },
+    { word: "उसे", romanised: "use", meaning: "to him" },
+    { word: "प्यास", romanised: "pyaas", meaning: "thirst" },
+  ],
+};
 
 /** Stands in for Sarvam. Answers follow the shapes in Sarvam's docs. */
 function fakeSarvam({ heard = { transcript: "…", language_code: "hi-IN", words } as Record<string, unknown>, status = {} as Record<string, number> } = {}) {
@@ -36,7 +45,19 @@ describe("a visitor's story", () => {
   it("goes from recording to cards in one speech call, and holds back the ending", async () => {
     const { sarvam, calls } = fakeSarvam();
     const reply = await visit(sarvam);
-    expect(tryReply.parse(reply)).toMatchObject({ ok: true, story: { title: "The thirsty crow", stopAt: 7.8, cards: [{ text_english: "EN(एक कौआ था।)" }, {}], words: [{ word: "कौआ", start_seconds: 1 }] } });
+    expect(tryReply.parse(reply)).toMatchObject({
+      ok: true,
+      story: {
+        title: "The thirsty crow",
+        stopAt: 7.8,
+        cards: [{ text_english: "EN(एक कौआ था।)" }, {}],
+        words: [
+          { word: "कौआ", start_seconds: 1 },
+          { word: "उसे", start_seconds: 3 },
+          { word: "प्यास", start_seconds: 5 },
+        ],
+      },
+    });
 
     const form = calls[0].body as FormData;
     expect(calls[0].path).toBe("/speech-to-text");
@@ -68,6 +89,15 @@ describe("a visitor's story", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     await visit(fakeSarvam({ status: { "/speech-to-text": 402 } }).sarvam);
     expect(warn.mock.calls).toEqual([[JSON.stringify({ event: "visitor_try_sarvam", code: "no_credit" })]]);
+    warn.mockRestore();
+  });
+
+  it("logs numbers only when a visitor's try took more than 15 seconds in all", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const now = vi.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValueOnce(9_000).mockReturnValueOnce(9_000).mockReturnValueOnce(24_000);
+    await visit(fakeSarvam().sarvam);
+    expect(warn.mock.calls).toEqual([[JSON.stringify({ event: "visitor_try_slow", heard_ms: 9_000, cards_ms: 15_000 })]]);
+    now.mockRestore();
     warn.mockRestore();
   });
 

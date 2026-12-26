@@ -174,6 +174,38 @@ export function toWords(plan: StoryPlan, sentences: Sentence[]): WordDraft[] {
   return words;
 }
 
+/** A plan is good enough to show when its cards cover most of the story before the ending, its words are all there and its title can be read. */
+export function isGoodPlan(plan: StoryPlan, sentences: Sentence[]): boolean {
+  return coversEnough(plan, sentences) && hasAllWords(plan, sentences) && hasLatinLetter(plan.title);
+}
+
+/** True when the plan has cards and they cover at least two thirds of the words before the ending. */
+export function coversEnough(plan: StoryPlan, sentences: Sentence[]): boolean {
+  const spans = toSpans(plan, sentences);
+  if (!spans.length) return false;
+  const before = sentences.slice(0, endingIndex(plan, sentences));
+  const total = before.reduce((sum, s) => sum + s.words.length, 0);
+  const covered = spans.reduce((sum, { from, to }) => sum + sentences.slice(from, to + 1).reduce((n, s) => n + s.words.length, 0), 0);
+  return covered * 3 >= total * 2;
+}
+
+function hasAllWords(plan: StoryPlan, sentences: Sentence[]): boolean {
+  const before = sentences.slice(0, endingIndex(plan, sentences));
+  const different = new Set(before.flatMap((s) => s.words.map((w) => bare(w.text))).filter(Boolean)).size;
+  return toWords(plan, sentences).length >= Math.min(3, different);
+}
+
+export const hasLatinLetter = (text: string) => /\p{Script=Latin}/u.test(text);
+
+/** Positive if a is the better plan: cards that cover enough first, then more words, then a readable title. */
+export function comparePlans(a: StoryPlan, b: StoryPlan, sentences: Sentence[]): number {
+  const cover = Number(coversEnough(a, sentences)) - Number(coversEnough(b, sentences));
+  if (cover) return cover;
+  const words = toWords(a, sentences).length - toWords(b, sentences).length;
+  if (words) return words;
+  return Number(hasLatinLetter(a.title)) - Number(hasLatinLetter(b.title));
+}
+
 /**
  * True if a card or word is over by the stop point. The child sees nothing later.
  * A very short card may end up to 0.1 seconds late from rounding. The database has the same rule.

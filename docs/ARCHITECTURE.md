@@ -152,6 +152,8 @@ Code: `src/features/sample`. Its pages show the real screens with sample data, s
 
 A visitor's browser keeps no count of tries. The only limit is the shared visitors' pot in the [database](DATABASE.md#functions); when it is empty, the visitor is told “Visitors have used up today's tries”.
 
+**Pictures for a visitor's story.** `picturesFor` in `src/features/story/pictures.ts` chooses one place and up to two pictures per card from the English words of those cards only; `StoryPicture` in `src/features/sample/story-picture.tsx` puts them on the place.
+
 ## Where code lives
 
 ```

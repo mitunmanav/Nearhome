@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
-import { SampleBook, SampleBookFrame } from "@/features/sample/book";
-import { voiceNote } from "@/features/sample/sample";
+import { SampleBook, SampleBookFrame, SampleBookNote } from "@/features/sample/book";
 import { ButtonLink } from "@/ui/button";
 
 export const metadata: Metadata = { title: "Sample family book" };
@@ -10,7 +9,7 @@ export default function SampleBookPage() {
   return (
     <SampleBookFrame>
       <h1 className="text-4xl md:text-5xl">Family book</h1>
-      <p className="mt-1 mb-5 text-soft">{voiceNote}</p>
+      <SampleBookNote />
       <SampleBook>
         <section className="mt-6 border-t-2 border-line pt-6">
           <h2 className="text-2xl">Now with your own family?</h2>

@@ -12,7 +12,8 @@ import { findMine, findStoryDrawing, forgetMine } from "./mine";
 import { SampleFrame } from "./frame";
 import { forgetStory, storyDay, useMyStory } from "./my-story";
 import { CrowPicture } from "./pictures";
-import { child, sampleStory, sampleVoice, storyId, teller } from "./sample";
+import { child, sampleStory, sampleVoice, storyId, teller, voiceNote } from "./sample";
+import { storyPictures } from "./story-picture";
 
 /** Meera's own idea, not the ending. The picture itself says that it is a sample. */
 const meeras: BookDrawing = { id: "meera", width: 1280, height: 1600, url: "/sample/rain.svg", missing: false };
@@ -24,6 +25,17 @@ export function SampleBookFrame({ children }: { children: ReactNode }) {
     <SampleFrame step="Family book" mine={Boolean(my)}>
       {children}
     </SampleFrame>
+  );
+}
+
+/** The line under "Family book", true for the voice that is in the book. Both lines share a place so the page doesn't jump. */
+export function SampleBookNote() {
+  const my = useMyStory();
+  return (
+    <div className="mt-1 mb-5 grid text-soft *:col-start-1 *:row-start-1">
+      <p className={my ? "invisible" : ""}>{voiceNote}</p>
+      <p className={my ? "" : "invisible"}>The crow story is a sample, and a computer made its voice.</p>
+    </div>
   );
 }
 
@@ -76,12 +88,13 @@ export function SampleBook({ children }: { children: ReactNode }) {
     : null;
   const stories = mine ? [mine, crow] : [crow];
   const allDrawings = [...sampleDrawings, ...(drawing ? [drawing] : [])];
+  const myCover = my ? storyPictures(my.story).pictures[0] : undefined;
 
   return (
     <div className="grid items-start gap-6 lg:gap-8 xl:grid-cols-[minmax(0,1fr)_16rem]">
       <Book
         role="child"
-        covers={{ [storyId]: <CrowPicture card={0} /> }}
+        covers={{ [storyId]: <CrowPicture card={0} />, ...(mine && myCover ? { [mine.id]: myCover } : {}) }}
         language="en-IN"
         stories={stories}
         drawAt={(id) => (my && id === my.key ? "/demo/mine/draw" : drawAddress(id))}

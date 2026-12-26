@@ -1,12 +1,12 @@
 "use client";
 
 import { Bedtime } from "@/features/kid/bedtime";
-import { Place, placeFor } from "@/ui/art/places";
 import { Waiting } from "@/ui/layout";
 
 import { SampleFrame } from "./frame";
 import { NoStory } from "./my-states";
 import { useMyStory } from "./my-story";
+import { storyPictures } from "./story-picture";
 import { usePretendAsk } from "./use-pretend-ask";
 
 /** The visitor's own story at bedtime, stopping at its stop point. */
@@ -29,7 +29,7 @@ export function MyBedtime() {
     );
   }
 
-  const place = placeFor(mine.key);
+  const { pictures } = storyPictures(mine.story);
   return (
     <Bedtime
       title={mine.story.title}
@@ -39,7 +39,7 @@ export function MyBedtime() {
       until={mine.story.stopAt}
       back="/demo/mine/story"
       ask={ask}
-      picture={<Place name={place} />}
+      picture={pictures[0]}
     />
   );
 }
