@@ -4,7 +4,7 @@ Grandparents start a story in their own language. Kids hear it at bedtime, then 
 
 **Live:** https://nearhome.oddlybuilt.in. The [sample family](https://nearhome.oddlybuilt.in/demo) opens without an account.
 
-**Demo video (2 minutes):** https://youtu.be/YDb3Z2AvJ1M. **Trailer (30 seconds):** https://youtu.be/hzFTnuT2umc
+**Demo video:** https://youtu.be/RDDknfcQDFI
 
 Built for the Sarvam Year-End Hackathon, Call Family More track. See [what is built and what was really tested](docs/STATUS.md).
 
