@@ -4,15 +4,11 @@ import { describe, expect, it } from "vitest";
 
 import HowItWorks from "@/app/how-it-works/page";
 import { groups } from "@/features/help/faq";
-import { moreParts, steps, storySteps, tryParts } from "@/features/help/how";
+import { moreParts, steps } from "@/features/help/how";
 import { privacyParts } from "@/features/help/privacy";
 import type { Part } from "@/features/help/text";
-import { steps as sampleSteps } from "@/features/sample/sample";
 
 const howParts: Part[] = [
-  { id: "story", title: "One story in five steps", blocks: [] },
-  ...tryParts,
-  { id: "own", title: "For your own family", blocks: [] },
   ...steps,
   ...moreParts,
 ];
@@ -30,18 +26,13 @@ describe("help pages", () => {
     for (const id of ids) expect(id).toMatch(/^[a-z][a-z-]*$/);
   });
 
-  it("tells the sample story in as many picture steps, none empty", () => {
-    expect(storySteps).toHaveLength(sampleSteps.length);
-    for (const step of storySteps) {
-      expect(step.text.trim()).not.toBe("");
-      expect(step.link.trim()).not.toBe("");
-    }
-  });
-
-  it("keeps story and own for the page's own parts only", () => {
-    const ids = [...tryParts, ...steps, ...moreParts].map((part) => part.id);
-    expect(ids).not.toContain("story");
-    expect(ids).not.toContain("own");
+  it("keeps the page to setting up a family, without the steps of the sample story", () => {
+    const html = renderToStaticMarkup(createElement(HowItWorks));
+    expect(html).toMatch(/<h1[^>]*>For your own family<\/h1>/);
+    expect([...html.matchAll(/<h1/g)]).toHaveLength(1);
+    expect(html).not.toContain("One story in five steps");
+    expect(html).not.toMatch(/href="\/demo\/(bedtime|story|call|draw|book|try|ring)"/);
+    for (const step of steps) expect(html, step.id).toContain(`id="${step.id}"`);
   });
 
   it("starts the family steps with setting up the family, without an account step", () => {

@@ -2,14 +2,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import Welcome from "@/app/page";
 import { AnotherStory } from "@/features/sample/another-story";
 import { bedtimeOf, heardStories, markHeard, pickNext, sampleOrder, storyAfter, useNextStory, withHeard } from "@/features/sample/next-story";
 import { StartButton } from "@/features/sample/start-button";
 import { moreStories } from "@/features/sample/stories";
-import { WORLDS } from "@/features/landing/modes";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/" }));
 
 /** What a tap on the link does. */
 function tap(now?: string, keys: Record<string, unknown> = {}) {
@@ -92,8 +92,8 @@ describe("the next sample story", () => {
 
   it("keeps a plain address in every link, for a page without JavaScript", () => {
     expect(renderToStaticMarkup(createElement(StartButton))).toContain('href="/demo/bedtime"');
+    expect(renderToStaticMarkup(createElement(Welcome))).toMatch(/href="\/demo\/bedtime"[^>]*>(?:<svg.*?<\/svg>)?Hear Nani(?:'|&#x27;)s story</);
     expect(renderToStaticMarkup(createElement(AnotherStory, { now: "crow" }))).toMatch(/href="\/demo\/stories\/monkey\/bedtime"[^>]*>Another story</);
     expect(renderToStaticMarkup(createElement(AnotherStory, { now: "tiger" }))).toContain('href="/demo/bedtime"');
-    expect(WORLDS.bedtime.actions.filter((action) => action.sample).map((action) => [action.label, action.href])).toEqual([["Hear a sample", "/demo/bedtime"]]);
   });
 });

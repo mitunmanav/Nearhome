@@ -3,13 +3,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/voice/[language]/route";
-import Sample from "@/app/demo/page";
+import Welcome from "@/app/page";
 import { Ask, type AskProps } from "@/features/ask/ask";
 import { writtenQuestion } from "@/features/ask/question";
 import { usePretendAsk } from "@/features/sample/use-pretend-ask";
 
 const { questionVoice } = vi.hoisted(() => ({ questionVoice: vi.fn() }));
-vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ push: () => undefined }) }));
+vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ push: () => undefined }), usePathname: () => "/" }));
 vi.mock("@/features/ask/voice", () => ({ questionVoice }));
 
 describe("the spoken question without a session", () => {
@@ -57,10 +57,10 @@ describe("asking in the sample", () => {
     expect(html).not.toContain("Nani gets this question.");
   });
 
-  it("invites the visitor to start a family at the end of the sample", () => {
-    const html = renderToStaticMarkup(createElement(Sample));
-    expect(html).toContain("Make a family of your own.");
-    expect(html).toContain("No email and no password. Say the names, send Nani a link, and record on this phone.");
+  it("invites the visitor to start a family on the front page", () => {
+    const html = renderToStaticMarkup(createElement(Welcome));
+    expect(html).toContain("Start your family.");
+    expect(html).toContain("No email and no password.");
     expect(html).toContain('href="/start"');
   });
 

@@ -105,7 +105,7 @@ export function FamilyForm({ say }: { say?: React.ComponentProps<typeof SayNames
       </Button>
       <p className="text-sm text-soft">
         Only looking?{" "}
-        <Link href="/demo" className="font-semibold text-leaf underline underline-offset-4">
+        <Link href="/" className="font-semibold text-leaf underline underline-offset-4">
           Open the sample family
         </Link>
       </p>

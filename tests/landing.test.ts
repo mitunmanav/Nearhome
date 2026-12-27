@@ -1,116 +1,122 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
 
-import {
-  FOOTER_LINKS,
-  LISTENER_LABELS,
-  LISTENER_TIPS,
-  nextQuestion,
-  PROMPTS,
-  ROLES,
-  SPEECH,
-  WORLD_IDS,
-  WORLDS,
-  isWorldId,
-} from "@/features/landing/modes";
+import nextConfig from "../next.config";
+import Welcome from "@/app/page";
+import { questions, sarvamUses, stepTexts, tries } from "@/features/landing/content";
+import { steps } from "@/features/sample/sample";
+import { moreStories } from "@/features/sample/stories";
+import { sitePages, SiteFooter } from "@/ui/site-footer";
 import { nextTheme, THEME_KEY, themeScript } from "@/ui/theme";
 
-const STEP_HREFS = [...WORLDS.bedtime.steps, ...WORLDS["grown-ups"].steps].map((step) => step.href);
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined }), usePathname: () => "/" }));
 
-/** Every screen a link points at must exist as a real Next.js page. */
-function realPage(href: string) {
-  const path = href.split(/[?#]/)[0].replace(/^\/+|\/+$/g, "");
-  return existsSync(resolve(process.cwd(), "src/app", path, "page.tsx"));
-}
+const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
+const plain = (text: string) => text.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'").replaceAll("&amp;", "&").replaceAll("&quot;", '"');
+const html = renderToStaticMarkup(createElement(Welcome));
+const partOf = (id: string) => html.slice(html.indexOf(`aria-labelledby="${id}"`)).split("</section>")[0];
 
-describe("landing worlds", () => {
-  it("has one entry for every mode, in nav order", () => {
-    expect(new Set(WORLD_IDS).size).toBe(WORLD_IDS.length);
-    expect(Object.keys(WORLDS).sort()).toEqual([...WORLD_IDS].sort());
-    for (const id of WORLD_IDS) expect(WORLDS[id].nav.length).toBeGreaterThan(0);
-    expect(isWorldId("bedtime")).toBe(true);
-    expect(isWorldId("bedtime#faq")).toBe(false);
+describe("the front page", () => {
+  it("says what this is, and starts with Nani's story and one's own", () => {
+    const hero = html.slice(0, html.indexOf("<main"));
+    expect(plain(hero)).toContain("Stories that stopbefore the ending.");
+    expect(hero).toMatch(/btn-grape[^>]*href="\/demo\/bedtime"/);
+    expect(plain(hero)).toContain("Hear Nani's story");
+    expect(hero).toMatch(/href="\/demo\/try"[^>]*>Tell your own</);
+    expect(plain(hero)).toContain("No account. Nani and Meera are made up.");
+    expect(hero).toMatch(/href="\/start"[^>]*>Your family</);
   });
 
-  it("has a greeting, label and tips for every mode", () => {
-    expect(SPEECH).toHaveLength(WORLD_IDS.length);
-    for (const id of WORLD_IDS) {
-      expect(LISTENER_LABELS[id].length).toBeGreaterThan(0);
-      expect(LISTENER_TIPS[id].length).toBeGreaterThan(0);
-    }
+  it("has its parts in this order", () => {
+    const headings = [...html.matchAll(/<h[12][^>]*>(.*?)<\/h[12]>/g)].map((match) => plain(match[1]));
+    expect(headings.slice(1)).toEqual(["One story, five steps", "In their own language", "Now you", "Grown-ups get a story too.", "Where Sarvam works", "Questions"]);
   });
 
-  it("has step-by-step content for the two reading modes and none for the preview", () => {
-    expect(WORLDS.bedtime.steps.map((step) => step.href)).toEqual(["/demo/try", "/demo/bedtime", "/demo/call", "/demo/draw"]);
-    expect(WORLDS.bedtime.actions.map((action) => [action.label, action.href])).toEqual([
-      ["Try it now", "/demo/try"],
-      ["Hear a sample", "/demo/bedtime"],
+  it("shows the walk with the names, numbers and order of its own screens", () => {
+    expect(stepTexts).toHaveLength(steps.length);
+    const links = [...partOf("steps").matchAll(/<a class="step" href="([^"]+)">(.*?)<\/a>/g)];
+    expect(links.map((link) => link[1])).toEqual(steps.map((step) => step.href));
+    links.forEach((link, i) => expect(plain(link[2])).toBe(`${i + 1}${steps[i].name}${stepTexts[i]}`));
+  });
+
+  it("opens all six stories at their bedtime, the crow first", () => {
+    const shelf = partOf("languages");
+    const links = [...shelf.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+    expect(links).toEqual(["/demo/bedtime", ...moreStories.map((story) => story.steps[0].href)]);
+    expect(links).toHaveLength(6);
+    for (const story of moreStories) for (const words of [story.english, story.story.title, story.teller]) expect(shelf).toContain(words);
+    expect(shelf).toContain("प्यासा कौआ");
+    expect(shelf).toContain("Voice by Sarvam. The families are made up.");
+  });
+
+  it("offers three things to do for real, then a family", () => {
+    expect(tries.map((one) => [one.title, one.href])).toEqual([
+      ["Tell half a story", "/demo/try"],
+      ["Call a second phone", "/demo/ring"],
+      ["Cook from a recipe", "/demo/recipe"],
     ]);
-    expect(WORLDS["grown-ups"].steps.length).toBeGreaterThanOrEqual(2);
-    expect(WORLDS["at-home"].steps).toEqual([]);
-    expect(WORLDS["at-home"].actions).toEqual([]);
-    expect(ROLES.find((role) => role.label === "Parent")?.href).toBe("/demo/grown-ups");
-    expect(FOOTER_LINKS).toContainEqual({ label: "Start your family", href: "/start" });
+    const part = partOf("now-you");
+    expect([...part.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual([...tries.map((one) => one.href), "/start"]);
+    expect(plain(part)).toContain("Start your family.No email and no password.");
   });
 
-  it("has no sign-in link on the front page, and keeps Start your family in the footer", () => {
-    const source = readFileSync(resolve(process.cwd(), "src/features/landing/landing.tsx"), "utf8");
-    expect(source).not.toContain("/start?have=account");
-    expect(source).not.toContain("Sign in");
-    expect(FOOTER_LINKS).toContainEqual({ label: "Start your family", href: "/start" });
+  it("lets old links to the grown-ups land on their part", () => {
+    expect(html).toMatch(/<section id="grown-ups"/);
+    expect(partOf("grown-ups-title")).toContain('href="/demo/grown-ups"');
   });
 
-  it("leaves Family home out of the footer, since the sample family is already there", () => {
-    expect(FOOTER_LINKS.map((link) => link.label)).not.toContain("Family home");
-    expect(FOOTER_LINKS.map((link) => link.href)).not.toContain("/home");
+  it("names the eleven Sarvam products of the README and no voice model", () => {
+    const table = read("README.md").split("## Sarvam products")[1].split("\n## ")[0];
+    const products = [...table.matchAll(/^\| \*\*([^*]+)\*\*/gm)].map((match) => match[1]);
+    expect(products).toHaveLength(11);
+    expect(sarvamUses.map((use) => use.product).sort()).toEqual([...products].sort());
+    // What needs a family of one's own leads there, never to a sample screen that doesn't show it.
+    const rows = table.split("\n").filter((row) => /\| Family: /.test(row));
+    expect(rows).toHaveLength(3);
+    for (const use of sarvamUses) expect(use.href === "/start", use.product).toBe(rows.some((row) => row.includes(`**${use.product}**`)));
+    expect(plain(html)).not.toMatch(/bulbul[ :]?v|saaras[ :]?v|-v\d|v4|flash|roopa/i);
+    expect(html).toContain('href="https://github.com/mitunmanav/Nearhome"');
   });
 
-  it("has real questions and answers for every mode", () => {
-    for (const id of WORLD_IDS) {
-      expect(WORLDS[id].faq.length).toBeGreaterThan(0);
-      for (const [question, answer] of WORLDS[id].faq) {
-        expect(question.trim().length).toBeGreaterThan(0);
-        expect(answer.trim().length).toBeGreaterThan(0);
-      }
+  it("answers at most four questions and leads to the rest", () => {
+    expect(questions.length).toBeLessThanOrEqual(4);
+    for (const { question, answer } of questions) {
+      expect(plain(partOf("questions"))).toContain(question);
+      expect(answer.length).toBeGreaterThan(40);
     }
+    expect(partOf("questions")).toMatch(/href="\/faq"[^>]*>All questions</);
   });
 
-  it("offers four topics of three different questions each, and cycles them 1 → 2 → 3 → 1", () => {
-    expect(PROMPTS.map((entry) => entry.topic)).toEqual(["Today", "Growing up", "Family", "Imagine"]);
-    for (const { questions } of PROMPTS) {
-      expect(questions).toHaveLength(3);
-      expect(new Set(questions).size).toBe(3);
-      for (const question of questions) expect(question.trim().length).toBeGreaterThan(0);
-    }
-    expect(nextQuestion(1)).toBe(2);
-    expect(nextQuestion(2)).toBe(3);
-    expect(nextQuestion(3)).toBe(1);
+  it("ends with the same links as every other screen", () => {
+    const own = html.slice(html.indexOf("<footer"));
+    const other = renderToStaticMarkup(createElement(SiteFooter));
+    for (const { name, href } of sitePages) for (const footer of [own, other]) expect(footer).toMatch(new RegExp(`href="${href}"[^>]*>${name}<`));
+    expect(sitePages.map((page) => page.name)).toEqual(["For your own family", "Questions", "Privacy", "Code"]);
+    expect(own).not.toMatch(/Family book|Add a recipe|Sample family|FAQ/);
   });
 
-  it("points every landing link at a page that exists", () => {
-    const hrefs = [
-      ...WORLDS.bedtime.actions.map((action) => action.href),
-      ...WORLDS["grown-ups"].actions.map((action) => action.href),
-      ...STEP_HREFS,
-      ...ROLES.map((role) => role.href),
-      ...FOOTER_LINKS.map((link) => link.href),
-      "/book",
-      "/tell/teaser",
-      "/demo/grown-ups",
-      "/demo/recipe",
-      "/demo/ring",
-    ];
-    expect(hrefs.length).toBeGreaterThan(15);
-    for (const href of hrefs) expect(realPage(href), href).toBe(true);
+  it("has no modes, no preview and no sign-in left", () => {
+    for (const gone of ["At home", "Phones down", "Sign in", "have=account", "#bedtime", "#at-home", 'id="nav"', "<dialog"]) expect(html).not.toContain(gone);
+    const source = read("src/features/landing/landing.tsx") + read("src/app/landing.css");
+    expect(source).not.toMatch(/data-world|modePanel|at-home/);
+  });
+});
+
+describe("the old address of the sample family", () => {
+  it("leads to the front page for now, and leaves the screens under it alone", async () => {
+    expect(await nextConfig.redirects?.()).toEqual([{ source: "/demo", destination: "/", permanent: false }]);
+    expect(existsSync(resolve(process.cwd(), "src/app/demo/page.tsx"))).toBe(false);
   });
 });
 
 describe("landing assets", () => {
   it("links only stylesheet assets that exist in public", () => {
     for (const file of ["src/app/landing.css", "src/app/globals.css"]) {
-      const css = readFileSync(resolve(process.cwd(), file), "utf8");
+      const css = read(file);
       const assets = [...css.matchAll(/url\(\s*["']?(\/nearhome\/[^"')]+)["']?\s*\)/g)].map((match) => match[1]);
       expect(assets.length, file).toBeGreaterThan(0);
       for (const asset of assets) expect(existsSync(resolve(process.cwd(), "public", asset.slice(1))), file + ": " + asset).toBe(true);

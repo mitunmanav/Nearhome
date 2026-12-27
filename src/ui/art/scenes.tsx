@@ -28,18 +28,9 @@ export function NaniPicture({ className = "" }: { className?: string }) {
   return <Face at="0% 0%" className={className} />;
 }
 
-export function MeeraPicture({ className = "" }: { className?: string }) {
-  return <Face at="100% 0%" className={className} />;
-}
-
-export function PencilPicture({ className = "" }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`block bg-white ${className}`}
-      style={{ backgroundImage: "url('/nearhome/icons.webp')", backgroundSize: "190% 190%", backgroundPosition: "94% 92%" }}
-    />
-  );
+/** Priya, Nani's grown-up daughter: bottom left of the same sheet. */
+export function PriyaPicture({ className = "" }: { className?: string }) {
+  return <Face at="0% 100%" className={className} />;
 }
 
 /** The V4 landing scene, for the family book. */

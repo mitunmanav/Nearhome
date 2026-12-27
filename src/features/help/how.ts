@@ -8,37 +8,7 @@ export type Step = Part & {
   line?: "gap" | "closing" | "none";
 };
 
-/** The part that sits above the steps on /how-it-works. */
-export const tryParts: Part[] = [
-  {
-    id: "try",
-    title: "Try it without an account",
-    blocks: [
-      "Walk through a story of a made-up family: bedtime, cards, the call, the drawing and the book. Nothing is sent, and nobody is rung.",
-      "You can also call between two phones of your own. Open the page on one, scan the code with the other, and talk. No account is needed, and nothing is recorded.",
-      "Or cook from one of six sample recipes, or take a photo of a handwritten one. Your photo goes to Sarvam, and Nearhome does not store it.",
-      "Or tell the start of your own story, for up to 28 seconds, and see it as cards. The recording goes to Sarvam, and Nearhome does not store it. There is room for a few visitors each day.",
-      {
-        links: [
-          { label: "See a sample story", href: "/demo" },
-          { label: "Try it with your voice", href: "/demo/try" },
-          { label: "Make a real call", href: "/demo/ring" },
-          { label: "Try a recipe on paper", href: "/demo/recipe" },
-        ],
-      },
-    ],
-  },
-];
-
-/** The sample story as pictures, in the same order as `steps` in src/features/sample/sample.ts. */
-export const storySteps: { text: string; link: string }[] = [
-  { text: "Nani tells a story in Hindi. The room goes dark, and it stops just before the ending.", link: "Hear it" },
-  { text: "In the morning Meera reads it in Hindi and English, and learns three words.", link: "Read the cards" },
-  { text: "“And then?” Only Nani knows, so Meera calls.", link: "Get ready to call" },
-  { text: "Now Meera knows, and draws what happened.", link: "Draw" },
-  { text: "The story and the drawing stay together.", link: "Open the book" },
-];
-
+/** What a family does, from the first link to the family book. */
 export const steps: Step[] = [
   {
     id: "family",

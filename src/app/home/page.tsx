@@ -30,7 +30,7 @@ const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", t
  * people stand beside it from tablet width on.
  */
 export default async function Home() {
-  const { me, people, childName, several } = await requireRoleFrom("/demo", ["parent"]);
+  const { me, people, childName, several } = await requireRoleFrom("/", ["parent"]);
   const user = await currentUser();
   const guest = user?.isGuest === true;
   const db = await serverClient();

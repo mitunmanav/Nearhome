@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
     },
   },
+  async redirects() {
+    // The sample family used to have a page of its own, and posts still link to it. Only the bare address moves.
+    return [{ source: "/demo", destination: "/", permanent: false }];
+  },
   async headers() {
     return [
       {

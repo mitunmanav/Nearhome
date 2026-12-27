@@ -1,26 +1,45 @@
 import Link from "next/link";
 
-const pages = [
-  { name: "How it works", href: "/how-it-works" },
-  { name: "Questions and answers", href: "/faq" },
+/** The public code. */
+export const codeAddress = "https://github.com/mitunmanav/Nearhome";
+
+export const sitePages = [
+  { name: "For your own family", href: "/how-it-works" },
+  { name: "Questions", href: "/faq" },
   { name: "Privacy", href: "/privacy" },
+  { name: "Code", href: codeAddress },
 ];
 
-/** The way to the help pages, for the end of a screen. On a dark screen it turns light, like the header. */
+const look = "inline-flex min-h-11 items-center text-current underline underline-offset-4 hover:no-underline";
+
+/** The way to the help pages, the same on the front page and at the end of the other screens. */
+export function SiteLinks({ className = "" }: { className?: string }) {
+  return (
+    <nav aria-label="Help">
+      <ul className={`flex flex-wrap gap-x-7 ${className}`}>
+        {sitePages.map(({ name, href }) => (
+          <li key={href}>
+            {href.startsWith("/") ? (
+              <Link href={href} className={look}>
+                {name}
+              </Link>
+            ) : (
+              <a href={href} className={look}>
+                {name}
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** For the end of a screen. On a dark screen it turns light, like the header. */
 export function SiteFooter({ className = "" }: { className?: string }) {
   return (
     <footer className={`mt-12 border-t border-line pt-3 text-soft transition-colors duration-500 group-has-data-[night=true]/page:text-day short:mt-6 ${className}`}>
-      <nav aria-label="Help">
-        <ul className="flex flex-wrap gap-x-7">
-          {pages.map(({ name, href }) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center text-current underline underline-offset-4 hover:no-underline">
-                {name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <SiteLinks />
     </footer>
   );
 }

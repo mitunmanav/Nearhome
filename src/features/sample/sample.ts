@@ -48,6 +48,8 @@ export const sampleQuestions: SampleQuestion[] = story.questions;
 export const teller = "Nani";
 export const child = "Meera";
 export const storyId = "sample-crow";
+/** The crow story's title as Nani would say it. Its cards show the English one. */
+export const crowTitle = "प्यासा कौआ";
 
 /** A made-up family's story, so anyone can look around without an account. An old fable in our own words. */
 export const sampleStory: KidStory = {
