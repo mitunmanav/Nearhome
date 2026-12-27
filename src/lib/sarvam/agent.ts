@@ -38,14 +38,14 @@ export async function askAgent(agentId: string, question: string, options: Agent
     "Content-Type": "application/json",
   });
 
-  const request = async <T>(path: string, shape: z.ZodType<T>, options: { method?: string; body?: unknown } = {}): Promise<T> => {
+  const request = async <T>(path: string, shape: z.ZodType<T>, options: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<T> => {
     let response: Response;
     try {
       response = await fetcher(`${baseUrl}${path}`, {
         method: options.method ?? "GET",
         headers: headers(),
         body: options.body === undefined ? undefined : JSON.stringify(options.body),
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(options.timeoutMs ?? 20_000),
         cache: "no-store",
       });
     } catch (error) {
@@ -55,6 +55,19 @@ export async function askAgent(agentId: string, question: string, options: Agent
     const parsed = shape.safeParse(await response.json().catch(() => undefined));
     if (!parsed.success) throw new SarvamError("bad_reply", "managed_agents");
     return parsed.data;
+  };
+
+  /** Reads what is already paid. A lost or busy answer is asked for again, up to three times and only inside the budget. */
+  let askedAt = 0;
+  const read = async <T>(path: string, shape: z.ZodType<T>): Promise<T> => {
+    for (let time = 1; ; time++) {
+      try {
+        return await request(path, shape, { timeoutMs: 8_000 });
+      } catch (error) {
+        if (time === 3 || now() - askedAt >= budgetMs || !(error instanceof SarvamError) || (error.code !== "busy" && error.code !== "timeout")) throw error;
+        await sleep(everyMs);
+      }
+    }
   };
 
   const remove = async (sessionId: string) => {
@@ -82,11 +95,11 @@ export async function askAgent(agentId: string, question: string, options: Agent
       },
     });
 
-    const startedAt = now();
+    askedAt = now();
     let waited = 0;
     for (;;) {
-      if (waited >= budgetMs || now() - startedAt >= budgetMs) throw new SarvamError("timeout", "managed_agents");
-      const { status } = await request(`/v1/conversations/${encodeURIComponent(sessionId)}/responses/${encodeURIComponent(responseId)}/status`, state);
+      if (waited >= budgetMs || now() - askedAt >= budgetMs) throw new SarvamError("timeout", "managed_agents");
+      const { status } = await read(`/v1/conversations/${encodeURIComponent(sessionId)}/responses/${encodeURIComponent(responseId)}/status`, state);
       if (status === "completed") break;
       if (status !== "in_progress") throw new SarvamError("bad_reply", "managed_agents");
       if (waited + everyMs > budgetMs) throw new SarvamError("timeout", "managed_agents");
@@ -94,7 +107,7 @@ export async function askAgent(agentId: string, question: string, options: Agent
       waited += everyMs;
     }
 
-    const answer = await request(`/v1/conversations/${encodeURIComponent(sessionId)}/responses/${encodeURIComponent(responseId)}`, turn);
+    const answer = await read(`/v1/conversations/${encodeURIComponent(sessionId)}/responses/${encodeURIComponent(responseId)}`, turn);
     const structured = answer.structuredOutput ?? answer.structured_output;
     if (structured !== undefined && structured !== null) return typeof structured === "string" ? structured : JSON.stringify(structured);
     const text = (answer.output ?? [])
