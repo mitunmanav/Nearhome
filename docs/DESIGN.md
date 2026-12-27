@@ -36,32 +36,38 @@ flowchart TD
 
 ## Colours
 
-Set once in `src/app/globals.css`.
+Set once in `src/app/globals.css`. Light is the default, and `html[data-theme="dark"]` flips the page values. `day` and `night` stay the same in both themes.
 
-| Name | Value | Used for |
-| --- | --- | --- |
-| `day` | `#F3F6FB` | Page by day, text on cloth |
-| `sheet` | `#FFFFFF` | Raised areas |
-| `line` | `#D5DDEC` | Edges, the line that is still empty |
-| `ink` | `#211D47` | Text and lines |
-| `soft` | `#575379` | Second text |
-| `leaf` | `#1C7A5A` | Links, good news |
-| `night` | `#17143A` | Recording, bedtime, "And then?" |
-| `lamp` | `#F3B64C` | The gap in the line, the voice, and the main button |
-| `alarm` | `#B3304D` | Problems, removing |
-| `indigo` | `#34418F` | Cloth. Also the front page and the side of short pages |
-| `peacock` | `#0F6472` | Cloth |
-| `jamun` | `#5A2B6B` | Cloth |
-| `kokum` | `#8C2D4C` | Cloth |
-| `sky`, `blush`, `mint`, `lilac` | `#DFE8FB`, `#FBE3E1`, `#D8EEE6`, `#E9E1F6` | Light areas: empty screens, problems, good news, words |
+| Name | Light | Dark | Used for |
+| --- | --- | --- | --- |
+| `day` | `#FFFBF6` | `#FFFBF6` | Fixed light: text on dark cloth and night screens. `bg-day` turns into `milk` in the dark theme |
+| `milk` | `#FFFBF6` | `#1A1526` | The page |
+| `sheet` | `#FFFFFF` | `#403154` | Raised areas |
+| `line` | `#E6D6EF` | `#524160` | Edges, the line that is still empty |
+| `ink` | `#300C43` | `#FFF8F1` | Text and lines |
+| `soft` | `#725D81` | `#D3C4E1` | Second text |
+| `leaf` | `#7211C9` | `#DEB3FF` | Links, good news |
+| `night` | `#231833` | `#231833` | Recording, bedtime, "And then?" |
+| `lamp` | `#FFBE19` | `#FFD166` | The gap in the line, the voice, and the main button |
+| `lamp-deep` | `#E39F2A` | `#E0A63A` | The lower edge of the lamp button |
+| `alarm` | `#B61B41` | `#FF9BB3` | Problems, removing |
+| `berry` | `#7E0BD1` | `#E1B4FF` | The main button's glow and other strong accents |
+| `indigo` | `#3D2A7A` | `#33235F` | Cloth. Also the front page and the side of short pages |
+| `peacock` | `#24557A` | `#1F4A66` | Cloth |
+| `jamun` | `#5B2A86` | `#47206B` | Cloth |
+| `kokum` | `#8A3468` | `#6B284F` | Cloth |
+| `sky` | `#F5EDFF` | `#322544` | Light area: empty screens |
+| `blush` | `#FFECE2` | `#49283D` | Light area: problems |
+| `mint` | `#E0F5EA` | `#1E3B3C` | Light area: good news |
+| `lilac` | `#F2E8FF` | `#39284F` | Light area: words |
 
 Keep lamp rare, so eyes know where to tap. Text on every cloth is `day` or `sheet`, and all text reaches a contrast of at least 4.5 to 1, or 3 to 1 when it is large. On cloth, a quiet button needs `text-day!`.
 
 ## Type
 
-Baloo 2 for headings, with its Bengali and Tamil sisters. Noto Sans for text. Both are free and made for Indian scripts. A phone downloads only the scripts it shows. Body text is 17 px, and never under 16 px in a field, since iPhones zoom in on smaller ones.
+Fredoka for headings and text in Latin letters. Noto faces, named Nearhome Script, for Devanagari, Tamil and Bengali. All are free, and their files are in `public/nearhome/fonts`. A phone downloads only the scripts it shows. Body text is 17 px, and never under 16 px in a field, since iPhones zoom in on smaller ones.
 
-Until a font has loaded, a system font stands in at nearly the same width, so lines don't jump. This covers Latin letters. The other scripts have no such stand-in yet, so the grandparent's screens can still move a little on the first visit.
+Until a font has loaded, a system font stands in at nearly the same width, so lines don't jump. Heading Meanwhile and Body Meanwhile cover Latin letters. The other scripts have no such stand-in yet, so the grandparent's screens can still move a little on the first visit.
 
 ## Layout
 
@@ -91,6 +97,7 @@ Until a font has loaded, a system font stands in at nearly the same width, so li
 ## Motion
 
 - Each move has a job: the voice line shows that the phone hears you, a button presses in, cards slide with the finger.
+- A new page's content comes in once over 260 ms (`animate-page`), and reduced motion switches it off.
 - Most take under a third of a second, and start fast and settle slowly (`ease-settle`). Night and the line are slower on purpose.
 - Bedtime dims over about 45 seconds. A tap brings the light and the buttons back for a few seconds. In the dark, the first tap does nothing else.
 - When a drawing is saved, the missing piece draws itself in about 2 seconds, once. In the book it is simply closed.

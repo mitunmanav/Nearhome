@@ -114,7 +114,7 @@ function Caller({ address, invitation, here, onCall }: { address: string; invita
   const [copied, setCopied] = useState(false);
   const copy = () => void navigator.clipboard.writeText(address).then(() => setCopied(true), () => undefined);
   return (
-    <div className="grid flex-1 content-center items-center gap-x-12 gap-y-6 md:grid-cols-2">
+    <div className="grid flex-1 content-start items-center gap-x-12 gap-y-6 md:grid-cols-2 md:pt-6">
       <div>
         <h1 className="text-[2.3rem] leading-[1.05] md:text-5xl lg:text-6xl short:text-4xl">Call {teller} for real</h1>
         <p className="mt-3 max-w-[44ch] text-lg text-soft">
@@ -159,7 +159,7 @@ function Answerer() {
   // Browsers let a page make a sound only after a tap, so without one the phone can't ring.
   const [ready, setReady] = useState(false);
   return (
-    <div className="grid flex-1 content-center items-center gap-x-12 gap-y-6 md:grid-cols-2">
+    <div className="grid flex-1 content-start items-center gap-x-12 gap-y-6 md:grid-cols-2 md:pt-6">
       <Hoop className="mx-auto w-[min(60vw,30dvh)] md:order-2 md:w-[min(24rem,46dvh)] short:w-[min(16rem,60dvh)]"><NaniPicture /></Hoop>
       <div>
         <h1 className="text-[2.3rem] leading-[1.05] md:text-5xl lg:text-6xl short:text-4xl">You are {teller} now</h1>

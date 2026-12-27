@@ -123,7 +123,7 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english 
         className={`stitched relative isolate grid place-items-center rounded-3xl py-4 text-day after:transition-opacity after:duration-500 md:rounded-b-none md:rounded-t-[2rem] md:py-8 landscape:row-span-2 landscape:rounded-l-[2rem] landscape:rounded-r-none landscape:py-0 short:rounded-3xl short:px-3 ${atEnd ? "after:opacity-0" : ""}`}
       >
         <div className={`absolute inset-0 -z-10 rounded-[inherit] transition-opacity duration-500 ${clothLook[cloth]} ${atEnd ? "opacity-0" : ""}`} />
-        <Hoop dark done={page / last} lamp={atEnd} className={`${atEnd ? "w-[calc((100dvh_-_var(--above))*0.27)] low:w-[calc((100dvh_-_var(--above))*0.2)]" : `w-[min(70vw,(100dvh_-_var(--above))*0.5_-_4rem)] ${onWords ? "low:w-[calc((100dvh_-_var(--above))*0.12)]" : ""}`} md:w-[min(64vw,(100dvh_-_var(--above))*0.46)] landscape:w-[min(82%,34rem,(100dvh_-_var(--above))*0.86)] short:w-[min(34vw,(100dvh_-_var(--above))*0.9)]`}>
+        <Hoop dark done={page / last} lamp={atEnd} className={`${atEnd ? "w-[calc((100dvh_-_var(--above))*0.18)] [@media(orientation:portrait)_and_(max-height:48rem)]:w-[calc((100dvh_-_var(--above))*0.14)]" : `w-[min(70vw,(100dvh_-_var(--above))*0.5_-_4rem)] ${onWords ? "low:w-[calc((100dvh_-_var(--above))*0.12)]" : ""}`} ${atEnd ? "md:w-[min(64vw,(100dvh_-_var(--above))*0.3)]" : "md:w-[min(64vw,(100dvh_-_var(--above))*0.46)]"} landscape:w-[min(82%,34rem,(100dvh_-_var(--above))*0.86)] short:w-[min(34vw,(100dvh_-_var(--above))*0.9)]`}>
           {!atEnd && (
             <div key={pictures.length > 1 ? page : 0} className="transition-opacity duration-200 ease-settle *:size-full starting:opacity-0">
               {picture}
@@ -210,7 +210,7 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english 
           <h2 className="text-[2.6rem] low:text-3xl md:text-7xl short:text-4xl">{ask === null ? restingEnd.title : "And then?"}</h2>
           <p className="mt-2 text-xl low:mt-1 low:text-lg md:mt-4 md:text-2xl">{ask === null ? restingEnd.more : `Only ${story.teller} knows the ending.`}</p>
           {ask !== null && (
-            <p className="mt-2 text-lg text-day/80 low:hidden md:text-xl">
+            <p className={`mt-2 text-lg text-day/80 md:text-xl ${ask ? "[@media(orientation:portrait)_and_(max-height:48rem)]:hidden" : ""}`}>
               {ask ? `Ask, or call ${story.teller} and find out what happened.` : `Ask a grown-up to call ${story.teller}, and find out what happened.`}
             </p>
           )}

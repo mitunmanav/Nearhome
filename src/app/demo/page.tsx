@@ -32,7 +32,7 @@ const what: { text: string; cloth: Cloth; picture: ReactNode; really?: Try }[] =
 export default function Sample() {
   return (
     <SampleFrame>
-      <div className="flex flex-1 flex-col gap-8 lg:justify-center lg:gap-10 lg:pb-6">
+      <div className="animate-page flex flex-1 flex-col gap-8 lg:justify-center lg:gap-10 lg:pb-6">
         <div className="grid items-center gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-20">
           <div>
             <h1 className="text-[clamp(2.3rem,11vw,2.9rem)] leading-[1.03] md:text-6xl lg:text-7xl short:text-4xl">Meet a sample family</h1>
@@ -71,11 +71,13 @@ export default function Sample() {
                   <span className="mt-1 block text-soft md:text-day/90 lg:text-base">{what[i].text}</span>
                 </span>
               </Link>
-              {what[i].really && (
+              {what[i].really ? (
                 // Beside the thread on a phone, under the cloth from a tablet on. Nothing in it is made up.
                 <Link href={what[i].really.href} className="ml-28 inline-flex min-h-12 items-center self-start font-semibold text-leaf underline underline-offset-4 md:ml-2">
                   {what[i].really.label}
                 </Link>
+              ) : (
+                <span aria-hidden="true" className="hidden min-h-12 md:block" />
               )}
             </li>
           ))}

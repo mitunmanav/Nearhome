@@ -30,6 +30,15 @@ export const tryParts: Part[] = [
   },
 ];
 
+/** The sample story as pictures, in the same order as `steps` in src/features/sample/sample.ts. */
+export const storySteps: { text: string; link: string }[] = [
+  { text: "Nani tells a story in Hindi. The room goes dark, and it stops just before the ending.", link: "Hear it" },
+  { text: "In the morning Meera reads it in Hindi and English, and learns three words.", link: "Read the cards" },
+  { text: "“And then?” Only Nani knows, so Meera calls.", link: "Get ready to call" },
+  { text: "Now Meera knows, and draws what happened.", link: "Draw" },
+  { text: "The story and the drawing stay together.", link: "Open the book" },
+];
+
 export const steps: Step[] = [
   {
     id: "account",

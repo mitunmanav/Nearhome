@@ -80,6 +80,9 @@ html:has(.nh){scroll-behavior:smooth;scroll-padding-top:12px}
 .nh details p{padding-bottom:1.4em;color:#604766;animation:rise .3s}
 .nh footer{padding:28px 5%;justify-content:space-between;background:#ead7ff;font-size:clamp(16px,1.2vw,30px)}
 .nh footer .brand{font-size:1.5em}
+.nh footer .brand,.nh footer .links a{min-height:44px;align-items:center}
+.nh footer .links a{display:inline-flex}
+.nh footer .links{row-gap:0}
 .nh .links{gap:1.4em;flex-wrap:wrap}
 @keyframes glow{0%,100%{opacity:.2;transform:scale(.32) rotate(-20deg)}50%{opacity:1;transform:scale(1) rotate(12deg)}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}

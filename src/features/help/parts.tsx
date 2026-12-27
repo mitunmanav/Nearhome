@@ -25,14 +25,14 @@ export function HelpPage({ title, intro, note, parts, children }: HelpPageProps)
         </ButtonLink>
       }
     >
-      <header className="mb-6 max-w-3xl lg:mt-4 lg:mb-12 short:mb-3">
+      <header className="animate-page mb-6 max-w-3xl lg:mt-4 lg:mb-12 short:mb-3">
         <h1 className="text-[2.6rem] md:text-5xl lg:text-6xl short:text-4xl">{title}</h1>
         <p className="mt-3 max-w-[56ch] text-lg text-pretty text-soft">{intro}</p>
         {note && <p className="mt-2 max-w-[62ch] text-pretty text-soft">{note}</p>}
       </header>
       <div className="flex-1 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
         <Contents parts={parts.map(({ id, title }) => ({ id, title }))} />
-        <div className="min-w-0 pt-5 lg:pt-0">{children}</div>
+        <div className="animate-page min-w-0 pt-5 lg:pt-0">{children}</div>
       </div>
       <SiteFooter />
     </Page>
@@ -52,10 +52,10 @@ export function Heading({ id, level = 2, className = "", children }: { id: strin
   );
 }
 
-/** One part: heading above the text on a phone and a laptop, beside it on a tablet. */
-export function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+/** One part: heading above the text on a phone and a laptop, beside it on a tablet. `stacked` keeps the heading above at every width. */
+export function Section({ id, title, stacked = false, children }: { id: string; title: string; stacked?: boolean; children: ReactNode }) {
   return (
-    <section id={id} className={`${landing} border-t-2 border-line py-7 first:border-t-0 first:pt-0 md:max-lg:grid md:max-lg:grid-cols-[14.25rem_minmax(0,1fr)] md:max-lg:gap-10 lg:py-9`}>
+    <section id={id} className={`${landing} border-t-2 border-line py-7 first:border-t-0 first:pt-0 ${stacked ? "" : "md:max-lg:grid md:max-lg:grid-cols-[14.25rem_minmax(0,1fr)] md:max-lg:gap-10"} lg:py-9`}>
       <Heading id={id} className="mb-3 text-[1.7rem] md:max-lg:text-2xl lg:mb-4 lg:text-3xl">
         {title}
       </Heading>
@@ -64,7 +64,7 @@ export function Section({ id, title, children }: { id: string; title: string; ch
   );
 }
 
-const linkLook = "inline-flex min-h-11 items-center font-semibold text-leaf underline underline-offset-4 hover:text-ink";
+export const linkLook = "inline-flex min-h-11 items-center font-semibold text-leaf underline underline-offset-4 hover:text-ink";
 
 export function Blocks({ blocks, onNight = false }: { blocks: Block[]; onNight?: boolean }) {
   return (

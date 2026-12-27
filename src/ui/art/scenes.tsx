@@ -32,17 +32,13 @@ export function MeeraPicture({ className = "" }: { className?: string }) {
   return <Face at="100% 0%" className={className} />;
 }
 
-export function PencilPicture({ className }: { className?: string }) {
+export function PencilPicture({ className = "" }: { className?: string }) {
   return (
-    <Round className={className}>
-      <path fill="#d8eee6" d="M0 0h400v400H0z" />
-      <path fill="#fff" d="m92 108 190-24 32 212-190 24z" />
-      <path stroke="#8fa8ea" strokeWidth="9" strokeLinecap="round" fill="none" strokeDasharray="1 18" d="M150 246c10-90 96-110 110-50" />
-      <path fill="#e8785f" d="m226 268 82-124 30 20-82 124z" />
-      <path fill="#f3d8d0" d="m226 268-8 42 38-22z" />
-      <path fill="#211d47" d="m221 294-3 16 14-8z" />
-      <path fill="#5a2b6b" d="m308 144 14-20 30 20-14 20z" />
-    </Round>
+    <span
+      aria-hidden="true"
+      className={`block bg-white ${className}`}
+      style={{ backgroundImage: "url('/nearhome/icons.webp')", backgroundSize: "190% 190%", backgroundPosition: "94% 92%" }}
+    />
   );
 }
 
