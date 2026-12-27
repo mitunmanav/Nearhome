@@ -8,6 +8,8 @@ let slots: Slot[] = [];
 let at = 0;
 let again: () => void = () => undefined;
 let after: (() => void)[] = [];
+/** What went wrong with nobody there to catch it. */
+export const broke: unknown[] = [];
 
 const slot = () => (slots[at++] ??= {});
 const same = (a?: unknown[], b?: unknown[]) => a !== undefined && b !== undefined && a.length === b.length && a.every((item, i) => Object.is(item, b[i]));
@@ -33,6 +35,12 @@ export const hooks = {
     const mine = slot();
     if (!same(mine.needs, needs)) Object.assign(mine, { value: make(), needs });
     return mine.value;
+  },
+  /** Something that breaks in here takes the whole page away in React. So it is told here too. */
+  useTransition() {
+    const mine = slot();
+    mine.value ??= (work: () => unknown) => void Promise.resolve(work()).catch((error: unknown) => broke.push(error));
+    return [false, mine.value];
   },
   useCallback: (work: unknown, needs?: unknown[]) => hooks.useMemo(() => work, needs),
   useEffect(work: () => (() => void) | void, needs?: unknown[]) {
