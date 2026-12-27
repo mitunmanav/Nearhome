@@ -2,7 +2,7 @@
  * Real-browser checks for the homepage and the sample walk, with Node and Edge's DevTools protocol. No new packages.
  * Start the site first (npm run build && npm start -- -p 4321), then:
  *   node scripts/landing-smoke.mjs http://127.0.0.1:4321
- * Set EDGE_PATH to use another Chromium browser. It pauses no servers and sends nothing to the internet.
+ * It takes a few minutes. Set EDGE_PATH to use another Chromium browser. It pauses no servers and sends nothing to the internet.
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -434,11 +434,12 @@ try {
   }
 
   console.log("\n7. The screens that changed most, in three sizes");
-  for (const [width, height, mobile] of [
+  const three = [
     [390, 844, true],
     [820, 1180, false],
     [1440, 900, false],
-  ]) {
+  ];
+  for (const [width, height, mobile] of three) {
     await page.size(width, height, mobile);
     for (const [path, words] of [
       ["/demo/call", "With a second phone"],
@@ -455,6 +456,107 @@ try {
     }
   }
   check("no errors in the responsive run", page.errors.length === 0, page.errors.join(" | ").slice(0, 500));
+
+  console.log("\n8. The front page up close: table, titles, tiles, footer and what it loads");
+  await page.send("Network.setCacheDisabled", { cacheDisabled: true });
+  for (const [width, height, mobile] of three) {
+    const phone = width < 640;
+    const at = `${width}x${height}`;
+    await page.size(width, height, mobile);
+    await page.goto("/", { hard: true, delay: 1500 });
+    const loaded = await page.eval(`(() => {
+      const all = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')];
+      return { kb: Math.round(all.reduce((sum, e) => sum + e.transferSize, 0) / 1024), files: all.map((e) => new URL(e.name).pathname).filter((path) => path.startsWith('/nearhome/')) };
+    })()`);
+    console.log(`       ${at}: ${loaded.kb} KB loaded, page ${await page.eval("document.documentElement.scrollHeight")} pixels high`);
+    if (phone) check(`${at}: under 650 KB with an empty cache`, loaded.kb < 650, `${loaded.kb} KB`);
+    check(`${at}: loads neither the sheet of six pictures nor a font for another script`, loaded.files.length > 0 && !loaded.files.some((path) => /pages\.webp|devanagari|tamil|bengali/.test(path)), JSON.stringify(loaded.files));
+    const scenes = loaded.files.filter((path) => /scene/.test(path));
+    check(`${at}: loads one evening picture, the right one`, new Set(scenes).size === 1 && scenes[0] === (phone ? "/nearhome/scene-phone.webp" : "/nearhome/scene.webp"), JSON.stringify(scenes));
+    const m = await page.eval(`(() => {
+      const box = (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+      const lines = (e) => new Set([...(() => { const range = document.createRange(); range.selectNodeContents(e); return range.getClientRects(); })()].map((r) => Math.round(r.top / 8))).size;
+      const rows = [...document.querySelectorAll('.uses tbody tr:not(.uses-group)')].map((row) => {
+        const [name, text, link] = [row.children[0], row.children[1], row.children[2].firstElementChild];
+        return { height: row.getBoundingClientRect().height, lines: lines(text), under: link.getBoundingClientRect().top >= text.getBoundingClientRect().bottom - 1, right: text.getBoundingClientRect().left > name.getBoundingClientRect().left + 40, tap: link.getBoundingClientRect().height };
+      });
+      const card = document.querySelector('.uses-card');
+      return {
+        rows, table: box(card), wide: card.scrollWidth - card.clientWidth, font: parseFloat(getComputedStyle(document.querySelector('.uses td')).fontSize),
+        title: lines(document.querySelector('#steps span')), rays: [...document.querySelectorAll('#steps svg')].filter((e) => e.getClientRects().length).length,
+        tiles: [...document.querySelectorAll('section[aria-labelledby="languages"] li a')].map((e) => Math.round(e.getBoundingClientRect().height)),
+        footer: [...document.querySelectorAll('footer li')].map((e) => Math.round(e.getBoundingClientRect().top)),
+      };
+    })()`);
+    check(`${at}: the table has eleven rows, text of 17 pixels or more, and no sideways scroll`, m.rows.length === 11 && m.font >= 17 && m.wide <= 0 && m.table.width <= 1026, JSON.stringify(m));
+    check(`${at}: every link in the table is at least 40 pixels high`, m.rows.every((row) => row.tap >= 39.5), JSON.stringify(m.rows));
+    if (phone) check(`${at}: product left, what it does right, the link under it`, m.rows.every((row) => row.right && row.under), JSON.stringify(m.rows));
+    if (width === 1440) check(`${at}: each row of the table is one line`, m.rows.every((row) => row.lines === 1 && row.height < 56), JSON.stringify(m.rows));
+    check(`${at}: "One story, five steps" is one line, with rays only from the tablet on`, m.title === 1 && m.rays === (phone ? 0 : 2), `${m.title} lines, ${m.rays} rays`);
+    if (phone) check(`${at}: a story tile is about 230 pixels high`, m.tiles.length === 6 && Math.max(...m.tiles) <= 275, JSON.stringify(m.tiles));
+    check(`${at}: the footer links stand in ${phone ? "two rows of two" : "one row"}`, new Set(m.footer).size === (phone ? 2 : 1), JSON.stringify(m.footer));
+  }
+  await page.send("Network.setCacheDisabled", { cacheDisabled: false });
+
+  console.log("\n9. The walk's screens up close");
+  page.errors = [];
+  const over = "document.documentElement.scrollHeight - innerHeight";
+  for (const [width, height, mobile] of three) {
+    const at = `${width}x${height}`;
+    await page.size(width, height, mobile);
+    for (const path of ["/demo/story", "/demo/stories/monkey/story", "/demo/bedtime", "/demo/stories/monkey/bedtime"]) {
+      await page.goto(path, { hard: true, delay: 700 });
+      const more = await page.eval(over);
+      check(`${at} ${path}: fits the screen without scrolling`, more <= 0, `${more} pixels more`);
+    }
+    await page.goto("/demo/story", { hard: true, delay: 700 });
+    check(`${at} /demo/story: one note under the cards`, await page.eval("(document.body.innerText.match(/by Sarvam/g) || []).length === 1"));
+
+    await page.goto("/demo/call", { hard: true, delay: 700 });
+    if (width === 1440) {
+      const [heading, questions] = [await page.rect("h1"), await page.rect('section[aria-labelledby="what-to-ask"]')];
+      check(`${at} /demo/call: the questions begin level with "Call Nani"`, Math.abs(heading.top - questions.top) <= 6, `${heading.top} and ${questions.top}`);
+    }
+
+    await page.goto("/demo/try", { hard: true, delay: 700 });
+    const t = await page.eval(`(() => {
+      const of = (words) => [...document.querySelectorAll('h2, button')].find((e) => e.textContent.includes(words)).getBoundingClientRect();
+      const [voice, sample, notes] = [of('Use my voice'), of('sample recording'), of('Before you start')];
+      return { voice: voice.top, right: sample.right, notes: notes.top, notesLeft: notes.left, notesWidth: notes.width, two: sample.right - voice.left };
+    })()`);
+    check(`${at} /demo/try: the two choices come first and are larger than the small print`, width === 1440 ? t.notesLeft > t.right && t.two > t.notesWidth : t.voice < t.notes, JSON.stringify(t));
+
+    await page.goto("/demo/book", { hard: true, delay: 1200 });
+    const books = await page.eval(`[...document.querySelectorAll('main ul > li')].filter((e) => e.querySelector('h2')).map((e) => { const r = e.getBoundingClientRect(); return { title: e.querySelector('h2').textContent, english: e.querySelector('h2 + p[lang="en"]')?.textContent, top: Math.round(r.top), left: Math.round(r.left) }; })`);
+    const across = width < 768 ? 1 : width < 1280 ? 2 : 3;
+    check(`${at} /demo/book: ${across} beside each other, read from left to right`, books.length === 6 && books.every((book, i) => (i % across ? book.top === books[i - 1].top && book.left > books[i - 1].left : i === 0 || book.top > books[i - 1].top)), JSON.stringify(books));
+    check(`${at} /demo/book: five titles have their English under them`, books.filter((book) => book.english).length === 5, JSON.stringify(books));
+
+    await page.goto("/demo/grown-ups", { hard: true, delay: 700 });
+    const g = await page.eval(`(() => ({ hear: document.querySelector('button[aria-label="Hear Nani"]').getBoundingClientRect().top, before: [...document.querySelectorAll('main p.text-soft')].filter((e) => e.textContent.length > 40).map((e) => e.getBoundingClientRect().top), main: [...document.querySelectorAll('main .btn-grape')].map((e) => e.textContent.trim()) }))()`);
+    check(`${at} /demo/grown-ups: no note stands before the message, and "Call now" is the one main button`, g.before.every((top) => top > g.hear) && g.main.join() === "Call now", JSON.stringify(g));
+  }
+
+  await page.size(390, 844, true);
+  await page.goto("/demo/bedtime", { hard: true, delay: 900 });
+  const quiet = "[...document.querySelectorAll('header, nav')].map((e) => Number(getComputedStyle(e).opacity)).join()";
+  check("bedtime: the logo and the steps show before the story", (await page.eval(quiet)) === "1,1", await page.eval(quiet));
+  await page.click('button[aria-label="Listen to Nani"]');
+  await sleep(6500);
+  check("bedtime: they are gone while the voice plays", (await page.eval(quiet)) === "0,0", await page.eval(quiet));
+  await page.eval("document.activeElement?.blur()");
+  await page.key("Tab");
+  await sleep(900);
+  check("bedtime: a key brings them back", (await page.eval(quiet)) === "1,1", await page.eval(quiet));
+  await sleep(6000);
+  check("bedtime: then they go again", (await page.eval(quiet)) === "0,0", await page.eval(quiet));
+  await page.click('button[aria-label="Pause the story"]');
+  await sleep(900);
+  check("bedtime: the first tap only brings them back", (await page.eval(quiet)) === "1,1" && (await page.eval("!document.querySelector('audio').paused")), await page.eval(quiet));
+  await page.click('button[aria-label="Pause the story"]');
+  await sleep(6500);
+  check("bedtime: they stay while the story is paused", (await page.eval(quiet)) === "1,1" && (await page.eval("document.querySelector('audio').paused")), await page.eval(quiet));
+  check("no errors on these screens", page.errors.length === 0, page.errors.join(" | ").slice(0, 500));
 } catch (error) {
   failures.push("smoke stopped: " + (error?.stack || error));
   console.error(error);
