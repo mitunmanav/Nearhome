@@ -20,10 +20,10 @@ export function contentSecurityPolicy(
   const files = database ? ` ${database}` : "";
   // A local http address uses ws for its realtime connection; https uses wss.
   const connect = database ? ` ${database} ${database.replace(/^http/, "ws")}` : "";
-  // The practice call's package loads its sound processors from blob: addresses.
+  // The practice call's package loads its sound processors from blob: addresses, and from data: where a browser refuses those.
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""} blob:`,
+    `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""} blob: data:`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob:${files}`,
     `media-src 'self' data: blob:${files}`,

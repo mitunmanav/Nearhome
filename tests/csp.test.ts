@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
 import { contentSecurityPolicy } from "@/lib/csp";
@@ -13,7 +11,7 @@ describe("the page's content policy", () => {
     const map = directives(policy);
     expect(policy).not.toContain("'unsafe-eval'");
     expect(map.get("default-src")).toBe("'self'");
-    expect(map.get("script-src")).toBe("'self' 'unsafe-inline' blob:");
+    expect(map.get("script-src")).toBe("'self' 'unsafe-inline' blob: data:");
     expect(map.get("style-src")).toBe("'self' 'unsafe-inline'");
     expect(map.get("img-src")).toBe("'self' data: blob: https://abcdefgh.supabase.co");
     expect(map.get("media-src")).toBe("'self' data: blob: https://abcdefgh.supabase.co");
@@ -46,14 +44,7 @@ describe("the page's content policy", () => {
 
   it("allows eval only in development", () => {
     expect(contentSecurityPolicy("https://a.supabase.co", false)).not.toContain("'unsafe-eval'");
-    expect(contentSecurityPolicy("https://a.supabase.co", true)).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:");
-  });
-
-  it("lets scripts come from blob addresses, because the practice call's package asks for one before anything else", () => {
-    const code = readFileSync("node_modules/@sarvam/voice-agents-sdk/dist/interfaces/browser.js", "utf8");
-    const modules = [...code.matchAll(/addModule\((\w+)\)/g)].map((match) => match[1]);
-    expect(modules).toEqual(["blobUrl", "dataUrl"]);
-    expect(directives(contentSecurityPolicy(undefined, false)).get("script-src")).not.toContain("data:");
+    expect(contentSecurityPolicy("https://a.supabase.co", true)).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:");
   });
 
   it("is set for every page, with the other security headers and no store for the API", async () => {
