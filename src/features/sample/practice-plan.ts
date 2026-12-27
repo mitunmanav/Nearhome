@@ -26,7 +26,8 @@ export const practiceStartTimeoutMs = 12_000;
 export const practiceMessages = {
   microphone: "The microphone is off. Allow it for this page, then try again.",
   start: "The practice call couldn't start. Check the internet, then try again.",
-  full: "Visitors have used up today's tries. Come back tomorrow, or call on a second phone.",
+  full: "Visitors have used up today's tries. Come back tomorrow, or make a real call between two phones.",
+  busy: "Sarvam is very busy right now. Try again in a minute.",
   slow: "That was a lot in a short time. Take a break of half an hour, then go on. The sample family always works.",
 } as const;
 
@@ -112,10 +113,23 @@ export function practiceRateLimited(error: unknown): boolean {
   return Boolean(failed && (failed.name === "RateLimitError" || failed.statusCode === 429));
 }
 
+/**
+ * Why a call didn't start. Our own server names the problem in its answer, which the SDK puts into
+ * the error's message. A limit without such a name is Sarvam's own.
+ */
+export function practiceStartFailed(error: unknown): "slow" | "rate_limited" | "busy" | "failed" {
+  const said = error instanceof Error ? error.message : "";
+  const problem = (name: string) => new RegExp(`"problem"\\s*:\\s*"${name}"`).test(said);
+  if (problem("slow")) return "slow";
+  if (problem("full")) return "rate_limited";
+  return problem("busy") || practiceRateLimited(error) ? "busy" : "failed";
+}
+
 export type PracticeEndReason =
   | "mic_denied"
   | "rate_limited"
   | "slow"
+  | "busy"
   | "failed"
   | "service_end"
   | "timeout"
@@ -129,6 +143,7 @@ export type PracticeOutcome = { stage: "intro"; problem: string } | { stage: "do
 export function practiceEndOn(reason: PracticeEndReason, connected: boolean): PracticeOutcome {
   if (reason === "mic_denied") return { stage: "intro", problem: practiceMessages.microphone };
   if (reason === "slow") return { stage: "intro", problem: practiceMessages.slow };
+  if (reason === "busy") return { stage: "intro", problem: practiceMessages.busy };
   if (reason === "rate_limited") return { stage: "intro", problem: practiceMessages.full };
   if (reason === "timeout") return { stage: "intro", problem: practiceMessages.start };
   if (reason === "hang_up" || reason === "time_up" || reason === "left") return connected ? { stage: "done" } : { stage: "closed" };

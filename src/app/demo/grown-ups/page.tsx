@@ -8,7 +8,7 @@ import { ButtonLink } from "@/ui/button";
 
 export const metadata: Metadata = { title: "For grown-ups" };
 
-/** "For grown-ups", without an account. Nothing is saved, called or sent. */
+/** "For grown-ups", without an account. Nothing is saved or sent, and "Call now" is the call between a visitor's own two phones. */
 export default function SampleGrownUpsPage() {
   return (
     <SampleFrame>

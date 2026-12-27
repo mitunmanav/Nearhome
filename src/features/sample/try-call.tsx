@@ -150,7 +150,7 @@ function Caller({ address, invitation, here, onCall }: { address: string; invita
           </Button>
         </div>
       </Panel>
-      <ButtonLink href="/demo/call" look="quiet" className="justify-self-start md:col-span-2">
+      <ButtonLink href="/demo" look="quiet" className="justify-self-start md:col-span-2">
         Back to the sample family
       </ButtonLink>
     </div>

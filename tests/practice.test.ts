@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import SampleCallPage from "@/app/demo/call/page";
 import MyCallPage from "@/app/demo/mine/call/page";
 import { MyCall, practiceShown } from "@/features/sample/my-call";
-import { PracticeCall, stopPracticeAgent, withoutSignedAddressLogs } from "@/features/sample/practice";
+import { PracticeCall, PracticeIntro, stopPracticeAgent, withoutSignedAddressLogs } from "@/features/sample/practice";
 import {
   practiceApiKey,
   practiceBaseUrl,
@@ -24,6 +24,7 @@ import {
   practiceSeconds,
   practiceSecondsLeft,
   practiceShouldHangUp,
+  practiceStartFailed,
   practiceStartTimeoutMs,
   practiceVariables,
 } from "@/features/sample/practice-plan";
@@ -191,10 +192,23 @@ describe("how a practice call can end", () => {
     expect(practiceRateLimited(null)).toBe(false);
   });
 
+  it("tells our own full day and break apart from Sarvam's own limit", () => {
+    // The SDK puts the body of a failed answer into its message.
+    const failed = (body: string, name = "Error") => Object.assign(new Error(`Failed to get signed URL: ${body}`), { name });
+    expect(practiceStartFailed(failed('{"ok":false,"problem":"full"}', "RateLimitError"))).toBe("rate_limited");
+    expect(practiceStartFailed(failed('{"ok":false,"problem":"slow"}', "RateLimitError"))).toBe("slow");
+    expect(practiceStartFailed(failed('{"ok":false,"problem":"busy"}'))).toBe("busy");
+    expect(practiceStartFailed(failed("too many requests", "RateLimitError"))).toBe("busy");
+    expect(practiceStartFailed(failed('{"ok":false,"problem":"closed"}'))).toBe("failed");
+    expect(practiceStartFailed(null)).toBe("failed");
+  });
+
   it("picks the start screen with the right message, the end screen or no screen", () => {
     for (const connected of [false, true]) {
       expect(practiceEndOn("mic_denied", connected)).toEqual({ stage: "intro", problem: practiceMessages.microphone });
       expect(practiceEndOn("rate_limited", connected)).toEqual({ stage: "intro", problem: practiceMessages.full });
+      expect(practiceEndOn("slow", connected)).toEqual({ stage: "intro", problem: practiceMessages.slow });
+      expect(practiceEndOn("busy", connected)).toEqual({ stage: "intro", problem: "Sarvam is very busy right now. Try again in a minute." });
       expect(practiceEndOn("timeout", connected)).toEqual({ stage: "intro", problem: practiceMessages.start });
       expect(practiceEndOn("failed", connected)).toEqual(connected ? { stage: "done" } : { stage: "intro", problem: practiceMessages.start });
       expect(practiceEndOn("service_end", connected)).toEqual(connected ? { stage: "done" } : { stage: "intro", problem: practiceMessages.start });
@@ -204,7 +218,7 @@ describe("how a practice call can end", () => {
     }
     expect(practiceMessages.microphone).toBe("The microphone is off. Allow it for this page, then try again.");
     expect(practiceMessages.start).toBe("The practice call couldn't start. Check the internet, then try again.");
-    expect(practiceMessages.full).toBe("Visitors have used up today's tries. Come back tomorrow, or call on a second phone.");
+    expect(practiceMessages.full).toBe("Visitors have used up today's tries. Come back tomorrow, or make a real call between two phones.");
   });
 });
 
@@ -218,6 +232,23 @@ describe("the practice button and server pages", () => {
     expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: true, language: "hi-IN" }))).toContain("Practise the call");
     expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: false, language: "hi-IN" }))).toBe("");
     expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: true, language: "as-IN" }))).toBe("");
+  });
+
+  it("says who Asha is and where the voice goes, and starts only on a grown-up's tap", () => {
+    const html = renderToStaticMarkup(createElement(PracticeIntro, { teller: "Paati", problem: null, onStart: () => undefined, onClose: () => undefined })).replaceAll("&#x27;", "'");
+    expect(html).toMatch(/<h1[^>]*>Practise with Asha, a computer helper<\/h1>/);
+    expect(html).toContain("Asha isn't Paati.");
+    expect(html).toContain("Your voice goes to Sarvam, which may keep a recording.");
+    expect(html).toContain("For a grown-up, or a child with a grown-up.");
+    expect(html).toContain(">I'm a grown-up. Start</button>");
+    expect(html).not.toContain(">Start</button>");
+  });
+
+  it("offers the real call first when the practice is over, then the drawing", () => {
+    const ways = renderToStaticMarkup(find(SampleCallPage(), PracticeCall)?.props.ways as ReactElement);
+    expect(ways).toMatch(/href="\/demo\/ring"[^>]*>Call on a second phone<[\s\S]*href="\/demo\/draw"[^>]*>Draw the ending</);
+    expect(ways.match(/btn-grape/g)).toHaveLength(1);
+    expect(ways.indexOf("btn-grape")).toBeLessThan(ways.indexOf("Call on a second phone"));
   });
 
   it("shows practice only with the setting, a spoken language and the story's questions", () => {

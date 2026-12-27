@@ -29,7 +29,7 @@ type Props = {
   plan: { id: string; callAt: string } | null;
   /** The call screen for this grandparent. It offers the phone's own call where that is better. */
   callHref: string;
-  /** The sample family: nothing is saved, sent or called. */
+  /** The sample family: nothing is saved or sent. `callHref` leads to the call between a visitor's own two phones. */
   pretend?: { say: string; onPlan?: (callAt: string | null) => void };
 };
 
@@ -129,17 +129,10 @@ export function TeaserCard({ elder, teaser, times, plan, callHref, pretend }: Pr
         <>
           {teaser && <p className="mt-4 text-lg">The rest is on a call. Only {elder.name} tells it.</p>}
           <div className="mt-4 flex flex-wrap gap-3">
-            {pretend ? (
-              <Button onClick={() => setNote(`In a real family this opens the call screen and rings ${elder.name}. Nobody is rung here.`)} className="min-h-14 px-7 text-lg">
-                <PhoneMark size="size-6" />
-                Call now
-              </Button>
-            ) : (
-              <ButtonLink href={callHref} className="min-h-14 px-7 text-lg">
-                <PhoneMark size="size-6" />
-                Call now
-              </ButtonLink>
-            )}
+            <ButtonLink href={callHref} className="min-h-14 px-7 text-lg">
+              <PhoneMark size="size-6" />
+              Call now
+            </ButtonLink>
             {!planned && (
               <Button look="plain" aria-expanded={choosing} onClick={() => setChoosing(!choosing)} className="min-h-14 text-lg">
                 Call later

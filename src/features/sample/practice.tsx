@@ -15,10 +15,10 @@ import {
   practiceEndOn,
   practiceLanguageName,
   practiceLineLost,
-  practiceRateLimited,
   practiceSeconds,
   practiceSecondsLeft,
   practiceShouldHangUp,
+  practiceStartFailed,
   practiceStartTimeoutMs,
   type PracticeEndReason,
 } from "./practice-plan";
@@ -223,10 +223,7 @@ export function PracticeCall({ enabled, language, title, teller, questions, ways
       if (!mounted.current || mine !== session.current) stopPracticeAgent(agent);
     } catch (error) {
       if (!mounted.current || mine !== session.current) return;
-      const limited = practiceRateLimited(error);
-      // Our own 429 says in its JSON whether the day is full or this visitor should take a break.
-      const paused = limited && error instanceof Error && error.message.includes('"problem":"slow"');
-      endCall(paused ? "slow" : limited ? "rate_limited" : "failed");
+      endCall(practiceStartFailed(error));
     }
   };
 
@@ -360,26 +357,7 @@ export function PracticeCall({ enabled, language, title, teller, questions, ways
           }}
           className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-hidden border-0 bg-night p-0 text-day backdrop:bg-night"
         >
-          {stage === "intro" && (
-            <div className="animate-arrive flex size-full flex-col items-center justify-center-safe gap-6 overflow-y-auto bg-night px-6 py-8 text-center text-day short:gap-3 short:py-3">
-              <h1 id="practice-intro-title" className="max-w-[34ch] text-2xl leading-snug md:text-4xl short:text-xl">
-                You talk to a computer called Asha, not to {teller}. Your voice goes to Sarvam, and Sarvam may keep a recording. This is for a grown-up, or for a child with a grown-up.
-              </h1>
-              {problem && (
-                <p role="alert" className="max-w-[34ch] rounded-2xl bg-alarm/15 px-4 py-3 font-medium">
-                  {problem}
-                </p>
-              )}
-              <div className="flex w-full max-w-xs flex-col gap-3">
-                <Button data-main onClick={() => void begin()} className="min-h-16 text-xl">
-                  Start
-                </Button>
-                <Button look="light" onClick={close} className="min-h-13 text-lg">
-                  Not now
-                </Button>
-              </div>
-            </div>
-          )}
+          {stage === "intro" && <PracticeIntro teller={teller} problem={problem} onStart={() => void begin()} onClose={close} />}
 
           {stage === "live" && (
             <div className="animate-arrive flex size-full flex-col items-center justify-between gap-3 overflow-hidden bg-night px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-day short:grid short:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] short:grid-rows-[auto_minmax(0,1fr)_auto] short:items-center short:justify-normal short:gap-x-6 short:gap-y-2 short:px-6 short:py-4 short:text-left">
@@ -450,5 +428,36 @@ export function PracticeCall({ enabled, language, title, teller, questions, ways
         </dialog>
       )}
     </>
+  );
+}
+
+type IntroProps = { teller: string; problem: string | null; onStart: () => void; onClose: () => void };
+
+/** Says who Asha is and where the voice goes. Only a grown-up's tap starts the call. */
+export function PracticeIntro({ teller, problem, onStart, onClose }: IntroProps) {
+  return (
+    <div className="animate-arrive flex size-full flex-col items-center justify-center-safe gap-6 overflow-y-auto bg-night px-6 py-8 text-center text-day short:gap-3 short:py-3">
+      <h1 id="practice-intro-title" className="max-w-[22ch] text-3xl leading-tight md:text-5xl short:text-2xl">
+        Practise with Asha, a computer helper
+      </h1>
+      <div className="max-w-[40ch] text-lg text-day/85 md:text-xl short:text-base">
+        <p>Asha isn&apos;t {teller}.</p>
+        <p className="mt-1">Your voice goes to Sarvam, which may keep a recording.</p>
+        <p className="mt-3 font-semibold text-day short:mt-1">For a grown-up, or a child with a grown-up.</p>
+      </div>
+      {problem && (
+        <p role="alert" className="max-w-[34ch] rounded-2xl bg-alarm/15 px-4 py-3 font-medium">
+          {problem}
+        </p>
+      )}
+      <div className="flex w-full max-w-xs flex-col gap-3">
+        <Button data-main onClick={onStart} className="min-h-16 text-xl">
+          I&apos;m a grown-up. Start
+        </Button>
+        <Button look="light" onClick={onClose} className="min-h-13 text-lg">
+          Not now
+        </Button>
+      </div>
+    </div>
   );
 }

@@ -34,6 +34,17 @@ export function SampleCall({ teller, child, language, title, questions, picture,
       </ButtonLink>
     </div>
   );
+  // After the practice the real call comes first, because that is what was practised.
+  const afterPractice = (
+    <div className="flex flex-wrap items-center gap-3">
+      <ButtonLink href="/demo/ring" className="min-h-16 px-8 text-xl short:min-h-13">
+        Call on a second phone
+      </ButtonLink>
+      <ButtonLink href={draw} look="plain" className="min-h-13 px-7 text-lg short:min-h-12 short:text-base">
+        Draw the ending
+      </ButtonLink>
+    </div>
+  );
   const ways = (
     <div className="flex flex-col gap-2">
       {drawButton}
@@ -68,7 +79,7 @@ export function SampleCall({ teller, child, language, title, questions, picture,
 
         <AskQuestions teller={teller} language={language} questions={questions} />
 
-        <PracticeCall enabled={practice} language={language} title={title} teller={teller} questions={questions} ways={drawButton} />
+        <PracticeCall enabled={practice} language={language} title={title} teller={teller} questions={questions} ways={afterPractice} />
 
         {ways}
       </div>

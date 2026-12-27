@@ -59,11 +59,11 @@ function MyStoryCall({ mine, practice, questionsEnabled }: { mine: MyStory; prac
   const ready = practiceReady(practice, mine.story.language);
   const showPractice = practiceShown(practice, mine.story.language, shown);
 
-  const callButtons = (
+  const callButtons = (look: "main" | "plain") => (
     <div className="mt-1 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
       <ButtonLink
         href="/demo/ring?mine"
-        look={askShown || showPractice ? "plain" : "main"}
+        look={look}
         className="min-h-13 px-7 text-lg short:min-h-12 short:text-base"
       >
         Call on a second phone
@@ -79,7 +79,7 @@ function MyStoryCall({ mine, practice, questionsEnabled }: { mine: MyStory; prac
       <p className="max-w-[52ch] text-sm text-day/80">
         No AI joins the real call between two phones, and nothing is recorded.{showPractice ? " This is about the real call, not the practice." : ""}
       </p>
-      {callButtons}
+      {callButtons(askShown || showPractice ? "plain" : "main")}
       <p className="text-sm text-day/80">No phone is rung from this page itself. We don&apos;t tell the ending either. Your drawing stays in this browser.</p>
     </div>
   );
@@ -123,7 +123,7 @@ function MyStoryCall({ mine, practice, questionsEnabled }: { mine: MyStory; prac
           </div>
         ) : null}
 
-        <PracticeCall enabled={showPractice} language={mine.story.language} title={mine.story.title} teller={teller} questions={shown} ways={callButtons} look={askShown ? "plain" : "main"} />
+        <PracticeCall enabled={showPractice} language={mine.story.language} title={mine.story.title} teller={teller} questions={shown} ways={callButtons("main")} look={askShown ? "plain" : "main"} />
 
         {ways}
       </div>

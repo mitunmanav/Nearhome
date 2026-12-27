@@ -220,9 +220,8 @@ try {
   await page.eval(`document.querySelector('details').open = true`);
   const transcript = await page.eval("document.querySelector('details').innerText");
   check("sample transcript is readable", /You won.t believe what your uncle did at the wedding/.test(transcript) && /तुम्हारे मामा/.test(transcript), transcript.slice(0, 100));
-  await page.eval(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Call now').click()`);
-  await sleep(120);
-  check("Call now still explains the pretend call", await page.eval("/In a real family this opens the call screen/.test(document.body.innerText)"));
+  const callNow = await page.eval(`[...document.querySelectorAll('a')].find(a => a.textContent.trim() === 'Call now')?.getAttribute('href')`);
+  check("Call now leads to the call between two phones", callNow === "/demo/ring", String(callNow));
   await page.eval(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Call later').click()`);
   await sleep(250);
   const slotCount = await page.eval(`[...document.querySelectorAll('button')].filter(b => /^(Today|Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),/.test(b.textContent.trim())).length`);
