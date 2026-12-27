@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { Ask, type AskProps } from "@/features/ask/ask";
 import { Hoop } from "@/ui/art/hoop";
+import { ButtonLink } from "@/ui/button";
 import { PlayMark } from "@/ui/play-mark";
 
 import { BedtimeEnd } from "./bedtime-end";
@@ -60,6 +61,8 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
     play();
   };
 
+  /** In a sample story the cards come next, so the way to them is the main button. */
+  const walk = ask?.pretend === true;
   const button = `transition-[opacity,scale] duration-300 ${hidden ? "opacity-0" : ""}`;
   return (
     <div
@@ -110,7 +113,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
               onKeyDown={(event) => event.stopPropagation()}
               className="transition-opacity delay-700 duration-1000 starting:opacity-0"
             >
-              {ask && <Ask {...ask} teller={teller} bedtime={{ hidden }} />}
+              {ask && <Ask {...ask} teller={teller} bedtime={{ hidden }} withCall={!walk} />}
             </div>
           ) : (
             <p role="status" className="text-lg">
@@ -122,9 +125,15 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
       </main>
 
       <div className={`flex flex-wrap items-center justify-center gap-x-6 ${button}`}>
-        <Link href={back} className="inline-flex min-h-13 items-center px-4 text-day/80 underline underline-offset-4">
-          Story cards
-        </Link>
+        {walk ? (
+          <ButtonLink href={back} look={ended ? "main" : "light"} data-next="" className="min-h-14 px-8 text-lg short:min-h-12">
+            Story cards
+          </ButtonLink>
+        ) : (
+          <Link href={back} className="inline-flex min-h-13 items-center px-4 text-day/80 underline underline-offset-4">
+            Story cards
+          </Link>
+        )}
         {ended && more}
       </div>
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
 
 import { htmlLang } from "@/lib/languages";
+import { ButtonLink } from "@/ui/button";
 
 import { OwnVoice } from "./own-voice";
 import { voiceAddress, writtenQuestion, type Asked } from "./question";
@@ -18,7 +19,7 @@ export type AskProps = {
   send: () => Promise<boolean>;
   /** The call screen for this grandparent. */
   call: string;
-  /** For the sample family. It says that nothing is sent, and leaves WhatsApp out. */
+  /** For the sample stories. It says that nothing is sent, leaves WhatsApp out, and by day the call is the main button. */
   pretend?: boolean;
   /** For the sample family only: the story's language, so "And then?" can be heard aloud. */
   aloud?: { language: string };
@@ -76,6 +77,8 @@ export function Ask({ asked, nudge, send, call, teller, bedtime, pretend, aloud,
   const strong = `inline-flex min-h-16 items-center justify-center rounded-full px-8 text-xl font-semibold transition-transform active:scale-[0.97] ${bedtime ? "border-2 border-lamp text-day" : "bg-lamp text-[#300c43]"}`;
   const quiet = "inline-flex min-h-13 items-center font-semibold text-day underline underline-offset-4";
   const words = spoken ? writtenQuestion(spoken.language) : null;
+  const callFirst = pretend === true && !bedtime && withCall;
+  const askLook = callFirst ? "inline-flex min-h-13 items-center justify-center rounded-full border-2 border-day/60 px-6 font-semibold text-day transition-transform active:scale-[0.97]" : strong;
 
   return (
     <div className={`flex flex-col gap-2 text-lg ${bedtime ? "items-center lg:landscape:items-start" : "items-start"}`}>
@@ -104,8 +107,13 @@ export function Ask({ asked, nudge, send, call, teller, bedtime, pretend, aloud,
         </div>
       )}
 
+      {callFirst && (
+        <ButtonLink href={call} data-next="" className="min-h-16 px-8 text-xl">
+          Call {teller}
+        </ButtonLink>
+      )}
       {now === "no" && (
-        <button type="button" onClick={ask} className={`${strong} ${fades}`}>
+        <button type="button" onClick={ask} className={`${askLook} ${fades}`}>
           Ask {teller}
         </button>
       )}
@@ -126,7 +134,7 @@ export function Ask({ asked, nudge, send, call, teller, bedtime, pretend, aloud,
         </a>
       )}
       {/* Only opens the call screen. Nothing rings and no microphone goes on until the tap there. */}
-      {withCall && (
+      {withCall && !callFirst && (
         <Link href={call} className={`${quiet} ${fades}`}>
           Call {teller}
         </Link>

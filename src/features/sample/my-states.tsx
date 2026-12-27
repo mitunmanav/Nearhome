@@ -7,8 +7,8 @@ export function NoStory() {
       <h1 className="text-[2rem] leading-tight md:text-4xl">There is no story of yours in this browser yet.</h1>
       <div className="flex flex-wrap items-center gap-3">
         <ButtonLink href="/demo/try">Tell a story</ButtonLink>
-        <ButtonLink href="/demo" look="plain">
-          See the sample story
+        <ButtonLink href="/demo/bedtime" look="plain">
+          Hear the sample story
         </ButtonLink>
       </div>
     </div>

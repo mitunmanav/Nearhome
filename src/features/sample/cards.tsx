@@ -28,7 +28,7 @@ export function SampleCards() {
   const english: SpokenEnglish | undefined = sampleEnglish ? { cards, stop: audio.stop } : undefined;
   return (
     <>
-      <Deck story={sampleStory} url={sampleVoice?.url ?? null} cloth="peacock" pictures={pictures} ask={usePretendAsk(sampleStory.language)} bedtime={sampleVoice ? "/demo/bedtime" : undefined} draw="/demo/draw" english={english} more={<AnotherStory now="crow" />} />
+      <Deck story={sampleStory} url={sampleVoice?.url ?? null} cloth="peacock" pictures={pictures} ask={usePretendAsk(sampleStory.language)} bedtime={sampleVoice ? "/demo/bedtime" : undefined} english={english} more={<AnotherStory now="crow" />} />
       {audio.problem && (
         <p role="alert" className="mt-3 rounded-2xl bg-alarm/10 px-4 py-3 font-medium text-alarm">
           The English voice didn&apos;t play. Check the internet, then tap again.

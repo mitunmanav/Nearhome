@@ -27,7 +27,7 @@ export default function SampleGrownUpsPage() {
           <ButtonLink href="/demo/try" className="px-7">
             Try your own voice
           </ButtonLink>
-          <ButtonLink href="/demo" look="quiet">
+          <ButtonLink href="/" look="quiet">
             Back to the sample family
           </ButtonLink>
         </div>

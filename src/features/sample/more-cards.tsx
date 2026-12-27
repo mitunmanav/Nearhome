@@ -22,7 +22,6 @@ export function MoreCards({ story }: { story: MoreStory }) {
         cloth={clothOf(place)}
         pictures={pictures}
         bedtime={story.steps[0].href}
-        draw={story.steps[3].href}
         ask={ask}
         more={<AnotherStory now={story.id} />}
       />

@@ -7,6 +7,7 @@ import { clock } from "@/features/record/format";
 import { htmlLang } from "@/lib/languages";
 import { Button } from "@/ui/button";
 
+import { Choice, choiceLook, OneMicrophone } from "./call-room";
 import {
   practiceApiKey,
   practiceBaseUrl,
@@ -23,6 +24,7 @@ import {
   type PracticeEndReason,
 } from "./practice-plan";
 import type { Question } from "./questions";
+import { SampleWayOn } from "./way-on";
 
 /**
  * The SDK logs the signed call address, and anyone who reads that address can join the call.
@@ -80,14 +82,18 @@ type Props = {
   questions: Question[];
   /** The ways this page already offers to reach the real teller. */
   ways: ReactNode;
-  /** Main unless another button on the page is the main one. */
-  look?: "main" | "plain";
+  /** What the button says under its name. */
+  hint?: string;
+  /** For a story without questions yet: gets them first, and says whether they came. */
+  prepare?: () => Promise<boolean>;
+  /** True while they are on their way. */
+  waiting?: boolean;
 };
 
 type Stage = "closed" | "intro" | "live" | "done";
 
 /** Practise the call with Asha, a computer helper, for two minutes at most. */
-export function PracticeCall({ enabled, language, title, teller, questions, ways, look = "main" }: Props) {
+export function PracticeCall({ enabled, language, title, teller, questions, ways, hint = "With Asha, a computer helper.", prepare, waiting = false }: Props) {
   const [stage, setStage] = useState<Stage>("closed");
   const [agentState, setAgentState] = useState("connecting");
   const [deadline, setDeadline] = useState(0);
@@ -151,6 +157,13 @@ export function PracticeCall({ enabled, language, title, teller, questions, ways
     setStage("closed");
     setProblem(null);
   }, []);
+
+  const openIntro = async () => {
+    if (!questions.length && !(await prepare?.())) return;
+    if (!mounted.current) return;
+    setProblem(null);
+    setStage("intro");
+  };
 
   const begin = async () => {
     if (stage === "live" || !allowed) return;
@@ -332,17 +345,15 @@ export function PracticeCall({ enabled, language, title, teller, questions, ways
 
   return (
     <>
-      <Button
+      <button
         ref={triggerRef}
-        look={look}
-        onClick={() => {
-          setProblem(null);
-          setStage("intro");
-        }}
-        className="min-h-14 w-full px-8 text-xl sm:w-auto sm:self-start"
+        type="button"
+        onClick={() => void openIntro()}
+        disabled={waiting}
+        className={`${choiceLook} disabled:pointer-events-none disabled:opacity-60`}
       >
-        Practise the call
-      </Button>
+        <Choice icon={<OneMicrophone />} title="Practise on my own" text={hint} />
+      </button>
 
       {open && (
         <dialog
@@ -454,6 +465,7 @@ export function PracticeIntro({ teller, problem, onStart, onClose }: IntroProps)
         <Button data-main onClick={onStart} className="min-h-16 text-xl">
           I&apos;m a grown-up. Start
         </Button>
+        {problem && <SampleWayOn look="light" className="min-h-13 text-lg" />}
         <Button look="light" onClick={onClose} className="min-h-13 text-lg">
           Not now
         </Button>

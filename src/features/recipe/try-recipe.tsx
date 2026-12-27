@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Picture } from "@/features/draw/picture";
 import { languages } from "@/lib/languages";
 import { useLineAwake } from "@/lib/line-awake";
+import { SampleWayOn } from "@/features/sample/way-on";
 import { clothLook } from "@/ui/art/cloth";
 import { Hoop } from "@/ui/art/hoop";
 import { Place } from "@/ui/art/places";
@@ -138,6 +139,7 @@ export function TryRecipe({ samples }: { samples?: ReactNode }) {
             <img src={photo.url} alt="Your recipe" width={photo.picture.width} height={photo.picture.height} className="h-auto max-h-[46dvh] w-full rounded-2xl border-2 border-line bg-sheet object-contain" />
           )}
           {problem && <Problem>{says[problem]}</Problem>}
+          {problem && !photoInputProblems.includes(problem) && <SampleWayOn />}
           <p role="status" className="empty:hidden">
             {state === "sending" && "Reading the paper. This can take a minute."}
           </p>
@@ -156,7 +158,7 @@ export function TryRecipe({ samples }: { samples?: ReactNode }) {
               <Pick label="Choose a photo" busy={busy} onFile={take} />
             </>
           )}
-          <ButtonLink href="/demo" look="quiet">
+          <ButtonLink href="/" look="quiet">
             Back to the sample family
           </ButtonLink>
         </div>

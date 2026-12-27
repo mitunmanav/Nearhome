@@ -35,13 +35,13 @@ export function SampleBookNote({ more = moreStories }: { more?: readonly MoreSto
   const my = useMyStory();
   if (more.length > 0) {
     return (
-      <div className="mt-1 mb-5">
+      <div className="mt-1">
         <p className="text-soft">The sample stories are made up. Voice by Sarvam.</p>
       </div>
     );
   }
   return (
-    <div className="mt-1 mb-5 grid text-soft *:col-start-1 *:row-start-1">
+    <div className="mt-1 grid text-soft *:col-start-1 *:row-start-1">
       <p className={my ? "invisible" : ""}>{voiceNote}</p>
       <p className={my ? "" : "invisible"}>The crow story is a sample. Voice by Sarvam.</p>
     </div>

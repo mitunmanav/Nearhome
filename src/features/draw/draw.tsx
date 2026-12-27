@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type CSSProperties } from "react";
 
 import { oneAtATime, useSendAgain } from "@/lib/send-again";
-import { Button } from "@/ui/button";
+import { Button, ButtonLink } from "@/ui/button";
 import { Problem } from "@/ui/layout";
 
 import { Canvas } from "./canvas";
@@ -38,7 +38,7 @@ type Props = {
   /** For a grandparent who can't be called. The child draws what they think, and nothing asks about a call. */
   rests: boolean;
   send?: typeof sendDrawing;
-  /** The address of the family book. The sample family has its own. */
+  /** The address of the family book. The sample stories have their own, and can be walked on without drawing. */
   book?: string;
 };
 
@@ -145,7 +145,12 @@ export function Draw({ place, back, rests, send = sendDrawing, book }: Props) {
             <path d="m15 5-7 7 7 7" />
           </svg>
         </Link>
-        <h1 className="text-2xl md:text-4xl short:text-2xl">{rests ? "What happened next?" : "Draw the ending"}</h1>
+        <h1 className="min-w-0 text-2xl md:text-4xl short:text-2xl">{rests ? "What happened next?" : "Draw the ending"}</h1>
+        {book && (
+          <ButtonLink href={book} look={work ? "plain" : "main"} data-next="" className="ml-auto min-h-12 shrink-0 px-4! max-[374px]:text-sm">
+            Family book
+          </ButtonLink>
+        )}
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col gap-3 landscape:flex-row">

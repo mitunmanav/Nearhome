@@ -136,7 +136,7 @@ describe("the sample as it is now", () => {
   });
 
   it("points every new link at a real page", () => {
-    const links = [...mineSteps.map((step) => step.href), "/demo/try", "/demo", "/demo/ring?mine"];
+    const links = [...mineSteps.map((step) => step.href), "/demo/try", "/", "/demo/ring?mine"];
     for (const href of links) {
       const path = href.split(/[?#]/)[0].replace(/^\/+|\/+$/g, "");
       expect(existsSync(resolve(process.cwd(), "src/app", path, "page.tsx")), href).toBe(true);

@@ -15,7 +15,7 @@ import { MoreStoryCardsPage } from "@/app/demo/stories/[id]/story/page";
 import { Book } from "@/features/book/book";
 import { moreBookCovers, moreBookStories, SampleBookNote } from "@/features/sample/book";
 import { findMine, findSampleDrawing, forgetMine, forgetSampleDrawing, keepMine, keepSampleDrawing } from "@/features/sample/mine";
-import { MoreStoriesShelf } from "@/features/sample/more-shelf";
+import { LanguageShelf } from "@/features/sample/language-shelf";
 import { practiceLanguageName } from "@/features/sample/practice-plan";
 import { steps as crowSteps } from "@/features/sample/sample";
 import { joinStories, moreStories, storyRows, storyVoiceEntries, wholeVoice, type MoreStory } from "@/features/sample/stories";
@@ -189,8 +189,8 @@ describe("the other sample story pages", () => {
 
   it("renders the shared call page with this story's names, questions, picture and draw address", () => {
     const html = renderToStaticMarkup(createElement(MoreStoryCallPage, { story: monkey }));
-    expect(html).toContain(`Here ${monkey.teller} would pick up`);
-    expect(html).toContain(`${monkey.teller} tells ${monkey.child} the ending`);
+    expect(html).toMatch(new RegExp(`<h1[^>]*>Call ${monkey.teller}</h1>`));
+    expect(html).toContain(`Only ${monkey.teller} knows the ending.`);
     expect(html).toContain(monkey.english);
     expect(html).toContain(monkey.questions[0].text);
     expect(html).toContain(`href="/demo/stories/${monkey.id}/draw"`);
@@ -225,22 +225,23 @@ describe("the shelf and the family book with a pretend voice", () => {
   const more = pretendStories();
   const monkey = more.find((story) => story.id === "monkey") as MoreStory;
 
-  it("renders the shelf with tiles, its own titles and languages, and no crow names", () => {
-    const html = renderToStaticMarkup(createElement(MoreStoriesShelf, { stories: more }));
-    expect(html).toContain("More stories, in more languages");
+  it("renders the shelf with the crow first, own titles, tellers and languages", () => {
+    const html = renderToStaticMarkup(createElement(LanguageShelf, { stories: more }));
+    expect([...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual(["/demo/bedtime", ...more.map((story) => story.steps[0].href)]);
+    expect(html).toContain("Nani, Hindi");
     expect(html).toContain("The monkey and the crocodile");
     expect(html).toContain(monkey.story.title);
     expect(html).toContain('lang="ta"');
     expect(html).toContain(`${monkey.teller}, Tamil`);
     expect(html).toContain(`href="/demo/stories/${monkey.id}/bedtime"`);
-    expect(html).toContain("The families are made up. Voice by Sarvam.");
+    expect(html).toContain("Voice by Sarvam. The families are made up.");
     expect(html).toContain("grid-cols-2");
     expect(html).toContain("md:grid-cols-3");
-    expect(html).toContain("lg:grid-cols-5");
+    expect(html).toContain("xl:grid-cols-6");
     expect(html).toContain("short:grid-cols-3");
-    expect(html).not.toContain("Nani");
     expect(html).not.toContain("Meera");
-    expect(renderToStaticMarkup(createElement(MoreStoriesShelf, { stories: [] }))).toBe("");
+    // A story without a voice is not shown. The crow always is.
+    expect([...renderToStaticMarkup(createElement(LanguageShelf, { stories: [] })).matchAll(/<li/g)]).toHaveLength(1);
   });
 
   it("renders the other stories in the book after the crow, with cover, teller, day and voice", () => {
@@ -425,7 +426,7 @@ describe("the voices script", () => {
     expect(existsSync(join(dir, "public/sample/stories/monkey.wav"))).toBe(false);
     const text = out.join("\n");
     expect(text).not.toContain(key);
-    expect(text).toContain("Listen to each one on /demo before you commit.");
+    expect(text).toContain("Listen to each one on the front page before you commit.");
     expect(text).toMatch(/This makes 8 sounds and \d+ letters/);
 
     seen.length = 0;
@@ -504,6 +505,6 @@ describe("the voices script", () => {
     expect(text).toContain("lion");
     expect(text).toContain("didn't finish");
     expect(text).not.toContain(key);
-    expect(text).toContain("Listen to each one on /demo before you commit.");
+    expect(text).toContain("Listen to each one on the front page before you commit.");
   });
 });

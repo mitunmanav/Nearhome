@@ -15,7 +15,7 @@ import { moreStories } from "@/features/sample/stories";
 import { SampleGrownUps } from "@/features/teaser/sample";
 
 const { mine, drawings } = vi.hoisted(() => ({ mine: { now: null as unknown }, drawings: { mine: null as unknown } }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined }), usePathname: () => "/demo" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined }), usePathname: () => "/demo/book" }));
 vi.mock("@/features/teaser/actions", () => ({}));
 vi.mock("@/features/book/actions", () => ({ freshPicture: async () => null, freshStoryVoice: async () => null, removeDrawing: async () => false }));
 vi.mock("@/features/sample/my-story", async (original) => ({ ...(await original<typeof import("@/features/sample/my-story")>()), useMyStory: () => mine.now }));
@@ -66,7 +66,7 @@ describe("the ways on from a sample screen", () => {
 
   it("leads back from the call to the sample family", () => {
     const source = readFileSync(resolve(process.cwd(), "src/features/sample/try-call.tsx"), "utf8");
-    expect(source).toMatch(/<ButtonLink href="\/demo" [^>]*>\s*Back to the sample family/);
+    expect(source).toMatch(/<Link href="\/" [^>]*>\s*Back to the sample family/);
   });
 
   it("names Sarvam for the sample voices", () => {

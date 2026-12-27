@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { SampleCall } from "@/features/sample/call";
 import { SampleFrame } from "@/features/sample/frame";
 import { findMoreStory, moreStories, type MoreStory } from "@/features/sample/stories";
-import { storyPictures } from "@/features/sample/story-picture";
+import { GrandmotherPicture } from "@/features/sample/story-picture";
 
 export const dynamicParams = false;
 
@@ -25,16 +25,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export function MoreStoryCallPage({ story }: { story: MoreStory }) {
-  const { pictures } = storyPictures(story.story);
   return (
     <SampleFrame step="The call" steps={story.steps} heading={story.english}>
       {SampleCall({
         teller: story.teller,
-        child: story.child,
         language: story.story.language,
         title: story.story.title,
         questions: story.questions,
-        picture: pictures[0],
+        face: <GrandmotherPicture />,
+        ring: `/demo/ring?story=${story.id}`,
         draw: story.steps[3].href,
       })}
     </SampleFrame>

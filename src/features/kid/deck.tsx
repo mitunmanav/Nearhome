@@ -10,7 +10,7 @@ import { htmlLang } from "@/lib/languages";
 import type { Card, Word } from "@/lib/supabase/types";
 import { clothLook, type Cloth } from "@/ui/art/cloth";
 import { Hoop } from "@/ui/art/hoop";
-import { ButtonLink } from "@/ui/button";
+import { Button, ButtonLink } from "@/ui/button";
 import { Problem } from "@/ui/layout";
 import { PlayMark } from "@/ui/play-mark";
 
@@ -47,6 +47,8 @@ type Props = {
   more?: ReactNode;
 };
 
+/** The button between the two arrows. */
+const wide = "min-h-16 min-w-0 flex-1 text-lg max-[24rem]:px-3 sm:max-w-80 md:text-xl short:min-h-13";
 const tints = ["bg-sky", "bg-mint", "bg-lilac"];
 /** From this many letters on, a card's text is smaller on a phone, so that it fits without scrolling. */
 const longText = 100;
@@ -62,6 +64,8 @@ const longText = 100;
  *
  * `ask` is missing for the sample family, who has nobody to ask. It is null for a grandparent
  * who isn't to be asked or called. `draw` is the way to the drawing screen.
+ *
+ * In a sample story (`ask.pretend`) one button on every page leads on, and it says where to.
  */
 export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english, more }: Props) {
   const track = useRef<HTMLDivElement>(null);
@@ -70,6 +74,7 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english,
   const { lang, dir } = htmlLang(story.language);
   const last = 1 + story.cards.length + (story.words.length ? 1 : 0);
   const atEnd = page === last;
+  const walk = ask?.pretend === true;
   // On a short phone the picture steps back on the words page, so all three words fit.
   const onWords = story.words.length > 0 && page === last - 1;
   const card = story.cards[page - 1];
@@ -139,6 +144,11 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english,
         <Slide label="The story">
           <h1 className={`wrap-anywhere md:text-6xl lg:text-[3.6rem] short:text-3xl ${story.title.length > 40 ? "text-3xl" : "text-[2.6rem]"}`}>{story.title}</h1>
           <p className="mt-2 text-xl text-soft short:text-lg">{story.teller} tells it</p>
+          {walk && bedtime && (
+            <Link href={bedtime} className="mt-3 inline-flex min-h-12 items-center self-start font-semibold text-leaf underline underline-offset-4 hover:text-ink short:mt-1">
+              Listen at bedtime
+            </Link>
+          )}
         </Slide>
 
         {story.cards.map((card) => {
@@ -250,8 +260,18 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english,
       {/* What the page is for stands between the two arrows, always at the same place under the thumb. */}
       <div className="flex min-h-20 items-center justify-between gap-3 pt-3 md:px-8 md:pt-2 md:pb-8 landscape:col-start-2 short:min-h-0 short:px-4 short:pt-1 short:pb-0">
         <Step label="Back" flip hidden={page === 0} onClick={() => go(page - 1)} />
-        {page === 0 && bedtime && (
-          <ButtonLink href={bedtime} className="min-h-16 min-w-0 flex-1 text-lg max-[24rem]:px-3 sm:max-w-80 md:text-xl short:min-h-13">
+        {walk && page === 0 && (
+          <Button onClick={() => go(1)} data-next="" className={wide}>
+            Read the cards
+          </Button>
+        )}
+        {walk && onWords && (
+          <Button onClick={() => go(last)} data-next="" className={wide}>
+            And then?
+          </Button>
+        )}
+        {!walk && page === 0 && bedtime && (
+          <ButtonLink href={bedtime} className={wide}>
             Listen at bedtime
           </ButtonLink>
         )}
@@ -262,7 +282,7 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english,
             onClick={() => toggle(`card ${card.position}`, card.start_seconds, Math.min(card.end_seconds, story.stopAt))}
           />
         )}
-        <Step label="Next" hidden={atEnd} onClick={() => go(page + 1)} />
+        <Step label="Next" word={walk} hidden={atEnd || (walk && !card)} onClick={() => go(page + 1)} />
       </div>
     </div>
   );
@@ -291,15 +311,17 @@ function BigPlay({ on, label, onClick }: { on: boolean; label: string; onClick: 
   );
 }
 
-function Step({ label, flip = false, hidden, onClick }: { label: string; flip?: boolean; hidden: boolean; onClick: () => void }) {
+/** An arrow. With `word` its name stands beside it. */
+function Step({ label, word = false, flip = false, hidden, onClick }: { label: string; word?: boolean; flip?: boolean; hidden: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       aria-label={label}
       onClick={onClick}
       disabled={hidden}
-      className="grid size-14 shrink-0 place-items-center rounded-full border-2 border-current transition-[transform,opacity] duration-150 ease-settle active:scale-95 disabled:opacity-0 md:size-16 short:size-12"
+      className={`flex h-14 shrink-0 items-center justify-center gap-1 rounded-full border-2 border-current transition-[transform,opacity] duration-150 ease-settle active:scale-95 disabled:opacity-0 md:h-16 short:h-12 ${word ? "pr-2.5 pl-4 text-lg font-semibold" : "w-14 md:w-16 short:w-12"}`}
     >
+      {word && label}
       <svg viewBox="0 0 24 24" className={`size-7 ${flip ? "-scale-x-100" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="m9 5 7 7-7 7" />
       </svg>

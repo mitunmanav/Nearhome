@@ -2,10 +2,12 @@
 
 import { useCallback } from "react";
 
-import { Hoop } from "@/ui/art/hoop";
-import { ButtonLink, Button } from "@/ui/button";
-import { Waiting } from "@/ui/layout";
+import { NaniPicture } from "@/ui/art/scenes";
+import { Button } from "@/ui/button";
+import { Problem, Waiting } from "@/ui/layout";
 
+import { AfterPractice } from "./after-practice";
+import { CallRoom } from "./call-room";
 import { SampleFrame } from "./frame";
 import { NoStory } from "./my-states";
 import { keepQuestions, useMyStory, type MyStory } from "./my-story";
@@ -13,6 +15,7 @@ import { PracticeCall } from "./practice";
 import { practiceLanguageName } from "./practice-plan";
 import { AskQuestions, useVisitorQuestions, type Question } from "./questions";
 import { storyPictures } from "./story-picture";
+import { SampleWayOn } from "./way-on";
 
 /** Practice needs the page's setting and a language Voice Agents speaks. */
 export const practiceReady = (practice: boolean, language: string) => practice && Boolean(practiceLanguageName(language));
@@ -57,76 +60,61 @@ function MyStoryCall({ mine, practice, questionsEnabled }: { mine: MyStory; prac
   const shown: Question[] = questions?.questions ?? [];
   const askShown = questionsEnabled && Boolean(mine.signature) && !questions;
   const ready = practiceReady(practice, mine.story.language);
-  const showPractice = practiceShown(practice, mine.story.language, shown);
+  const mayPractise = practiceShown(practice, mine.story.language, shown) || (ready && askShown);
+  const ring = "/demo/ring?mine";
+  const draw = "/demo/mine/draw";
 
-  const callButtons = (look: "main" | "plain") => (
-    <div className="mt-1 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
-      <ButtonLink
-        href="/demo/ring?mine"
-        look={look}
-        className="min-h-13 px-7 text-lg short:min-h-12 short:text-base"
-      >
-        Call on a second phone
-      </ButtonLink>
-      <ButtonLink href="/demo/mine/draw" look="light" className="min-h-13 px-7 text-lg short:min-h-12 short:text-base">
-        I&apos;m alone, draw the ending
-      </ButtonLink>
-    </div>
-  );
-
-  const ways = (
-    <div className="flex flex-col gap-2">
-      <p className="max-w-[52ch] text-sm text-day/80">
-        No AI joins the real call between two phones, and nothing is recorded.{showPractice ? " This is about the real call, not the practice." : ""}
+  const help = questions ? (
+    <AskQuestions teller={teller} language={mine.story.language} questions={questions.questions} />
+  ) : askShown ? (
+    <section aria-labelledby="what-to-ask" className="flex min-w-0 flex-col items-start gap-3 rounded-3xl bg-sheet p-5 text-ink md:p-7 short:p-3">
+      <h2 id="what-to-ask" className="text-lg wrap-anywhere md:text-xl short:text-base">
+        What will you ask {teller}?
+      </h2>
+      <p className="max-w-[48ch] text-soft">
+        Sarvam&apos;s helper reads your story&apos;s text and the name {teller}, and suggests three questions.
       </p>
-      {callButtons(askShown || showPractice ? "plain" : "main")}
-      <p className="text-sm text-day/80">No phone is rung from this page itself. We don&apos;t tell the ending either. Your drawing stays in this browser.</p>
-    </div>
-  );
+      <Button look="plain" onClick={() => void request()} disabled={busy}>
+        {busy ? "Asking for questions" : "What can I ask?"}
+      </Button>
+      {busy && (
+        <p role="status" className="text-sm text-soft">
+          Asking Sarvam&apos;s helper. This can take a minute.
+        </p>
+      )}
+      {problem && (
+        <>
+          <Problem>{problem}</Problem>
+          <SampleWayOn />
+        </>
+      )}
+    </section>
+  ) : null;
 
   return (
     <SampleFrame step="The call" mine>
-      <div aria-hidden="true" className="fixed inset-0 -z-10 bg-night" />
-      <div data-night className="flex flex-1 flex-col gap-4 text-day md:gap-5 short:gap-2">
-        <div className="flex items-center gap-4 md:gap-6 short:gap-3">
-          <Hoop dark className="w-20 shrink-0 sm:w-24 md:w-36 short:w-16">
-            {pictures[0]}
-          </Hoop>
-          <div className="min-w-0 max-w-[44ch]">
-            <h1 className="text-[2rem] leading-[1.05] md:text-5xl lg:text-[3.2rem] short:text-2xl">Only {teller} knows the ending.</h1>
-            <p className="mt-2 text-sm text-day/85 md:text-base short:mt-1 short:text-sm">
-              In a real family this rings the grandparent&apos;s phone. {teller} tells the ending, and nobody else listens.
-            </p>
-          </div>
-        </div>
-
-        {questions ? (
-          <AskQuestions teller={teller} language={mine.story.language} questions={questions.questions} />
-        ) : questionsEnabled && mine.signature ? (
-          <div className="flex flex-col items-start gap-2">
-            <p className="max-w-[48ch] text-sm text-day/80">
-              Sarvam&apos;s helper reads your story&apos;s text and the name {teller}, and suggests three questions.{ready ? " Then you can practise the call." : ""}
-            </p>
-            <Button onClick={() => void request()} disabled={busy} className="min-h-13 px-6 text-lg">
-              {busy ? "Asking for questions" : "What can I ask?"}
-            </Button>
-            {busy && (
-              <p role="status" className="text-sm text-day/80">
-                Asking Sarvam&apos;s helper. This can take a minute.
-              </p>
-            )}
-            {problem && (
-              <p role="alert" className="rounded-2xl bg-alarm/15 px-4 py-3 font-medium text-day">
-                {problem}
-              </p>
-            )}
-          </div>
-        ) : null}
-
-        <PracticeCall enabled={showPractice} language={mine.story.language} title={mine.story.title} teller={teller} questions={shown} ways={callButtons("main")} look={askShown ? "plain" : "main"} />
-
-        {ways}
-      </div>
+      <CallRoom
+        teller={teller}
+        face={mine.sampleVoice ? <NaniPicture /> : pictures[0]}
+        ring={ring}
+        draw={draw}
+        practice={
+          mayPractise && (
+            <PracticeCall
+              enabled
+              language={mine.story.language}
+              title={mine.story.title}
+              teller={teller}
+              questions={shown}
+              ways={<AfterPractice ring={ring} draw={draw} />}
+              hint={shown.length ? undefined : "With Asha, a computer helper. First Sarvam reads your story for three questions."}
+              prepare={request}
+              waiting={busy}
+            />
+          )
+        }
+        help={help}
+      />
     </SampleFrame>
   );
 }

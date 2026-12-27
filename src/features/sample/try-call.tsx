@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { z } from "zod";
 
@@ -13,15 +14,44 @@ import { fetchServers } from "@/features/call/relay-list";
 import { useRoom } from "@/features/call/use-room";
 import { Hoop } from "@/ui/art/hoop";
 import { NaniPicture } from "@/ui/art/scenes";
-import { Button, ButtonLink } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Qr } from "@/ui/qr";
 
-import { child, sampleStory, storyId, teller } from "./sample";
+import { child as meeraName, sampleQuestions, sampleStory, storyId, teller as naniName } from "./sample";
+import { findMoreStory } from "./stories";
+
+/** Whose call it is. Both phones know it from the address, so both show the same two names. */
+type Family = { teller: string; child: string; story: { id: string; title: string }; drawAt: string; asks: string; search: string };
+
+const crowFamily: Family = {
+  teller: naniName,
+  child: meeraName,
+  story: { id: storyId, title: sampleStory.title },
+  drawAt: "/demo/draw",
+  asks: sampleQuestions[1].english,
+  search: "",
+};
+
+/** `?story=` names another sample story, and `?mine` the visitor's own, which only its own browser knows. */
+export function familyOf(search: string): Family {
+  const asked = new URLSearchParams(search);
+  const more = findMoreStory(asked.get("story") ?? "");
+  if (more) {
+    return {
+      teller: more.teller,
+      child: more.child,
+      story: { id: more.id, title: more.english },
+      drawAt: more.steps[3].href,
+      asks: more.questions[1]?.english ?? "",
+      search: `?story=${more.id}`,
+    };
+  }
+  return asked.has("mine") ? { ...crowFamily, drawAt: "/demo/mine/draw", asks: "" } : crowFamily;
+}
 
 /** Made-up members, the same on every phone. */
 const meera = "00000000-0000-4000-8000-00000000c11d";
 const nani = "00000000-0000-4000-8000-0000000e1de5";
-const names = { [meera]: child, [nani]: teller };
 
 const roomKey = "nearhome-try-call";
 const never = () => () => undefined;
@@ -50,9 +80,9 @@ const onHash = (changed: () => void) => {
 export function TryCall() {
   const asked = useSyncExternalStore(onHash, askedRoom, () => null);
   const own = useSyncExternalStore(never, ownRoom, () => null);
-  const mine = useSyncExternalStore(never, () => new URLSearchParams(window.location.search).has("mine"), () => false);
+  const search = useSyncExternalStore(never, () => window.location.search, () => "");
   if (asked === null || own === null) return <div className="flex-1" />;
-  return asked ? <Phone key={asked} room={asked} side="elder" /> : <Phone key={own} room={own} side="family" mine={mine} />;
+  return asked ? <Phone key={asked} room={asked} side="elder" search={search} /> : <Phone key={own} room={own} side="family" search={search} />;
 }
 
 /** Says so when the other phone shows up, and answers its hello, so that both know in either order. */
@@ -70,10 +100,12 @@ function noticing(open: OpenLine, side: Side, seen: () => void): OpenLine {
   };
 }
 
-export function Phone({ room, side, openLine = tryLine, mine = false }: { room: string; side: Side; openLine?: OpenLine; mine?: boolean }) {
+export function Phone({ room, side, openLine = tryLine, search = "" }: { room: string; side: Side; openLine?: OpenLine; search?: string }) {
+  const family = useMemo(() => familyOf(search), [search]);
+  const { teller, child } = family;
   const [here, setHere] = useState(false);
   const [open] = useState(() => noticing(openLine, side, () => setHere(true)));
-  const address = `${window.location.origin}/demo/ring#${room}`;
+  const address = `${window.location.origin}/demo/ring${family.search}#${room}`;
   const call = useMemo<CallProps>(
     () => ({
       elderId: room,
@@ -81,12 +113,12 @@ export function Phone({ room, side, openLine = tryLine, mine = false }: { room: 
       me: side === "family" ? meera : nani,
       language: "en-IN",
       name: side === "family" ? teller : child,
-      names,
+      names: { [meera]: child, [nani]: teller },
       invitation: `Open this and you are ${teller}, a grandmother in a sample story. Then I call you: ${address}`,
-      endings: [{ id: storyId, title: sampleStory.title }],
-      drawAt: mine ? "/demo/mine/draw" : "/demo/draw",
+      endings: [family.story],
+      drawAt: family.drawAt,
     }),
-    [room, side, address, mine],
+    [room, side, address, family, teller, child],
   );
   const line = useRoom({ elderId: room, side, me: call.me, openLine: open, servers: visitorServers });
   if (!line) return null;
@@ -107,12 +139,12 @@ export function Phone({ room, side, openLine = tryLine, mine = false }: { room: 
   return (
     <>
       <Incoming {...line} call={call} />
-      {side === "family" ? <Caller address={address} invitation={call.invitation ?? ""} here={here} onCall={line.room.call} /> : <Answerer />}
+      {side === "family" ? <Caller family={family} address={address} invitation={call.invitation ?? ""} here={here} onCall={line.room.call} /> : <Answerer family={family} />}
     </>
   );
 }
 
-function Caller({ address, invitation, here, onCall }: { address: string; invitation: string; here: boolean; onCall: () => void }) {
+function Caller({ family: { teller, child, drawAt }, address, invitation, here, onCall }: { family: Family; address: string; invitation: string; here: boolean; onCall: () => void }) {
   const [copied, setCopied] = useState(false);
   const copy = () => void navigator.clipboard.writeText(address).then(() => setCopied(true), () => undefined);
   return (
@@ -150,14 +182,23 @@ function Caller({ address, invitation, here, onCall }: { address: string; invita
           </Button>
         </div>
       </Panel>
-      <ButtonLink href="/demo" look="quiet" className="justify-self-start md:col-span-2">
-        Back to the sample family
-      </ButtonLink>
+      {/* Nobody may be stuck here for want of a second phone. */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 md:col-span-2">
+        <p>
+          No second phone?{" "}
+          <Link href={drawAt} className="inline-flex min-h-12 items-center font-semibold text-leaf underline underline-offset-4 hover:text-ink">
+            Go on with the story
+          </Link>
+        </p>
+        <Link href="/" className="inline-flex min-h-12 items-center font-semibold text-leaf underline underline-offset-4 hover:text-ink">
+          Back to the sample family
+        </Link>
+      </div>
     </div>
   );
 }
 
-function Answerer() {
+function Answerer({ family: { teller, child, asks } }: { family: Family }) {
   // Browsers let a page make a sound only after a tap, so without one the phone can't ring.
   const [ready, setReady] = useState(false);
   return (
@@ -166,7 +207,7 @@ function Answerer() {
       <div>
         <h1 className="text-[2.3rem] leading-[1.05] md:text-5xl lg:text-6xl short:text-4xl">You are {teller} now</h1>
         <p className="mt-3 max-w-[44ch] text-lg text-soft">
-          {child} heard your story, but not the ending. Tell it on the phone, in your own words. No story in mind? How did the thirsty crow get to the water?
+          {child} heard your story, but not the ending. Tell it on the phone, in your own words.{asks && ` No story in mind? ${asks}`}
         </p>
         <div className="mt-6 flex flex-col items-start gap-3">
           {!ready && (

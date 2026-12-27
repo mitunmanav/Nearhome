@@ -12,28 +12,49 @@ import { tryProblems } from "./try-limits";
 
 export type Question = { text: string; romanised: string; english: string };
 
-const tints = ["bg-sky", "bg-mint", "bg-lilac"];
-
-/** Three questions to ask the teller, as rows like the words on the cards. */
+/** Three questions to ask the teller, one at a time. All of them hold the place, so nothing moves from one to the next. */
 export function AskQuestions({ teller, language, questions }: { teller: string; language: string; questions: Question[] }) {
+  const [at, setAt] = useState(0);
   const { lang, dir } = htmlLang(language);
+  const arrow = "grid size-12 shrink-0 place-items-center rounded-full border-2 border-current transition-transform active:scale-95 disabled:opacity-35";
   return (
-    <section aria-labelledby="what-to-ask" className="min-w-0">
-      <h2 id="what-to-ask" className="text-2xl leading-tight wrap-anywhere md:text-3xl short:text-xl">
+    <section aria-labelledby="what-to-ask" className="min-w-0 rounded-3xl bg-sheet p-5 text-ink md:p-7 short:p-3">
+      <h2 id="what-to-ask" className="text-lg wrap-anywhere text-soft md:text-xl short:text-base">
         What will you ask {teller}?
       </h2>
-      <ol className="mt-3 grid grid-cols-1 gap-2 md:mt-4 md:gap-3 lg:grid-cols-3">
+      <ol aria-live="polite" className="mt-2 grid *:col-start-1 *:row-start-1 md:mt-3">
         {questions.map((question, i) => (
-          <li key={i} className={`rounded-3xl px-4 py-2.5 text-ink md:px-5 md:py-3 ${tints[i % tints.length]}`}>
-            <p lang={lang} dir={dir} className="text-lg leading-snug font-bold wrap-anywhere md:text-2xl short:text-base">
+          <li key={i} className={i === at ? "" : "invisible"}>
+            <p lang={lang} dir={dir} className="text-xl leading-snug font-bold wrap-anywhere md:text-3xl short:text-lg">
               {question.text}
             </p>
-            <p className="text-sm leading-snug text-soft wrap-anywhere md:text-base">{question.romanised}</p>
-            <p className="text-sm leading-snug text-soft wrap-anywhere md:text-base">{question.english}</p>
+            <p className="mt-0.5 leading-snug text-soft wrap-anywhere">{question.romanised}</p>
+            <p className="leading-snug text-soft wrap-anywhere">{question.english}</p>
           </li>
         ))}
       </ol>
+      {questions.length > 1 && (
+        <div className="mt-3 flex items-center justify-between gap-3 short:mt-1">
+          <button type="button" aria-label="Question before" disabled={at === 0} onClick={() => setAt(at - 1)} className={arrow}>
+            <Point flip />
+          </button>
+          <p className="text-sm text-soft tabular-nums">
+            {at + 1} of {questions.length}
+          </p>
+          <button type="button" aria-label="Next question" disabled={at === questions.length - 1} onClick={() => setAt(at + 1)} className={arrow}>
+            <Point />
+          </button>
+        </div>
+      )}
     </section>
+  );
+}
+
+function Point({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`size-6 ${flip ? "-scale-x-100" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m9 5 7 7-7 7" />
+    </svg>
   );
 }
 
@@ -127,18 +148,23 @@ export function useVisitorQuestions({
     };
   }, []);
 
-  const request = useCallback(async () => {
-    if (!signature || !shouldAskQuestions({ signature, kept: questions, busy: asking.current })) return;
+  /** Says whether there are questions now. */
+  const request = useCallback(async (): Promise<boolean> => {
+    if (!signature || !shouldAskQuestions({ signature, kept: questions, busy: asking.current })) return Boolean(questions);
     asking.current = true;
     setBusy(true);
     setProblem(null);
     const result = await ask(story, signature);
-    if (!alive.current) return;
+    if (!alive.current) return false;
     asking.current = false;
     setBusy(false);
-    if (!result.ok) return setProblem(questionSays[result.problem]);
+    if (!result.ok) {
+      setProblem(questionSays[result.problem]);
+      return false;
+    }
     setQuestions(result.answer);
     await save(result.answer).catch(() => undefined);
+    return true;
   }, [ask, questions, save, signature, story]);
 
   return { questions, busy, problem, request };

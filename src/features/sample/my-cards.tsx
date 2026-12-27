@@ -46,7 +46,6 @@ function MyStoryCards({ mine }: { mine: MyStory }) {
         cloth={cloth}
         pictures={pictures}
         bedtime="/demo/mine/bedtime"
-        draw="/demo/mine/draw"
         ask={ask}
         english={english}
       />

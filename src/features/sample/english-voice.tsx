@@ -11,6 +11,7 @@ import { Button } from "@/ui/button";
 import { keepEnglish, type EnglishSound } from "./my-story";
 import { mostVoiceCards, mostVoiceLetters, mostSoundBytes } from "./visitor-story";
 import { tryProblems } from "./try-limits";
+import { SampleWayOn } from "./way-on";
 
 type EnglishCard = { position?: number; text_original?: string; text_english: string | null };
 
@@ -391,6 +392,7 @@ export function EnglishConsent({
               <Button look="plain" onClick={onClose} className="min-h-13 text-lg">
                 Not now
               </Button>
+              {problem && <SampleWayOn />}
             </div>
           </>
         )}

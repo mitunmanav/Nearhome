@@ -14,9 +14,12 @@ import { useLineAwake } from "@/lib/line-awake";
 import { Button, ButtonLink } from "@/ui/button";
 import { Field, Select } from "@/ui/field";
 import { Problem } from "@/ui/layout";
+import { PlayMark } from "@/ui/play-mark";
 
+import { OneMicrophone } from "./call-room";
 import { findStory, keepStory } from "./my-story";
 import { longestTrySeconds, mostBytes, tryReply, type TryProblem } from "./try-limits";
+import { SampleWayOn } from "./way-on";
 
 export const says: Record<TryProblem | "offline" | "sample" | "short" | "empty" | "type" | "big" | "unreadable" | "long" | "file_short", string> = {
   closed: "Trying your own story isn't open right now. The sample story still works.",
@@ -45,6 +48,11 @@ const usualName = "Nani";
 
 const nothing = () => undefined;
 
+/** Two ways of the same size. */
+const way =
+  "flex min-w-0 flex-col items-center gap-2 rounded-3xl border-2 bg-sky px-3 py-5 text-center text-ink transition-[transform,border-color] duration-150 ease-settle hover:border-leaf active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 md:py-7";
+const wayIcon = "grid size-14 place-items-center rounded-full bg-lamp text-[#300c43] md:size-16";
+
 /** A visitor tells half a story and sees its cards. The recording and cards stay in this browser. */
 export function TryStory() {
   const router = useRouter();
@@ -56,7 +64,10 @@ export function TryStory() {
   const [checking, setChecking] = useState(false);
   const [problem, setProblem] = useState<keyof typeof says | null>(null);
   const [haveStory, setHaveStory] = useState(false);
-  const [sampleVoice, setSampleVoice] = useState(false);
+  /** Where the recording on this page came from. */
+  const [from, setFrom] = useState<"voice" | "sample" | "file">("voice");
+  /** True once a visitor chose their own voice, which shows the questions and the consent. */
+  const [own, setOwn] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -69,7 +80,7 @@ export function TryStory() {
   }, []);
 
   const done = useCallback((next: Take) => {
-    setSampleVoice(false);
+    setFrom("voice");
     if (next.seconds < shortestSeconds) return setProblem("short");
     setTake(next);
   }, []);
@@ -79,17 +90,17 @@ export function TryStory() {
   const begin = () => {
     setTake(null);
     setProblem(null);
-    setSampleVoice(false);
+    setFrom("voice");
     void recorder.start();
   };
 
   const takeFile = async (file: File) => {
     setProblem(null);
-    setSampleVoice(false);
     setChecking(true);
     const result = await checkAudioFile(file, { mostBytes, shortestSeconds, longestSeconds: longestTrySeconds }, soundLength);
     setChecking(false);
     if (!result.ok) return setProblem(fileProblems[result.problem]);
+    setFrom("file");
     setTake(result.take);
   };
 
@@ -103,7 +114,7 @@ export function TryStory() {
       const file = new File([await response.blob()], "try-nani.mp3", { type: "audio/mpeg" });
       const result = await checkAudioFile(file, { mostBytes, shortestSeconds, longestSeconds: longestTrySeconds }, soundLength);
       if (!result.ok) return setProblem(fileProblems[result.problem]);
-      setSampleVoice(true);
+      setFrom("sample");
       setTake(result.take);
     } catch {
       setProblem("sample");
@@ -124,13 +135,34 @@ export function TryStory() {
         setBusy(false);
         return;
       }
-      await keepStory({ ...reply.story, teller: name.trim() || usualName, language }, take.sound, { signature: reply.signature, sampleVoice });
+      await keepStory({ ...reply.story, teller: name.trim() || usualName, language }, take.sound, { signature: reply.signature, sampleVoice: from === "sample" });
       router.push("/demo/mine/story");
     } catch (error) {
       setProblem(error instanceof Error && error.name === "TimeoutError" ? "busy" : "offline");
       setBusy(false);
     }
   };
+
+  const otherWay = () => {
+    setTake(null);
+    setProblem(null);
+    setFrom("voice");
+  };
+
+  const still = checking || recorder.state === "asking";
+  // Before a recording of one's own, and beside a file. The sample's language and teller are known.
+  const fields = (
+    <>
+      <Select label="Your language" value={language} onChange={(event) => setLanguage(event.target.value)}>
+        {languages.map((l) => (
+          <option key={l.code} value={l.code}>
+            {l.english === l.native ? l.english : `${l.english}, ${l.native}`}
+          </option>
+        ))}
+      </Select>
+      <Field label="What would a child call you?" hint="Shown on the cards. Sarvam gets it only when you ask for questions or practise the call." value={name} maxLength={40} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+    </>
+  );
 
   if (recorder.state === "recording") {
     return (
@@ -183,6 +215,7 @@ export function TryStory() {
         {take ? (
           <div className="animate-arrive flex flex-col gap-4">
             <Listen key={take.seconds} recording={take} text={text} />
+            {from === "file" && !busy && fields}
             {problem && <Problem>{says[problem]}</Problem>}
             {busy ? (
               // Exactly as tall as the two buttons underneath, so the page never moves while it waits.
@@ -203,50 +236,70 @@ export function TryStory() {
                     {problem ? "Try again" : makeCardsLabel}
                   </Button>
                 )}
-                <Button look="quiet" onClick={begin}>
-                  {text.again}
-                </Button>
+                {problem && <SampleWayOn />}
+                {/* The microphone goes on again only for somebody who has agreed to it. */}
+                {from === "voice" ? (
+                  <Button look="quiet" onClick={begin}>
+                    {text.again}
+                  </Button>
+                ) : (
+                  <Button look="quiet" onClick={otherWay}>
+                    Choose another way
+                  </Button>
+                )}
               </>
             )}
           </div>
         ) : (
           <>
-            <Select label="Your language" value={language} onChange={(event) => setLanguage(event.target.value)}>
-              {languages.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.english === l.native ? l.english : `${l.english}, ${l.native}`}
-                </option>
-              ))}
-            </Select>
-            <Field label="What would a child call you?" hint="Shown on the cards. Sarvam gets it only when you ask for questions or practise the call." value={name} maxLength={40} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" aria-expanded={own} disabled={still} onClick={() => setOwn(true)} className={`${way} ${own ? "border-leaf" : "border-line"}`}>
+                <span aria-hidden="true" className={wayIcon}>
+                  <OneMicrophone />
+                </span>
+                <span className="font-heading text-lg leading-tight font-bold md:text-xl">Use my voice</span>
+                <span className="text-sm leading-snug text-soft">Up to 28 seconds, in your own language.</span>
+              </button>
+              <button type="button" disabled={still} onClick={() => void takeSample()} className={`${way} border-line`}>
+                <span aria-hidden="true" className={wayIcon}>
+                  <PlayMark playing={false} />
+                </span>
+                <span className="font-heading text-lg leading-tight font-bold md:text-xl">Use Nani&apos;s sample recording</span>
+                <span className="text-sm leading-snug text-soft">No microphone needed. In Hindi, voice by Sarvam.</span>
+              </button>
+            </div>
             {recorder.state === "blocked" && <Problem>{text.noMic}</Problem>}
             {problem && <Problem>{says[problem]}</Problem>}
-            <p className="text-sm text-soft md:hidden">This is for a grown-up. Your recording goes to Sarvam.</p>
-            <Button onClick={begin} disabled={recorder.state === "asking" || checking} className="min-h-16 py-2 text-xl">
-              I&apos;m a grown-up and I agree. Start
-            </Button>
-            <Button look="plain" onClick={() => void takeSample()} disabled={checking || recorder.state === "asking"}>
-              Use Nani&apos;s sample recording
-            </Button>
-            <p className="text-sm text-soft">No microphone? This one tells a story in Hindi. Voice by Sarvam.</p>
-            <p className="text-sm text-soft">Or choose a recording you already have: MP3, M4A, WAV, WebM or Ogg, 5–28 seconds, up to 1.5 MB.</p>
-            <label className="flex min-h-13 cursor-pointer items-center justify-center rounded-full border-2 border-ink px-6 text-center font-semibold transition-colors hover:bg-ink/5 focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-leaf has-disabled:pointer-events-none has-disabled:opacity-50">
-              {checking ? "Checking the recording" : "Choose an audio file"}
-              <input
-                type="file"
-                accept=".mp3,.m4a,.wav,.webm,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/webm,audio/ogg"
-                disabled={checking || recorder.state === "asking"}
-                className="sr-only"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (file) void takeFile(file);
-                }}
-              />
-            </label>
+            {(problem || recorder.state === "blocked") && <SampleWayOn />}
+            {own && (
+              <div className="animate-arrive flex flex-col gap-3 md:gap-4">
+                {fields}
+                <p className="text-sm text-soft md:hidden">This is for a grown-up. Your recording goes to Sarvam.</p>
+                <Button onClick={begin} disabled={still} className="min-h-16 py-2 text-xl">
+                  I&apos;m a grown-up and I agree. Start
+                </Button>
+              </div>
+            )}
+            <div className="flex flex-col items-start">
+              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-full font-semibold text-leaf underline underline-offset-4 hover:text-ink focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-leaf has-disabled:pointer-events-none has-disabled:opacity-50">
+                {checking ? "Checking the recording" : "Or choose an audio file"}
+                <input
+                  type="file"
+                  accept=".mp3,.m4a,.wav,.webm,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/webm,audio/ogg"
+                  disabled={still}
+                  className="sr-only"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) void takeFile(file);
+                  }}
+                />
+              </label>
+              <p className="text-sm text-soft">MP3, M4A, WAV, WebM or Ogg, 5–28 seconds, up to 1.5 MB.</p>
+            </div>
           </>
         )}
-        <ButtonLink href="/demo" look="quiet">
+        <ButtonLink href="/" look="quiet">
           Back to the sample family
         </ButtonLink>
       </div>

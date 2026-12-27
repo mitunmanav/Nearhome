@@ -21,6 +21,17 @@ function Picture({ id, mirror }: { id: string; mirror: boolean }) {
   );
 }
 
+/** The face of the other sample families' grandmothers, from the same set as their stories' pictures. */
+export function GrandmotherPicture() {
+  return (
+    <span
+      aria-hidden="true"
+      className="block bg-lilac bg-no-repeat"
+      style={{ backgroundImage: "url('/nearhome/story/grandmother.webp')", backgroundSize: "80%", backgroundPosition: "50% 55%" }}
+    />
+  );
+}
+
 /** One card's picture on the story's place. Decoration only, and one root so a hoop fills the circle. */
 export function StoryPicture({ place, scene, className = "" }: { place: PlaceName; scene: Scene; className?: string }) {
   if ("crow" in scene) {

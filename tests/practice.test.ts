@@ -229,7 +229,7 @@ describe("the practice button and server pages", () => {
 
   it("shows the button only when enabled and the language is supported", () => {
     const props = { title: sampleStory.title, teller: "Nani", questions: sampleQuestions, ways: createElement("div", null, "ways") };
-    expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: true, language: "hi-IN" }))).toContain("Practise the call");
+    expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: true, language: "hi-IN" }))).toContain("Practise on my own");
     expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: false, language: "hi-IN" }))).toBe("");
     expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: true, language: "as-IN" }))).toBe("");
   });
@@ -245,6 +245,7 @@ describe("the practice button and server pages", () => {
   });
 
   it("offers the real call first when the practice is over, then the drawing", () => {
+    for (const name of ["KEY", "ORG", "WORKSPACE", "APP"]) vi.stubEnv(`SARVAM_AGENTS_${name}`, "set");
     const ways = renderToStaticMarkup(find(SampleCallPage(), PracticeCall)?.props.ways as ReactElement);
     expect(ways).toMatch(/href="\/demo\/ring"[^>]*>Call on a second phone<[\s\S]*href="\/demo\/draw"[^>]*>Draw the ending</);
     expect(ways.match(/btn-grape/g)).toHaveLength(1);
@@ -289,8 +290,7 @@ describe("the practice button and server pages", () => {
     expect(mentions(page, secret)).toBe(false);
 
     vi.stubEnv("SARVAM_AGENTS_APP", "");
-    const off = find(SampleCallPage(), PracticeCall);
-    expect(off?.props.enabled).toBe(false);
+    expect(find(SampleCallPage(), PracticeCall)).toBeNull();
   });
 });
 
@@ -305,7 +305,11 @@ function find(node: unknown, type: unknown): { props: Record<string, unknown> } 
   if (!node || typeof node !== "object") return null;
   const element = node as { type?: unknown; props?: Record<string, unknown> };
   if (element.type === type) return { props: element.props ?? {} };
-  if (element.props && "children" in element.props) return find(element.props.children, type);
+  // The call step hands its parts to a room of its own: the practice, the help and the face.
+  for (const part of ["children", "practice", "help", "face"]) {
+    const found = find(element.props?.[part], type);
+    if (found) return found;
+  }
   return null;
 }
 
