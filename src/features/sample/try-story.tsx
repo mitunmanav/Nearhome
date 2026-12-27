@@ -218,7 +218,7 @@ export function TryStory() {
                 </option>
               ))}
             </Select>
-            <Field label="What would a child call you?" hint="Shown on the cards. It stays in this browser." value={name} maxLength={40} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+            <Field label="What would a child call you?" hint="Shown on the cards. Sarvam gets it only when you ask for questions or practise the call." value={name} maxLength={40} autoComplete="off" onChange={(event) => setName(event.target.value)} />
             {recorder.state === "blocked" && <Problem>{text.noMic}</Problem>}
             {problem && <Problem>{says[problem]}</Problem>}
             <p className="text-sm text-soft md:hidden">This is for a grown-up. Your recording goes to Sarvam.</p>

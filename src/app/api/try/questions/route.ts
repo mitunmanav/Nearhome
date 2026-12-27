@@ -1,5 +1,6 @@
 import { reserveVisit } from "@/features/sample/reserve";
 import { checkStory } from "@/features/sample/signed";
+import { aboutTeller, tellerName, withTheirName } from "@/features/sample/teller-name";
 import { PotEmpty, TooSoon } from "@/features/sample/try";
 import type { TryProblem } from "@/features/sample/try-limits";
 import { mostQuestionBytes, plannerAnswer, visitorStory } from "@/features/sample/visitor-story";
@@ -52,16 +53,20 @@ export async function POST(request: Request) {
     if (!parsed.success) return no("refused");
     const story = parsed.data;
     if (!checkStory(story, story.signature)) return no("refused");
+    // The visitor typed the name, so it isn't in our signature and is checked by itself.
+    const named = tellerName.optional().safeParse(isRecord(body) ? body.teller : undefined);
+    if (!named.success) return no("refused");
+    const teller = named.data;
 
     await reserveVisit("questions", request);
     try {
-      // Only what the agent needs: the language, the title and each card's two texts. Never the signature.
+      // Only what the agent needs: who told it, the language, the title and each card's two texts. Never the signature.
       const brief = {
         language: story.language,
         title: story.title,
         cards: story.cards.map((card) => ({ text_original: card.text_original, text_english: card.text_english })),
       };
-      const reply = await askAgent(agentId, JSON.stringify(brief), { key });
+      const reply = await askAgent(agentId, `${aboutTeller(teller)}\n${JSON.stringify(brief)}`, { key });
       let value: unknown;
       try {
         value = JSON.parse(reply);
@@ -70,7 +75,9 @@ export async function POST(request: Request) {
       }
       const checked = plannerAnswer.safeParse(value);
       if (!checked.success) throw new SarvamError("bad_reply", "planner");
-      return answer({ ok: true, ...checked.data });
+      const questions = withTheirName(checked.data.questions, teller, story.language);
+      if (questions.length < 3) throw new SarvamError("bad_reply", "planner");
+      return answer({ ok: true, ...checked.data, questions });
     } catch (error) {
       if (!(error instanceof SarvamError)) throw error;
       console.warn(JSON.stringify({ event: "visitor_questions_sarvam", code: error.code }));

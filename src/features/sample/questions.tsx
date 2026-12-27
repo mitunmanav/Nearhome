@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { KidStory } from "@/features/kid/deck";
 import { htmlLang } from "@/lib/languages";
 
+import { nameToSend } from "./teller-name";
 import { plannerAnswer, type PlannerAnswer } from "./visitor-story";
 import { tryProblems } from "./try-limits";
 
@@ -67,6 +68,7 @@ export function questionsBody(story: KidStory, signature: string) {
       })),
       signature,
     },
+    teller: nameToSend(story.teller),
   };
 }
 

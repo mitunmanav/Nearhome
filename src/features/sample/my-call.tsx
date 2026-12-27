@@ -105,7 +105,7 @@ function MyStoryCall({ mine, practice, questionsEnabled }: { mine: MyStory; prac
         ) : questionsEnabled && mine.signature ? (
           <div className="flex flex-col items-start gap-2">
             <p className="max-w-[48ch] text-sm text-day/80">
-              Sarvam&apos;s helper reads your story&apos;s text and suggests three questions.{ready ? " Then you can practise the call." : ""}
+              Sarvam&apos;s helper reads your story&apos;s text and the name {teller}, and suggests three questions.{ready ? " Then you can practise the call." : ""}
             </p>
             <Button onClick={() => void request()} disabled={busy} className="min-h-13 px-6 text-lg">
               {busy ? "Asking for questions" : "What can I ask?"}
