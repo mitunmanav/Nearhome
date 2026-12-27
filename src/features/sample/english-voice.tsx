@@ -234,10 +234,10 @@ export function useVisitorEnglish(mine: Visitor) {
     try {
       const clip = await clipToWav(mine.sound);
       const result = await fetchEnglishVoice(mine.story, signature, clip);
+      // Kept with the story first: the visitor may have gone to another page, and these are paid for.
+      if (result.ok) await keepEnglish(mine.key, result.sounds);
       if (!alive.current) return;
       if (!result.ok) return setDialog({ kind: "problem", position, message: englishSays[result.problem] });
-      await keepEnglish(mine.key, result.sounds);
-      if (!alive.current) return;
       setSounds(result.sounds);
       setDialog({ kind: "ready", position });
     } catch {

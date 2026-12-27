@@ -24,6 +24,8 @@ export const tryProblems = ["closed", "full", "slow", "busy", "quiet", "refused"
 export type TryProblem = (typeof tryProblems)[number];
 /** Only a story can be heard and then get no cards. */
 export const storyProblems = [...tryProblems, "no_cards"] as const;
+/** Why an answer didn't come: the internet, or a server that was too slow or answered with something else. */
+export const whyNot = (error: unknown): "offline" | "busy" => (error instanceof TypeError || (error instanceof Error && error.name === "AbortError") ? "offline" : "busy");
 export type StoryProblem = (typeof storyProblems)[number];
 
 const span = { start_seconds: z.number(), end_seconds: z.number() };

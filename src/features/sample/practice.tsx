@@ -154,6 +154,8 @@ export function PracticeCall({ enabled, language, title, teller, questions, ways
   );
 
   const close = useCallback(() => {
+    // The phone may still ask for the microphone. A yes that comes later starts nothing.
+    session.current += 1;
     setStage("closed");
     setProblem(null);
   }, []);

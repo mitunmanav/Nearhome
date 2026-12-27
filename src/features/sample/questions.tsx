@@ -155,6 +155,8 @@ export function useVisitorQuestions({
     setBusy(true);
     setProblem(null);
     const result = await ask(story, signature);
+    // Kept with the story first: the visitor may have gone to another page, and these are paid for.
+    if (result.ok) await save(result.answer).catch(() => undefined);
     if (!alive.current) return false;
     asking.current = false;
     setBusy(false);
@@ -163,7 +165,6 @@ export function useVisitorQuestions({
       return false;
     }
     setQuestions(result.answer);
-    await save(result.answer).catch(() => undefined);
     return true;
   }, [ask, questions, save, signature, story]);
 

@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Picture } from "@/features/draw/picture";
 import { languages } from "@/lib/languages";
 import { useLineAwake } from "@/lib/line-awake";
+import { whyNot } from "@/features/sample/try-limits";
 import { SampleWayOn } from "@/features/sample/way-on";
 import { clothLook } from "@/ui/art/cloth";
 import { Hoop } from "@/ui/art/hoop";
@@ -70,7 +71,7 @@ export function TryRecipe({ samples }: { samples?: ReactNode }) {
         setMade(reply);
       } else setProblem(reply.problem);
     } catch (error) {
-      setProblem(error instanceof Error && error.name === "TimeoutError" ? "busy" : "offline");
+      setProblem(whyNot(error));
     }
     setState("still");
   };
