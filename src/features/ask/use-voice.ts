@@ -16,7 +16,7 @@ export function useVoice(url: string | null, onEnd: (name: string) => void) {
     const giveUp = new AbortController();
     let address = "";
     fetch(url, { signal: giveUp.signal })
-      .then((response) => (response.ok ? response.blob() : Promise.reject(new Error("no voice"))))
+      .then((response) => (response.status === 200 ? response.blob() : Promise.reject(new Error("no voice"))))
       .then((sound) => {
         if (giveUp.signal.aborted) return;
         address = URL.createObjectURL(sound);

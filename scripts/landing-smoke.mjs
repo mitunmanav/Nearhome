@@ -177,7 +177,7 @@ try {
   }
   await page.goto("/tell/teaser");
   const noteWords = await page.eval("document.body.innerText");
-  check("grandparent note explains the private link and role", /grandparent records it on their own phone/i.test(noteWords) && /parent.s account cannot record it/i.test(noteWords));
+  check("grandparent note explains the private link and role", /grandparent records it on their own phone/i.test(noteWords) && /a parent cannot record it/i.test(noteWords));
 
   console.log("\n2. Grown-ups part, sample voice, transcript and Call later");
   await page.size(1280, 900, false);
@@ -229,7 +229,7 @@ try {
   console.log("\n3. The page is whole without its scripts, and old links to modes simply open it");
   await page.size(390, 844, true);
   const shown = `(() => {
-    const loaded = performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname).filter((path) => /^\\/(nearhome|sample)\\/.test(path) && !/\\.woff2?$/.test(path));
+    const loaded = performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname).filter((path) => /^\\/(nearhome|sample)\\//.test(path) && !/\\.woff2?$/.test(path));
     const used = [...document.querySelectorAll('*')].flatMap((e) => [e.currentSrc || '', getComputedStyle(e).backgroundImage, getComputedStyle(e, '::before').backgroundImage, getComputedStyle(e).maskImage || '']).join(' ');
     return {
       h1: document.querySelector('h1').textContent,
@@ -255,6 +255,13 @@ try {
   await page.clearStorage();
   await page.goto("/", { hard: true, delay: 1400 });
   check("the page becomes interactive without errors", page.errors.length === 0, page.errors.join(" | ").slice(0, 500));
+  const reach = await page.eval(`(() => {
+    const meera = document.querySelector('.listener');
+    const r = meera.getBoundingClientRect();
+    const parts = [0.2, 0.5, 0.8];
+    return parts.flatMap((x) => parts.map((y) => document.elementFromPoint(r.left + r.width * x, r.top + r.height * y))).filter((e) => !meera.contains(e)).map((e) => e?.className || e?.tagName);
+  })()`);
+  check("Meera can be tapped everywhere, nothing lies over her", reach.length === 0, JSON.stringify(reach));
   await page.click(".listener");
   await sleep(400);
   const hello = await page.eval("({ opacity: getComputedStyle(document.querySelector('.speech')).opacity, path: location.pathname, text: document.querySelector('.speech').textContent })");
@@ -379,15 +386,15 @@ try {
         const box = (e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) }; };
         const q = (s) => box(document.querySelector(s));
         const art = document.querySelector('.hero-art').getBoundingClientRect();
-        // Where the two faces are in the evening picture, as parts of its width and height.
-        const face = (x, y) => ({ x: Math.round(art.left + art.width * x), y: Math.round(art.top + art.height * y) });
+        // The box around each face in scene.webp (1921 x 819), measured in the picture from the hair to the chin.
+        const face = (left, top, right, bottom) => ({ left: Math.round(art.left + (art.width * left) / 1921), right: Math.round(art.left + (art.width * right) / 1921), top: Math.round(art.top + (art.height * top) / 819), bottom: Math.round(art.top + (art.height * bottom) / 819) });
         return {
           vw: innerWidth, vh: innerHeight, moved: window.__moved,
           overflow: document.documentElement.scrollWidth - innerWidth,
           theme: document.documentElement.dataset.theme,
           floating: [...document.querySelectorAll('.nh, .nh *')].filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position)).map((e) => e.className || e.tagName),
           h1: q('.hero h1'), first: q('.hero a[data-next]'), second: q('.hero-actions a[href="/demo/try"]'), hero: q('.hero'), steps: q('#steps'),
-          nani: face(0.42, 0.36), meera: face(0.6, 0.47),
+          nani: face(1290, 100, 1665, 420), meera: face(1015, 240, 1290, 490),
           rows: new Set([...document.querySelectorAll('.walk > li')].map((e) => Math.round(e.getBoundingClientRect().top))).size,
         };
       })()`);
@@ -395,7 +402,7 @@ try {
       check(`${at}: nothing is wider than the screen, floats, or moves while loading`, m.vw === width && m.overflow <= 0 && m.floating.length === 0 && m.moved < 0.02 && m.theme === scheme, JSON.stringify(m));
       check(`${at}: heading and first button show without scrolling`, seen(m.h1) && seen(m.first), JSON.stringify(m));
       if (width === 390) {
-        const faces = [m.nani, m.meera].every((face) => face.x > 0 && face.x < m.vw && face.y > m.second.bottom && face.y < m.vh);
+        const faces = [m.nani, m.meera].every((face) => seen(face) && face.top > m.second.bottom);
         check(`${at}: both buttons and both faces show without scrolling`, seen(m.second) && faces, JSON.stringify(m));
       }
       if (width === 1440) check(`${at}: the title of the five steps peeks in`, m.steps.top < m.vh - 20, JSON.stringify(m.steps));

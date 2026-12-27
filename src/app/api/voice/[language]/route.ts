@@ -19,6 +19,8 @@ export async function GET(_request: Request, context: { params: Promise<{ langua
     return new Response(new Uint8Array(sound), { headers: { "content-type": "audio/mpeg", "cache-control": "private, max-age=604800" } });
   } catch (error) {
     console.error(JSON.stringify({ event: "voice_failed", language, reason: error instanceof SarvamError ? error.code : error instanceof Error ? error.name : "unknown" }));
+    // A copy of Nearhome without a Sarvam key has no voice here. Nothing failed, and the screen shows the words.
+    if (!process.env.SARVAM_API_KEY) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
     return none("no_voice", 503);
   }
 }

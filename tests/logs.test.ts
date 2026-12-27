@@ -107,6 +107,21 @@ describe("error logs keep no words", () => {
     expect(logged).not.toContain("9876543210");
   });
 
+  it("answers without a fault where no Sarvam key is set, and only there", async () => {
+    vi.stubEnv("SARVAM_API_KEY", "");
+    // The second visitor within a minute meets the rest after a failure, not the missing key itself.
+    for (const error of [new SarvamError("no_key"), new Error("resting after a failure")]) {
+      state.voice = async () => {
+        throw error;
+      };
+      const response = await voice(new Request("https://test/api/voice/hi-IN"), { params: Promise.resolve({ language: "hi-IN" }) });
+      expect(response.status).toBe(204);
+      expect(await response.text()).toBe("");
+    }
+    vi.stubEnv("SARVAM_API_KEY", "test-key");
+    expect((await voice(new Request("https://test/api/voice/hi-IN"), { params: Promise.resolve({ language: "hi-IN" }) })).status).toBe(503);
+  });
+
   it("logs only an error's name for the question voice when it isn't a SarvamError", async () => {
     const error = new Error("SECRET WORDS 9876543210");
     error.name = "ReadError";
