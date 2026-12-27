@@ -249,8 +249,9 @@ export function CallScreen({ room, view, call, back }: Props) {
       className="animate-arrive fixed inset-0 z-30 flex flex-col items-center justify-between gap-6 low:gap-3 overflow-y-auto bg-night md:portrait:justify-center-safe md:portrait:gap-14 landscape:grid landscape:grid-cols-2 landscape:content-center-safe landscape:gap-x-16 landscape:gap-y-6 landscape:text-left short:gap-x-8 short:gap-y-3 px-6 pt-[max(2.5rem,env(safe-area-inset-top))] low:pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-day"
     >
       <div role="status" className="w-full max-w-md md:max-w-xl landscape:col-start-2 landscape:self-end">
-        <h1 className={`wrap-anywhere short:text-2xl ${title.length > 40 ? "text-3xl low:text-2xl md:text-4xl" : "text-[2.4rem] low:text-[1.75rem] md:text-6xl"}`}>{title}</h1>
-        <div className="mt-3 flex min-h-8 flex-col gap-3 text-xl text-day/85 low:mt-2 low:text-lg low:leading-snug short:mt-1 short:text-base short:leading-snug">{more}</div>
+        {/* On a visitor's own call "the storyteller" can stand first in a sentence. */}
+        <h1 className={`wrap-anywhere first-letter:uppercase short:text-2xl ${title.length > 40 ? "text-3xl low:text-2xl md:text-4xl" : "text-[2.4rem] low:text-[1.75rem] md:text-6xl"}`}>{title}</h1>
+        <div className="mt-3 flex min-h-8 flex-col gap-3 *:first-letter:uppercase text-xl text-day/85 low:mt-2 low:text-lg low:leading-snug short:mt-1 short:text-base short:leading-snug">{more}</div>
       </div>
       <div className="grid place-items-center landscape:col-start-1 landscape:row-span-2 landscape:row-start-1 landscape:justify-self-end">{middle}</div>
       <div className="flex w-full max-w-md flex-col items-center gap-5 landscape:col-start-2 landscape:items-start landscape:self-start short:gap-3">{buttons}</div>
