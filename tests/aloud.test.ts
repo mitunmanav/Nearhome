@@ -70,10 +70,22 @@ describe("a drawing read aloud", () => {
   });
 
   it("stops and keeps nothing when the yes is taken back halfway", async () => {
-    const { store, kept, sarvam, sent } = setUp({ allowed: async () => false });
+    const answers = [true, false];
+    const { store, kept, sarvam, sent } = setUp({ allowed: async () => answers.shift() ?? false });
     await expect(tellDrawing(store, sarvam, "hi-IN")).rejects.toMatchObject({ code: "no_consent" });
     expect(sent).toHaveLength(1);
     expect(kept.words).toBeNull();
+  });
+
+  it("says nothing after the yes is taken back, also not what was made before", async () => {
+    const reads: string[] = [];
+    const { store, sarvam, sent, log } = setUp({
+      allowed: async () => false,
+      words: async () => (reads.push("words"), { text: "एक चिड़िया।", language: "hi-IN" }),
+      voice: async () => (reads.push("voice"), "https://files.test/voice.mp3"),
+    });
+    await expect(tellDrawing(store, sarvam, "hi-IN")).rejects.toMatchObject({ code: "no_consent" });
+    expect([...reads, ...sent, ...log]).toEqual([]);
   });
 
   it("shows text alone in a language that Bulbul doesn't speak", async () => {

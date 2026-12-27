@@ -4,15 +4,13 @@ import { bucket } from "@/features/story/files";
 import { serverClient } from "@/lib/supabase/server";
 import type { DayPart } from "@/lib/supabase/types";
 
-import { knownZone } from "./times";
+import { knownZone, stillShown } from "./times";
 
 export type ParentTeaser = { id: string; tellerId: string; url: string; seconds: number; sentAt: string; heard: boolean };
 export type Plan = { id: string; elderId: string; callerId: string; callAt: string };
 export type GoodTimes = { parts: DayPart[]; zone: string };
 
 const oneHour = 3600;
-/** A heard teaser stays on the family page this long, so "call later" is still there tomorrow. */
-const keepHeardMs = 3 * 86_400_000;
 /** A plan whose time has just passed still shows, because the call may be going on. */
 const planGraceMs = 60 * 60_000;
 
@@ -49,8 +47,7 @@ export async function forParent(familyId: string) {
 
   const newest = new Map<string, NonNullable<typeof rows>[number]>();
   for (const row of rows ?? []) {
-    const recent = !row.heard_at || Date.now() - new Date(row.sent_at).getTime() < keepHeardMs;
-    if (recent && !newest.has(row.teller_id)) newest.set(row.teller_id, row);
+    if (stillShown(row.heard_at) && !newest.has(row.teller_id)) newest.set(row.teller_id, row);
   }
   const wanted = [...newest.values()];
   const { data: signed } = wanted.length ? await db.storage.from(bucket).createSignedUrls(wanted.map((row) => row.audio_path), oneHour) : { data: [] };

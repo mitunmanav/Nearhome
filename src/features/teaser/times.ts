@@ -109,3 +109,9 @@ export function whenText(at: Date, { lang, zone, words, now = new Date() }: { la
 
 /** True if the two zones show different clock times at that moment. */
 export const clocksDiffer = (a: string, b: string, at: Date) => offsetMs(a, at) !== offsetMs(b, at);
+
+/** A heard teaser stays on the family page this long, so "call later" is still there tomorrow. */
+const keepHeardMs = 3 * 86_400_000;
+
+/** One that nobody heard yet waits without an end. The three days begin when it is heard, not when it was sent. */
+export const stillShown = (heardAt: string | null, now = Date.now()) => heardAt === null || now - new Date(heardAt).getTime() < keepHeardMs;

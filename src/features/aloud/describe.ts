@@ -15,7 +15,7 @@ export type AloudStore = {
   voice(): Promise<string | null>;
   /** Asked before anything is sent. The database wants the parent's yes and room in the day's limits. */
   reserve(): Promise<void>;
-  /** Asked again before each later step, because a parent may take the yes back in the middle. */
+  /** Asked first, and again before each later step, because a parent may take the yes back at any time. */
   allowed(): Promise<boolean>;
   picture(): Promise<{ base64: string; type: "image/webp" | "image/jpeg" }>;
   /** Keeps the first words that arrive, and returns the ones that are kept. */
@@ -52,8 +52,10 @@ export function tidy(text: string, most: number) {
 /**
  * Says what can be seen in a drawing, in the grandparent's language. Text and sound are kept, so
  * each is paid once. Only the picture is sent: no names, no title and nothing of the story.
+ * Without a parent's yes nothing is read or returned, also not what an earlier yes left behind.
  */
 export async function tellDrawing(store: AloudStore, sarvam: SarvamRequest, language: string): Promise<Told> {
+  if (!(await store.allowed())) throw new LimitReached("no_consent");
   let words = await store.words();
   const url = words && (await store.voice());
   if (words && (url || !findLanguage(words.language).speaks)) return { ...words, url };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { calendarFile, fold, whatsAppLink } from "@/features/teaser/calendar";
-import { atWallTime, clocksDiffer, daysFrom, knownZone, nextTimes, whenText } from "@/features/teaser/times";
+import { atWallTime, clocksDiffer, daysFrom, knownZone, nextTimes, stillShown, whenText } from "@/features/teaser/times";
 
 const words = { today: "Today", tomorrow: "Tomorrow" };
 
@@ -87,5 +87,20 @@ describe("WhatsApp", () => {
   it("goes to the grandparent's number if there is one", () => {
     expect(whatsAppLink("Hi, 8 PM", "+919876543210")).toBe("https://wa.me/919876543210?text=Hi%2C%208%20PM");
     expect(whatsAppLink("Hi")).toBe("https://wa.me/?text=Hi");
+  });
+});
+
+describe("how long a message stays", () => {
+  const now = new Date("2026-12-27T12:00:00Z").getTime();
+  const ago = (days: number) => new Date(now - days * 86_400_000).toISOString();
+
+  it("waits until it is heard, however long that takes", () => {
+    expect(stillShown(null, now)).toBe(true);
+  });
+
+  it("stays for 3 days after it was heard, also when it was sent a week ago", () => {
+    expect(stillShown(ago(0), now)).toBe(true);
+    expect(stillShown(ago(2.9), now)).toBe(true);
+    expect(stillShown(ago(3), now)).toBe(false);
   });
 });
