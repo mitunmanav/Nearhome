@@ -77,6 +77,8 @@ Row level security is on for every table. Someone outside the family can read an
 
 A visitor who is not signed in can do three things: look up a private link with its full secret and see first names, note a try of their own story or recipe, and use a call line named `try:<random id>`.
 
+**A parent starts a family without an email or password.** Their browser gets a Supabase anonymous sign-in. A guest who has no family yet may make one, become its parent and use spoken setup. A guest who already belongs to a family came in through a private link as a child or grandparent and may not start a family or spend money for one. `create_family` checks this behind a lock for that parent, so two taps at once can't make two families. The family belongs to that browser; if its data is cleared, it can't be opened again.
+
 **Approval and the bedtime copy go together.** A trigger on `stories` refuses approval without `kid_audio_path`. If the stop point moves and no new copy comes with it, the trigger clears both, so the child never hears an old cut.
 
 **A recipe has no secret, but it needs a look.** The same trigger refuses to approve a recipe without cards, or with a card that still holds something in `unclear`. An approved recipe can't be changed until a parent takes it out. Recipes can't be asked about, drawn or played at bedtime.
@@ -137,7 +139,7 @@ Work that needs more rights lives in the `private` schema, which the API does no
 
 **The caller never says what something costs.** Any signed-in person can call these functions by hand, so `reserve_usage` finds the item, checks who is asking and works out the cost itself. For a new paid product, add a branch to its `case`, and the product's name to `types.ts`.
 
-**Spoken setup has no family yet,** so the signed-in parent pays, and its item is a new id for each recording. Phones that came through a private link are refused. Because anyone can make an account, all parents share a small pot of ₹6 a day.
+**Spoken setup has no family yet,** so the signed-in parent pays, and its item is a new id for each recording. A guest who already belongs to a family (a phone that came through a private link as a child or grandparent) is refused. A guest without a family is a parent who is just starting. Because anyone can start a family, all parents share a small pot of ₹6 a day.
 
 Refusals: `limit_family`, `limit_app`, `limit_story`, `limit_visitors`, `limit_setup`, and `no_consent` for a drawing. The daily count goes by the family's owner, across all their families, deleted ones too.
 

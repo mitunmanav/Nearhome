@@ -1,14 +1,12 @@
 # Status
 
-As of Dec 27, 2026, with the four extras (story check, drawing read aloud, spoken setup, recipes) and the small gaps (sending again, more people, links, deleting a family, card text, the child's own voice). If code and this page differ, the code is right. Fix the page.
+As of Dec 27, 2026, with families without an account, the four extras (story check, drawing read aloud, spoken setup, recipes) and the small gaps (sending again, more people, links, deleting a family, card text, the child's own voice). If code and this page differ, the code is right. Fix the page.
 
 ## Built and really tested
 
 Seen working on the live site, or proven by a test that runs the real thing.
 
 - **Front page:** its new design has been live since Dec 26, 2026.
-- **Start and forgot password pages:** open and read well at phone width.
-- **Sign up:** a real account, made on the live site on Dec 25. The mail came through Resend, and its button confirmed the account and signed in.
 - **Old mail links:** a bad or expired link gets a clear message and a way to ask for a new one.
 - **Setup check page:** reads the live settings and says what is missing.
 - **Database access rules:** another family, a stranger, a child before approval, and used or replaced links are all refused. The ending stays out of the child's reach. Daily limits, "And then?", call lines, drawings, visitors' tries, the four extras and the small gaps hold too. Tested on a real Postgres in GitHub Actions, outside Supabase. No real person has used them yet.
@@ -19,8 +17,10 @@ Seen working on the live site, or proven by a test that runs the real thing.
 
 Code is there. Some parts ran with made-up data. None has been used by a real person yet.
 
+- **Families without an account:** a parent opens `/start`, sees three first-name fields and no sign-in form, and on "Make our family" enters as a guest first, then saves the family. "Sign out" is hidden for a guest parent, and the family says it opens only in this browser. Built on Dec 27, 2026, not yet tried on the live site. The screens were looked at in a desktop browser at phone width with a pretend database. Unit tests cover the start page, guest entry, the form and the names route. The new database tests are in `supabase/tests/access.test.sql` and run in GitHub Actions. The two changed rules were also tried on the live database in one step that was undone.
+- **Bulbul in the sample family:** "Ask Nani" shows the fixed "And then?" sentence in the story's language and plays Bulbul's sound on the tap. The sound route needs no session, and each language is made once for everyone. Built on Dec 27, 2026, not yet tried on the live site. Unit tests cover the route and the sentence.
 - **The look of all screens:** drawn for a phone, a phone on its side, a tablet both ways and a laptop. The screens were looked at in a desktop browser on Dec 25, 2026 at 320x568, 390x844, 844x390, 820x1180, 1180x820 and 1440x900, with full, long and empty made-up data. Nothing is wider than the screen, text contrast and the size of buttons were measured, and a few screens were tried with reduced motion. Not looked at in the new design: a call that rings in or is talking, a recipe beside its real photo, the page for an unexpected error. Not tried: a real phone or tablet, the cut-out at the edge of a phone, the keyboard on the screen, other browsers. The grandparent's screens in Indian scripts still move a little while their font loads on the first visit.
-- **Sign in again and send the mail again:** with email and password.
+- **Old account pages:** `/start?have=account`, `/start/forgot`, `/confirm` and `/password`, with email and password, only for accounts made before December 27, 2026.
 - **New password:** its mail is connected, but none has been sent yet.
 - **Help pages:** `/how-it-works`, `/faq` and `/privacy`. `/how-it-works` now starts with five picture steps and keeps the ten steps for a family closed at first. Looked at in a desktop browser at phone, tablet and laptop size. Not tried on a real phone, and no lawyer has read the privacy page.
 - **Family setup:** parent, one child, one grandparent, language.
@@ -90,7 +90,7 @@ The Sarvam key is set on the live site, and anonymous sign-ins are on. Steps for
 
 ## What comes next
 
-1. Finish setup. Then run the whole loop on two real phones: sign up, link, record, approve, listen.
+1. Finish setup. Then run the whole loop on two real phones: start a family, link, record, approve, listen.
 2. Send one real story of a family through Sarvam. It uses the batch job, which has not run for real yet. Compare its answers with the shapes in `src/lib/sarvam`, and fix what differs.
 3. Make a call between two real phones, one on Wi-Fi and one on mobile data.
 4. Draw an ending on a real phone, with a finger and with the camera, and look at the book on another phone.

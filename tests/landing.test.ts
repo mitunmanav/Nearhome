@@ -62,6 +62,11 @@ describe("landing worlds", () => {
     expect(FOOTER_LINKS).toContainEqual({ label: "Start your family", href: "/start" });
   });
 
+  it("leaves Family home out of the footer, since the sample family is already there", () => {
+    expect(FOOTER_LINKS.map((link) => link.label)).not.toContain("Family home");
+    expect(FOOTER_LINKS.map((link) => link.href)).not.toContain("/home");
+  });
+
   it("has real questions and answers for every mode", () => {
     for (const id of WORLD_IDS) {
       expect(WORLDS[id].faq.length).toBeGreaterThan(0);

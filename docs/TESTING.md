@@ -9,7 +9,7 @@ On each push, `.github/workflows/check.yml` runs all of these.
 | `npm run keys` | No secret key in the files. It prints only file and line |
 | `npm run typecheck` | Types |
 | `npm run lint` | Style and common mistakes |
-| `npm test` | Upload file validation (MP3/M4A/WAV/WebM/Ogg up to 8 MiB/10 min; recipe photos up to 12 MiB in and 2 MiB JPEG out), quota refusal and no auto-retry for permanent errors, visitor demo limits. "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again. Every step of a call between pretend phones, lost messages included, and the relay. Drawing: file names, photo sizes, strokes, the empty sheet, which story a call was about, and who sees what in the book. The sample voice: joining, times, failed calls, and that the key is never shown. A visitor's story: what may come in, what is paid and when, and the size of a try. The extras: what is sent, what is refused, what is asked when something was hard to read, and that no line of a recipe is ever lost. Sending: lost answers, half a file, when it goes by itself, never twice at once. Names of several children. Emptying a folder with more than 100 files. The scan for keys |
+| `npm test` | Upload file validation (MP3/M4A/WAV/WebM/Ogg up to 8 MiB/10 min; recipe photos up to 12 MiB in and 2 MiB JPEG out), quota refusal and no auto-retry for permanent errors, visitor demo limits. "And then?" in each language, its speech call and the guard on paying twice. How bedtime light changes, the bedtime copy, and story steps with pretend Sarvam answers: sentences, cards, stop point, words, waiting, limits, starting again. Starting a family without an account: /start for visitors and guests, guest entry, the form entering first, the names route, the sample's spoken question and old-account links. Every step of a call between pretend phones, lost messages included, and the relay. Drawing: file names, photo sizes, strokes, the empty sheet, which story a call was about, and who sees what in the book. The sample voice: joining, times, failed calls, and that the key is never shown. A visitor's story: what may come in, what is paid and when, and the size of a try. The extras: what is sent, what is refused, what is asked when something was hard to read, and that no line of a recipe is ever lost. Sending: lost answers, half a file, when it goes by itself, never twice at once. Names of several children. Emptying a folder with more than 100 files. The scan for keys |
 | `npm run build` | The site builds |
 | `npm run test:db` | Access rules, links and limits, upload quotas/reservations, storage RLS byte guards and same-id retry at the cap, on a throwaway Postgres |
 
@@ -23,7 +23,7 @@ On each push, `.github/workflows/check.yml` runs all of these.
 
 ## By hand, on real phones
 
-1. Parent makes an account, taps the link in the mail, sets up a family.
+1. Parent starts a family without an email or password, and opens it again in the same browser. An account made before December 27, 2026 can still sign in at `/start?have=account`.
 2. Send the link on WhatsApp. Open it on a second phone.
 3. Record for a minute, stop, listen, send. Then again with the internet off, and send it later.
 4. Parent listens, moves the stop point, approves.

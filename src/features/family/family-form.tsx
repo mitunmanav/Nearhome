@@ -1,12 +1,14 @@
 "use client";
 
-import { startTransition, useActionState, useCallback, useState, type ChangeEvent, type FormEvent } from "react";
+import Link from "next/link";
+import { startTransition, useActionState, useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { languages } from "@/lib/languages";
 import { Button } from "@/ui/button";
 import { Field, Select } from "@/ui/field";
 import { Problem } from "@/ui/layout";
 import { createFamily } from "./actions";
+import { enterAsGuest } from "./guest";
 import { SayNames } from "./say-names";
 import type { SpokenNames } from "./spoken";
 
@@ -14,10 +16,28 @@ const commonNames = ["Nani", "Dadi", "Nana", "Dada", "Paati", "Thatha", "Ammamma
 
 const empty = { parent: "", child: "", elder: "", calledAs: "", language: "" };
 
+const entryProblems: Record<string, string> = {
+  over_request_rate_limit: "Too many families were started from here. Wait a little, then try again.",
+};
+
+/** What to show when entering as a guest fails. */
+export const entryProblem = (code: string) => entryProblems[code] ?? "It didn't work. Check the internet, then try again.";
+
+/** Enters as a guest first, then makes the family. A failed entry leaves every field as it is. */
+export async function startFamily(enter: () => Promise<string | null>, save: (before: string, form: FormData) => Promise<string>, before: string, form: FormData) {
+  const code = await enter();
+  return code ? entryProblem(code) : save(before, form);
+}
+
 /** Three people to begin with: the parent, one child and one grandparent. */
 export function FamilyForm({ say }: { say?: React.ComponentProps<typeof SayNames>["ask"] }) {
-  const [problem, action, busy] = useActionState(createFamily, "");
+  const [problem, action, busy] = useActionState(startFamily.bind(null, enterAsGuest, createFamily), "");
   const [values, setValues] = useState(empty);
+  const once = useRef(false);
+
+  useEffect(() => {
+    if (!busy) once.current = false;
+  }, [busy]);
 
   const field = (name: keyof typeof empty) => ({
     name,
@@ -30,6 +50,8 @@ export function FamilyForm({ say }: { say?: React.ComponentProps<typeof SayNames
   // A plain form action would clear every field after a problem. This keeps them.
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy || once.current) return;
+    once.current = true;
     const form = new FormData(event.currentTarget);
     startTransition(() => action(form));
   };
@@ -38,7 +60,8 @@ export function FamilyForm({ say }: { say?: React.ComponentProps<typeof SayNames
     <form onSubmit={submit} className="flex flex-col gap-6">
       <div>
         <h1 className="text-4xl md:text-5xl">Who is in your family?</h1>
-        <p className="mt-2 text-soft">Three people to begin with. First names are enough.</p>
+        <p className="mt-2 text-soft">No email and no password. First names are enough.</p>
+        <p className="text-soft">This is for a parent or guardian.</p>
       </div>
       <SayNames onNames={fill} ask={say} />
       <Field label="Your name" {...field("parent")} autoComplete="given-name" maxLength={40} required />
@@ -80,6 +103,12 @@ export function FamilyForm({ say }: { say?: React.ComponentProps<typeof SayNames
       <Button type="submit" disabled={busy}>
         {busy ? "Setting up" : "Make our family"}
       </Button>
+      <p className="text-sm text-soft">
+        Only looking?{" "}
+        <Link href="/demo" className="font-semibold text-leaf underline underline-offset-4">
+          Open the sample family
+        </Link>
+      </p>
     </form>
   );
 }

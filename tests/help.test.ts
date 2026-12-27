@@ -1,5 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import HowItWorks from "@/app/how-it-works/page";
 import { groups } from "@/features/help/faq";
 import { moreParts, steps, storySteps, tryParts } from "@/features/help/how";
 import { privacyParts } from "@/features/help/privacy";
@@ -39,6 +42,23 @@ describe("help pages", () => {
     const ids = [...tryParts, ...steps, ...moreParts].map((part) => part.id);
     expect(ids).not.toContain("story");
     expect(ids).not.toContain("own");
+  });
+
+  it("starts the family steps with setting up the family, without an account step", () => {
+    expect(steps[0].id).toBe("family");
+    expect(steps.map((step) => step.title)).not.toContain("Make an account");
+    const words = JSON.stringify(steps[0]);
+    expect(words).toContain("Start your family");
+    expect(words).toContain("/start");
+    expect(words).toContain("no email and no password");
+    expect(words).toContain("this browser");
+  });
+
+  it("says a parent sets it up without an email or password", () => {
+    const html = renderToStaticMarkup(createElement(HowItWorks));
+    expect(html).toContain("A parent sets it up, without an email or password.");
+    expect(html).toContain("Start your family");
+    expect(html).not.toContain("Make an account");
   });
 
   it("links only to parts that exist", () => {

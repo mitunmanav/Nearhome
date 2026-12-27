@@ -35,7 +35,7 @@ export function MyCards() {
 
 function MyStoryCards({ mine }: { mine: MyStory }) {
   const { english, showNote, playbackProblem, dialog } = useVisitorEnglish(mine);
-  const ask = usePretendAsk("/demo/mine/call");
+  const ask = usePretendAsk(mine.story.language, "/demo/mine/call");
   const { place, scenes, pictures } = storyPictures(mine.story);
   const cloth = scenes[0] && "crow" in scenes[0] ? "peacock" : clothOf(place);
   return (

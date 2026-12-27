@@ -8,6 +8,7 @@ import { VoiceLine } from "@/features/record/voice-line";
 import { Button } from "@/ui/button";
 import { Problem } from "@/ui/layout";
 
+import { enterAsGuest } from "./guest";
 import { longestSetupSeconds, setupReply, type SetupReply, type SpokenNames } from "./spoken";
 
 const says = {
@@ -47,6 +48,8 @@ export function SayNames({ onNames, ask = askServer }: Props) {
       if (!here.current) return;
       if (take.seconds < shortestSeconds) return setState("unclear");
       setState("busy");
+      // The session is needed only to send, not to record. A visitor becomes a guest here.
+      if (await enterAsGuest()) return setState("closed");
       const reply = await ask(take).catch((): SetupReply => ({ ok: false, problem: "closed" }));
       if (!reply.ok) return setState(reply.problem);
       onNames(reply.names);

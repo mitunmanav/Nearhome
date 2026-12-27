@@ -91,6 +91,15 @@ export default function Sample() {
           </Link>
         </p>
       </div>
+      <section className="mt-10 border-t-2 border-line pt-6">
+        <h2 className="font-heading text-2xl font-bold md:text-3xl">Make a family of your own.</h2>
+        <p className="mt-2 max-w-[52ch] text-soft">No email and no password. Say the names, send Nani a link, and record on this phone.</p>
+        <div className="mt-4">
+          <ButtonLink href="/start" look="plain">
+            Start your family
+          </ButtonLink>
+        </div>
+      </section>
       <SiteFooter />
     </SampleFrame>
   );

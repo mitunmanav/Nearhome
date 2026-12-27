@@ -1,15 +1,16 @@
 import { spokenQuestion } from "@/features/ask/question";
 import { questionVoice } from "@/features/ask/voice";
-import { supabaseIsSet } from "@/lib/env";
-import { currentUser } from "@/lib/supabase/server";
 
 const none = (error: string, status: number) => Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
 
-/** "And then?" spoken in one language. It takes nothing but a known language code. */
+/**
+ * "And then?" spoken in one language. It takes nothing but a known language code, and needs no
+ * session. It says one fixed sentence for each language and is made only once for all, so it
+ * costs about a rupee in total.
+ */
 export async function GET(_request: Request, context: { params: Promise<{ language: string }> }) {
   const { language } = await context.params;
   if (!spokenQuestion(language)) return none("not_found", 404);
-  if (!supabaseIsSet || !(await currentUser())) return none("signed_out", 401);
 
   try {
     const sound = await questionVoice(language);

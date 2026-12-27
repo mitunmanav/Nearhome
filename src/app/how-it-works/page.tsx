@@ -34,7 +34,7 @@ export default function HowItWorks() {
       <Section id="own" title="For your own family" stacked>
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
-            <p className="max-w-[66ch] text-pretty">A parent makes the account. Grandparents and children only tap a link.</p>
+            <p className="max-w-[66ch] text-pretty">A parent sets it up, without an email or password. Grandparents and children only tap a link.</p>
             <p className="max-w-[66ch] text-pretty text-soft">Nearhome is an early version. All of this is built, but most of it has not been used by a real family yet.</p>
           </div>
           <OwnFamily count={steps.length}>

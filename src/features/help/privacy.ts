@@ -1,7 +1,7 @@
 import type { Part } from "./text";
 
 /** Change this date with every change to what the page says. */
-export const privacyChanged = "26 December 2026";
+export const privacyChanged = "27 December 2026";
 
 /** What the app really does, in plain words. Check each sentence against the code before changing it. docs/PRIVACY.md has the details. */
 export const privacyParts: Part[] = [
@@ -13,7 +13,7 @@ export const privacyParts: Part[] = [
         list: [
           "Only your family can open your family's stories, drawings and recipes. Nothing is public.",
           "A parent hears each story first. The child gets it only after a yes, and without the ending.",
-          "We ask for first names and a parent's email. No last names and no photos of people. A parent may add a grandparent's phone number, but doesn't have to.",
+          "We ask for first names only. Supabase holds a number for a parent's browser in place of an email. No last names and no photos of people. A parent may add a grandparent's phone number, but doesn't have to.",
           "A company called Sarvam turns recordings into text. That is how the story cards are made.",
           "Real calls between two phones are not recorded, and no computer listens to them. The demo's practice call talks to a computer called Asha, and Sarvam may keep a recording of it.",
           "There are no ads and no visitor tracking. A family's voices are never copied. In the demo, a grown-up can choose to hear their own story in English in a computer copy of their own voice, the clip goes to Sarvam for that one job, and Nearhome keeps neither.",
@@ -52,13 +52,13 @@ export const privacyParts: Part[] = [
     blocks: [
       {
         rows: [
-          { name: "A parent", text: "Email, password and first name. The password is stored only in a scrambled form, by the company that handles our sign-in." },
+          { name: "A parent", text: "First name only. No email and no password. Supabase holds a number for this browser in place of an email. Accounts made before December 27, 2026 still sign in with an email and a password." },
           { name: "A grandparent", text: "First name, what the child calls them, and the language they tell stories in." },
           { name: "A child", text: "First name. No age, no email, no photo." },
         ],
       },
       "Then there is what your family makes: recordings, story text, drawings, questions and recipes. We also note who agreed to what, and when.",
-      "Your browser keeps a cookie so that you stay signed in. It also keeps recordings, drawings and recipe photos that are not sent yet.",
+      "Your browser keeps a cookie so that you stay signed in. For a family started without an account, this browser is the only way back: if its data is cleared, or you open Nearhome in another browser, you can't come back to that family. It also keeps recordings, drawings and recipe photos that are not sent yet.",
       "A story can be recorded or chosen from a sound file already on the phone. A recipe photo is cleaned on the phone before it is sent: hidden camera details are dropped and it is reduced to a JPEG of at most 2 MB. The original photo is not sent or kept.",
     ],
   },
@@ -69,10 +69,10 @@ export const privacyParts: Part[] = [
       "Nearhome can't do everything by itself. These companies do a part of the work, and each has its own privacy rules.",
       {
         rows: [
-          { name: "Supabase", text: "Keeps the accounts, the database and all files: names, email, recordings, text, drawings and photos. It also passes on who is ringing when somebody calls." },
+          { name: "Supabase", text: "Keeps the sign-ins, the database and all files: names, sign-in details, recordings, text, drawings and photos. It also passes on who is ringing when somebody calls." },
           { name: "Vercel", text: "Runs the website. What goes from Nearhome to Sarvam passes through it." },
           { name: "Sarvam", text: "Turns recordings into text and makes the cards. The next part says exactly what it gets." },
-          { name: "Resend", text: "Sends the mail that confirms an account and the mail for a new password. It gets the parent's email address and that mail." },
+          { name: "Resend", text: "Sends the mail that confirms an account and the mail for a new password, only for accounts made before December 27, 2026. It gets the parent's email address and that mail." },
           { name: "Cloudflare", text: "Helps two phones find each other for a call. It sees their internet addresses, and never the sound." },
           { name: "WhatsApp", text: "Only if you tap to send a message there. The message with a grandparent's private link also holds your child's first name. A child's link holds the child's name. Messages about a question or a call hold neither a name nor a private link." },
         ],
@@ -117,7 +117,7 @@ export const privacyParts: Part[] = [
     id: "links",
     title: "Private links",
     blocks: [
-      "Grandparents and children come in with a private link instead of a password. It opens on one phone only, and waits 7 days to be opened. We store only a scrambled form of its secret.",
+      "Nobody needs a password now. Grandparents and children come in with a private link. It opens on one phone only, and waits 7 days to be opened. We store only a scrambled form of its secret.",
       "Whoever opens the link first is in. So send it to that person only, and not to a group.",
       "A parent can switch off a link that nobody has opened, or sign a phone out. From then on that phone gets nothing new. What is already open on its screen can go on for up to an hour, and so can an open call line. A recording that was never sent stays on that phone.",
     ],
@@ -169,8 +169,8 @@ export const privacyParts: Part[] = [
     blocks: [
       {
         list: [
-          "Notes of what the computer's work cost. They hold the parent's account number, a story number, length, cost, tries and date. No names, and nothing that was said. They stay so that daily limits can't be reset.",
-          "The sign-in accounts, without a family. A parent's holds the email address. There is no button to delete it, so write to us.",
+          "Notes of what the computer's work cost. They hold the parent's sign-in number, a story number, length, cost, tries and date. No names, and nothing that was said. They stay so that daily limits can't be reset.",
+          "The sign-in records, without a family. One made with an email before December 27, 2026 holds the email address. One made since holds only a number for the browser. There is no button to delete it, so write to us.",
           "What is still on people's own phones, and messages in WhatsApp.",
           "Copies at Sarvam, and in backups or logs of the companies above. They go by those companies' own rules.",
         ],
@@ -190,7 +190,7 @@ export const privacyParts: Part[] = [
     id: "questions",
     title: "Ask us",
     blocks: [
-      "Write to us with a question, or to have your sign-in account deleted. Please don't send recordings or pictures of children by mail.",
+      "Write to us with a question, or to have your sign-in account or family deleted. Please don't send recordings or pictures of children by mail.",
       { mail: true },
       "The code of Nearhome is public, so anyone can check what this page says.",
       { links: [{ label: "See the code on GitHub", href: "https://github.com/mitunmanav/Nearhome" }] },

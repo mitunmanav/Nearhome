@@ -12,7 +12,7 @@ const cards = "/demo/story";
 
 /** The real bedtime screen with the sample voice. */
 export function SampleBedtime() {
-  const ask = usePretendAsk();
+  const ask = usePretendAsk(sampleStory.language);
   if (!sampleVoice) return <WithoutVoice />;
   const { url, until } = sampleVoice;
   return <Bedtime title={sampleStory.title} teller={teller} url={url} until={until} freshUrl={async () => url} back={cards} ask={ask} note={voiceNote} picture={<CrowPicture card={0} />} />;

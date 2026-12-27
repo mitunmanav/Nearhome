@@ -12,7 +12,7 @@ const nobody = { parent: null, child: null, elder: null, calledAs: null, languag
 describe("names said aloud", () => {
   it("fills what was said and leaves the rest alone", () => {
     expect(readNames('{"parent":"Anu","child":" Meera ","elder":null,"calledAs":"Nani","language":"hindi"}')).toEqual({ parent: "Anu", child: "Meera", elder: null, calledAs: "Nani", language: "hi-IN" });
-    expect(readNames('```json\n{"child":"D\'Souza"}\n```')).toEqual({ ...nobody, child: "D'Souza" });
+    expect(readNames('\`\`\`json\n{"child":"D\'Souza"}\n\`\`\`')).toEqual({ ...nobody, child: "D'Souza" });
     expect(readNames('{"elder":"लक्ष्मी"}')).toEqual({ ...nobody, elder: "लक्ष्मी" });
   });
 
@@ -45,15 +45,17 @@ describe("the request", () => {
     expect([sent[0].get("language_code"), sent[0].get("output_rules")]).toEqual(["auto", spokenRules]);
   });
 
-  it("is closed to guests, to nobody and without a key", async () => {
+  it("lets a guest with a session through, and is closed to nobody and without a key", async () => {
     user.now = { id: "u", isGuest: true };
-    expect((await ask()).status).toBe(401);
+    expect(await (await ask()).json()).toEqual({ ok: true, names: { ...nobody, child: "Meera" } });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(1);
     user.now = null;
     expect((await ask()).status).toBe(401);
     vi.stubEnv("SARVAM_API_KEY", "");
     expect((await ask()).status).toBe(503);
-    expect(rpc).not.toHaveBeenCalled();
-    expect(sent).toHaveLength(0);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(1);
   });
 
   it("refuses other files and large ones before anything is paid", async () => {

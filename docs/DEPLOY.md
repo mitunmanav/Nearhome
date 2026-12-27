@@ -42,8 +42,13 @@ npx supabase db push
 
 A new relay password can need up to 2 minutes, so the first call after a quiet time may connect late or not at all. Try it again.
 
-## Mail
+## Accounts made before December 27, 2026
 
+New families need no email and no mail service. They use Supabase's anonymous sign-in. These steps are only for older accounts, which sign in at `/start?have=account` and use `/start/forgot`, `/confirm` and `/password`.
+
+- **Site address:** in Supabase, open Authentication, then URL Configuration. Set **Site URL** to your site, with no `/` at the end. Add the same address followed by `/**` under **Redirect URLs**.
+- **Mail service:** under Authentication, then Emails, then SMTP Settings, connect any mail service. Supabase's own mail service only writes to your own team. If the service can track links, turn that off, because it breaks them.
+- **Mail texts:** under Authentication, then Emails, paste `supabase/mail/confirm-sign-up.html` into **Confirm sign up** and `supabase/mail/reset-password.html` into **Reset password**. These links work in any browser, and mail scanners can't use them up.
 - Links in our mails go to Supabase's **Site URL**. On your own computer they still open that address.
 - Supabase needs your own mail service before it lets you change mail text on a free plan.
 - Supabase sends one mail a minute to a person, and has an hourly limit that you can raise once your mail service is connected.

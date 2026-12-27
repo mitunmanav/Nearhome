@@ -9,7 +9,7 @@ import { usePretendAsk } from "./use-pretend-ask";
 
 /** One more sample story at bedtime, with its own voice and its own way to ask. */
 export function MoreBedtime({ story }: { story: MoreStory }) {
-  const ask = usePretendAsk(story.steps[2].href);
+  const ask = usePretendAsk(story.story.language, story.steps[2].href);
   const { pictures } = storyPictures(story.story);
   return (
     <Bedtime

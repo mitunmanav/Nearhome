@@ -16,7 +16,11 @@ const buy = careful((language, text) => speak(sarvamClient(), text, language));
  */
 const kept = unstable_cache(async (language: string, text: string) => buy(language, text), ["and-then-voice"], { revalidate: false });
 
-/** The question as an MP3. Throws when it can't be made. The screen then shows the text. */
+/**
+ * The question as an MP3. Throws when it can't be made. The screen then shows the text.
+ * It is one fixed sentence for each language, made once for everyone, so it costs about a rupee
+ * in total. That is why anyone may ask for it, with or without a session.
+ */
 export async function questionVoice(language: string) {
   const text = spokenQuestion(language);
   if (!text) return null;

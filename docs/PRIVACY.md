@@ -19,15 +19,16 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 
 ## What we ask for
 
-- **Parent:** email, password and first name.
+- **Parent:** first name only. No email and no password. Supabase holds a number for the parent's browser in place of an email. Accounts made before December 27, 2026 still sign in with an email and a password.
 - **Grandparent and child:** first name, and language for the grandparent. No email, photo or last name.
+- **A family started without an account** belongs to that browser. If its data is cleared, or Nearhome opens in another browser, there is no way back to it. The phones that came in with a link keep working.
 - **A grandparent's phone number, only if a parent adds it.** It is for a normal phone call. Parents and children of the family can read it, other grandparents can't. It goes to no other company. A parent can remove it, and it goes when the family is deleted.
 
 ## Other companies
 
-- **Supabase** holds the accounts, the database and all files. It also carries the call line.
+- **Supabase** holds the sign-ins, the database and all files. It also carries the call line.
 - **Vercel** runs the site. What goes to Sarvam passes through our server there.
-- **Resend** sends the sign-up and password mails, since Dec 25, 2026. It gets the parent's email address and the mail, with its link that works once.
+- **Resend** sends the sign-up and password mails, only for accounts made before December 27, 2026. It gets the parent's email address and the mail, with its link that works once.
 - **Cloudflare** sees the internet address of both phones in a call. **Metered** would too, once its relay is set up. It is not yet.
 - **WhatsApp** gets a message only when somebody taps to send it, see [Links](#links). "Tell Nani on WhatsApp" after a planned call is the same: the parent sees the text and sends it themself.
 - **The parent's own calendar** gets a planned call only if they tap "Add to my calendar". The file is made on the phone, and Nearhome reads no calendar.
@@ -92,8 +93,8 @@ A recording is also deleted with its story. A story holds at most 10 of them, an
 
 - A parent can remove any story, and a grandparent their own. The recording, the child's copy, drawings, their descriptions and questions about it, spoken ones too, go with it. The same goes for a recipe, its photo and its cards.
 - A parent can remove a single drawing for everyone. Its description and its sound go too.
-- Notes of what was spent stay, even if the family is deleted, so that daily limits can't be reset. They hold the parent's account number, a story number, length, cost, tries and date. No names, and nothing that was said.
-- The parent who set up a family can delete all of it, under "People and settings". First every file goes, then every name, story, card, question, link and yes. What stays: the notes of what was spent, the sign-in accounts without any family (a parent's with its email address), and what is still on people's own phones. To remove an account too, whoever runs the site deletes it in Supabase. Copies in Supabase's backups, if the plan has them, and at Sarvam go by their own rules.
+- Notes of what was spent stay, even if the family is deleted, so that daily limits can't be reset. They hold the parent's sign-in number, a story number, length, cost, tries and date. No names, and nothing that was said.
+- The parent who set up a family can delete all of it, under "People and settings". First every file goes, then every name, story, card, question, link and yes. What stays: the notes of what was spent, the sign-in records without any family (one made with an email before December 27, 2026 keeps that email address; one made since holds only a number for the browser), and what is still on people's own phones. To remove a sign-in record too, whoever runs the site deletes it in Supabase. Copies in Supabase's backups, if the plan has them, and at Sarvam go by their own rules.
 - One person can't be removed alone yet. Their phone can be signed out.
 
 ## Rules for parts still to come

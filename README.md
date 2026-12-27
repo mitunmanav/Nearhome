@@ -34,7 +34,7 @@ More to try: [a real call between two phones](https://nearhome.oddlybuilt.in/dem
 
 ## How a family uses it
 
-1. A parent makes an account and sends the grandparent a private link.
+1. A parent starts a family with a few first names, without an email or password, and sends the grandparent a private link. The family opens in that browser.
 2. The grandparent taps once, records a story, and stops before the ending. No app, no password.
 3. Sarvam turns the recording into story cards with English, and three words to learn.
 4. The parent listens first and says yes.
@@ -56,12 +56,12 @@ Only the server holds the keys. Every answer is checked before it is used.
 | **Cowork** (Managed Agents) | Reads a visitor's story and suggests three questions to ask on the call | [Demo](https://nearhome.oddlybuilt.in/demo/try), at the call step of your own story | [agent.ts](src/lib/sarvam/agent.ts) |
 | **Voice Agents** | Runs "Practise the call" with Asha, for up to two minutes | [Demo](https://nearhome.oddlybuilt.in/demo/call) | [practice.tsx](src/features/sample/practice.tsx) |
 | **Document AI** | Reads a photo of a handwritten recipe | [Demo](https://nearhome.oddlybuilt.in/demo/recipe) and family | [document.ts](src/lib/sarvam/document.ts) |
-| **Bulbul** | Asks "And then?" aloud in the grandparent's language | Family | [voice.ts](src/lib/sarvam/voice.ts) |
-| **Prism** | Warns a parent if the ending may have slipped out, or if a story may not suit a young child | Family | [check.ts](src/features/story/check.ts), [decide.ts](src/lib/sarvam/decide.ts) |
-| **Token Factory** (Gemma) | Describes a child's drawing, so a grandparent can hear what is in it | Family | [describe.ts](src/features/aloud/describe.ts), [look.ts](src/lib/sarvam/look.ts) |
-| **Dictate** | Lets a parent say the family's names in place of typing them | Family | [dictate.ts](src/lib/sarvam/dictate.ts) |
+| **Bulbul** | Asks "And then?" aloud in the grandparent's language | Demo, at "Ask Nani", and family | [voice.ts](src/lib/sarvam/voice.ts) |
+| **Prism** | Warns a parent if the ending may have slipped out, or if a story may not suit a young child | Family: on a parent's story page | [check.ts](src/features/story/check.ts), [decide.ts](src/lib/sarvam/decide.ts) |
+| **Token Factory** (Gemma) | Describes a child's drawing, so a grandparent can hear what is in it | Family: in the family book, "Hear what is in the drawing" | [describe.ts](src/features/aloud/describe.ts), [look.ts](src/lib/sarvam/look.ts) |
+| **Dictate** | Lets a parent say the family's names in place of typing them | Family: on the family form, "Say the names instead" | [dictate.ts](src/lib/sarvam/dictate.ts) |
 
-"Family" means it needs a parent's account. The sample family's Hindi voice is made with Sarvam's latest TTS model. Models, limits and costs are in [docs/SARVAM.md](docs/SARVAM.md).
+"Family" means you set up a family first, it takes a minute and no email. The sample family's Hindi voice is made with Sarvam's latest TTS model. Models, limits and costs are in [docs/SARVAM.md](docs/SARVAM.md).
 
 ## Languages
 
@@ -89,14 +89,11 @@ You need Node 22, free accounts on [Supabase](https://supabase.com) and [Vercel]
 
 1. **Get the code.** Fork this repository, then run `npm install`.
 2. **Make the database.** Make a Supabase project and run the files in `supabase/migrations`, in order.
-3. **Turn on private links.** In Supabase, open Authentication, then Sign In / Providers, and turn on **Allow anonymous sign-ins**.
+3. **Turn on sign-ins without email.** In Supabase, open Authentication, then Sign In / Providers, and turn on **Allow anonymous sign-ins**. Families and private links both need it.
 4. **Deploy.** Import the repository in Vercel and add the values from `.env.example`.
-5. **Set your address.** In Supabase, open Authentication, then URL Configuration. Set **Site URL** to your site, with no `/` at the end. Add the same address followed by `/**` under **Redirect URLs**.
-6. **Connect mail.** Supabase's own mail service only writes to your own team. Connect any mail service under Authentication, then Emails, then SMTP Settings. If the service can track links, turn that off, because it breaks them.
-7. **Use our mails.** Under Authentication, then Emails, paste `supabase/mail/confirm-sign-up.html` into **Confirm sign up** and `supabase/mail/reset-password.html` into **Reset password**. These links work in any browser, and mail scanners can't use them up.
-8. **Get calls ready.** In Supabase, open Realtime, then Settings, and turn off **Allow public access**. Then make an account at [Metered](https://www.metered.ca) and add `METERED_DOMAIN` and `METERED_SECRET_KEY` in Vercel. Metered is optional, but without it some calls on mobile data can't connect.
+5. **Get calls ready.** In Supabase, open Realtime, then Settings, and turn off **Allow public access**. Then make an account at [Metered](https://www.metered.ca) and add `METERED_DOMAIN` and `METERED_SECRET_KEY` in Vercel. Metered is optional, but without it some calls on mobile data can't connect.
 
-Open `/setup-check` on your site to see what is still missing.
+Open `/setup-check` on your site to see what is still missing. Settings for accounts made before December 27, 2026 are in [Deploy](docs/DEPLOY.md#accounts-made-before-december-27-2026).
 
 To run it on your computer, copy `.env.example` to `.env.local`, fill it in, and run `npm run dev`.
 

@@ -12,7 +12,7 @@ import { usePretendAsk } from "./use-pretend-ask";
 /** The visitor's own story at bedtime, stopping at its stop point. */
 export function MyBedtime() {
   const mine = useMyStory();
-  const ask = usePretendAsk("/demo/mine/call");
+  const ask = usePretendAsk(mine?.story.language ?? "en-IN", "/demo/mine/call");
 
   if (mine === undefined) {
     return (

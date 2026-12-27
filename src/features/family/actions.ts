@@ -42,6 +42,11 @@ export async function createFamily(_before: string, form: FormData): Promise<str
     elder_language: language,
   });
   if (error?.message === "too_many_families") return "This account already has the most families it can hold.";
+  // A guest who belongs to a family already may not start another. Go to that family.
+  if (error?.message === "parent account needed") {
+    if (await myFamily()) redirect("/open");
+    return "Your family wasn't saved. Try again.";
+  }
   if (error) return "Your family wasn't saved. Try again.";
   redirect("/home");
 }

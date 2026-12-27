@@ -16,8 +16,8 @@ const no = (problem: Extract<SetupReply, { ok: false }>["problem"], status: numb
 export async function POST(request: Request) {
   if (!process.env.SARVAM_API_KEY || !supabaseIsSet) return no("closed", 503);
   const user = await currentUser();
-  // Phones that came through a private link are guests. The database refuses them too.
-  if (!user || user.isGuest) return no("closed", 401);
+  // Only no session is refused here. The database decides who may spend money on names.
+  if (!user) return no("closed", 401);
   const type = setupSound.safeParse(plainType(request.headers.get("content-type") ?? "")).data;
   if (!type) return no("unclear", 400);
 

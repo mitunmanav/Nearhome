@@ -8,6 +8,15 @@ export const groups: Group[] = [
     title: "Getting in",
     questions: [
       {
+        id: "need-account",
+        title: "Do I need an account?",
+        blocks: [
+          "No. You need no email and no password. A parent opens “Start your family”, says the names and sends the grandparent a link. Grandparents and children only tap a link.",
+          "A family made this way belongs to the browser it was made in. If that browser's data is cleared, or you open Nearhome in another browser, you can't come back to it. The phones that came in with a link keep working.",
+          "Accounts made before December 27, 2026 can still sign in with their email and password.",
+        ],
+      },
+      {
         id: "app-or-password",
         title: "Does the grandparent need an app or a password?",
         blocks: ["No. They tap a private link, and Nearhome opens in the phone's browser. They need internet, and must allow the microphone to record or to call."],
@@ -160,7 +169,7 @@ export const groups: Group[] = [
         title: "How do I remove the whole family?",
         blocks: [
           "The parent who set it up opens “People and settings”, taps “Delete this family” and types the family's name. Everything the family made is deleted, for everyone.",
-          "Your sign-in account stays, and so do a few notes about cost.",
+          "The notes about what the work cost stay. They name nobody. An account made before December 27, 2026 also keeps its sign-in.",
           { links: [{ label: "What stays after deleting", href: "/privacy#what-stays" }] },
         ],
       },

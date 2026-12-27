@@ -208,7 +208,7 @@ describe("the other sample story pages", () => {
   it("asks with the story's own call address", () => {
     let call = "";
     function Capture() {
-      call = usePretendAsk(monkey.steps[2].href).call;
+      call = usePretendAsk(monkey.story.language, monkey.steps[2].href).call;
       return null;
     }
     renderToStaticMarkup(createElement(Capture));

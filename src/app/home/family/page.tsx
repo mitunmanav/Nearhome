@@ -11,7 +11,7 @@ import { PersonFormButton } from "@/features/family/person-form";
 import { Phone } from "@/features/family/phone";
 import { callName, requireRole } from "@/features/family/queries";
 import { findLanguage } from "@/lib/languages";
-import { serverClient } from "@/lib/supabase/server";
+import { currentUser, serverClient } from "@/lib/supabase/server";
 import type { Member } from "@/lib/supabase/types";
 import { clothLook, type Cloth } from "@/ui/art/cloth";
 import { clothAt } from "@/ui/art/places";
@@ -26,6 +26,8 @@ const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", ti
 /** People, their phones and what each may do. The family page keeps the stories. */
 export default async function FamilySettings() {
   const { me, people, childName, several } = await requireRole("parent");
+  const user = await currentUser();
+  const guest = user?.isGuest === true;
   const db = await serverClient();
   const [{ data: family }, { data: links }, { data: phones }, drawings, voices] = await Promise.all([
     db.from("families").select("name, owner_id").eq("id", me.family_id).maybeSingle(),
@@ -76,8 +78,13 @@ export default async function FamilySettings() {
       <section className="mt-8 rounded-3xl bg-sheet p-5 md:p-7">
         <h2 className="text-2xl">You</h2>
         <p className="mt-0.5 text-soft">{me.display_name}, parent</p>
+        {guest && (
+          <p className="mt-2 max-w-[66ch] text-soft">
+            This family belongs to this browser. If its data is cleared, or you open Nearhome in another browser, you can&apos;t come back to it. The phones that came in with a link keep working.
+          </p>
+        )}
         <PersonFormButton label="Change your name" role="parent" person={facts(me)} />
-        {family?.owner_id === me.user_id && <DeleteFamily name={name} />}
+        {family?.owner_id === me.user_id && <DeleteFamily name={name} guest={guest} />}
       </section>
       <SiteFooter />
     </Page>

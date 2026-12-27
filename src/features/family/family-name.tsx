@@ -48,7 +48,7 @@ export function RenameFamily({ name, save = renameFamily }: { name: string; save
 }
 
 /** For the owner only. Typing the name makes sure that nobody does this by mistake. */
-export function DeleteFamily({ name, remove = deleteFamily }: { name: string; remove?: typeof deleteFamily }) {
+export function DeleteFamily({ name, guest = false, remove = deleteFamily }: { name: string; guest?: boolean; remove?: typeof deleteFamily }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [problem, setProblem] = useState("");
@@ -70,7 +70,11 @@ export function DeleteFamily({ name, remove = deleteFamily }: { name: string; re
           <p>
             Every recording, drawing, recipe, question and name in this family is deleted, for everyone, and every phone is out. It can&apos;t be brought back, and nobody keeps a copy of the voices.
           </p>
-          <p className="text-soft">Your sign-in stays, without a family. So do notes of what the computer&apos;s work cost, which name nobody.</p>
+          <p className="text-soft">
+            {guest
+              ? "Notes of what the work cost stay. They name nobody."
+              : "Your sign-in stays, without a family. So do notes of what the computer's work cost, which name nobody."}
+          </p>
           <Field autoFocus label={`Type ${name}`} value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={80} required />
           {problem && <Problem>{problem}</Problem>}
           <div className="flex flex-wrap gap-2">

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 import { Button } from "@/ui/button";
 import { Problem } from "@/ui/layout";
+import { enterAsGuest } from "./guest";
 
 const problems: Record<string, string> = {
   link_not_valid: "This link was replaced by a newer one. Ask your family for the new link.",
@@ -30,11 +31,8 @@ export function Join({ token, label, busyLabel }: { token: string; label: string
     setProblem("");
     const db = browserClient();
     const code = await (async () => {
-      const { data } = await db.auth.getSession();
-      if (!data.session) {
-        const { error } = await db.auth.signInAnonymously();
-        if (error) return error.code ?? "network";
-      }
+      const failed = await enterAsGuest();
+      if (failed) return failed;
       const { data: role, error } = await db.rpc("accept_invite", { token });
       if (error) return error.message;
       router.replace(role === "grandparent" ? "/tell" : "/kid");

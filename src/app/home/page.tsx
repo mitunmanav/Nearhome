@@ -11,7 +11,7 @@ import { forParent } from "@/features/teaser/queries";
 import { TeaserCard } from "@/features/teaser/teaser-card";
 import { indiaZone } from "@/features/teaser/times";
 import { findLanguage } from "@/lib/languages";
-import { serverClient } from "@/lib/supabase/server";
+import { currentUser, serverClient } from "@/lib/supabase/server";
 import type { Member, Story } from "@/lib/supabase/types";
 import { clothAt, clothOf, Place, placeFor, type PlaceName } from "@/ui/art/places";
 import { clothLook, type Cloth } from "@/ui/art/cloth";
@@ -31,6 +31,8 @@ const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", t
  */
 export default async function Home() {
   const { me, people, childName, several } = await requireRoleFrom("/demo", ["parent"]);
+  const user = await currentUser();
+  const guest = user?.isGuest === true;
   const db = await serverClient();
   const newest = (kind: Story["kind"]) =>
     db
@@ -68,11 +70,13 @@ export default async function Home() {
       wide
       home="/home"
       aside={
-        <form action={signOut}>
-          <Button type="submit" look="quiet">
-            Sign out
-          </Button>
-        </form>
+        guest ? undefined : (
+          <form action={signOut}>
+            <Button type="submit" look="quiet">
+              Sign out
+            </Button>
+          </form>
+        )
       }
     >
       <div className="flex flex-col gap-x-10 gap-y-4 lg:flex-row lg:items-end lg:justify-between">
@@ -216,6 +220,14 @@ export default async function Home() {
           )}
         </div>
       </div>
+      {guest && (
+        <p className="mt-6 text-sm text-soft">
+          This family opens only in this browser.{" "}
+          <Link href="/home/family" className="font-semibold text-leaf underline underline-offset-4">
+            Why
+          </Link>
+        </p>
+      )}
       <SiteFooter />
     </Page>
   );

@@ -163,7 +163,6 @@ export const FOOTER_LINKS = [
   { label: "Start your family", href: "/start" },
   { label: "How it works", href: "/how-it-works" },
   { label: "FAQ", href: "/faq" },
-  { label: "Family home", href: "/home" },
   { label: "Family book", href: "/book" },
   { label: "Add a recipe", href: "/recipes/new" },
   { label: "Privacy", href: "/privacy" },

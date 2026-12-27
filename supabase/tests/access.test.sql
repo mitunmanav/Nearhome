@@ -100,9 +100,9 @@ select t.refused(format('select public.create_invite(%L)', t.get('nani')), 'othe
 select t.check(public.peek_invite(t.get('linkNani')) ->> 'child_name' = 'Meera', 'link shows child name');
 select t.check(public.peek_invite('wrong') is null, 'wrong link shows nothing');
 select t.login('a2', true);
-select t.refused($$select public.create_family('x','x','x','x','x','hi-IN')$$, 'guest makes family', 'parent account needed');
 select t.refused($$select public.accept_invite('wrong')$$, 'wrong link', 'link_not_valid');
 select t.check(public.accept_invite(t.get('linkNani')) = 'grandparent', 'grandparent joins');
+select t.refused($$select public.create_family('x','x','x','x','x','hi-IN')$$, 'guest makes family', 'parent account needed');
 select t.check(public.accept_invite(t.get('linkNani')) = 'grandparent', 'same phone may tap again');
 select t.check((select count(*) from public.consents where kind = 'recording') = 1, 'recording consent is kept');
 select t.login('c1', true);
@@ -1283,6 +1283,21 @@ select t.keep('famC', public.create_family('Rao again', 'Anu', 'Meera', 'Lakshmi
 select t.keep('nani2', (select id::text from public.members where role = 'grandparent'));
 select t.story('66666666-6666-6666-6666-666666666666', 'famC', 'nani2');
 select t.refused($$select public.reserve_usage('66666666-6666-6666-6666-666666666666', 'story')$$, 'fourth story after deleting the family', 'limit_family');
+-- A guest who isn't in a family yet is a parent who is just starting
+reset role;
+insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000d1');
+update private.limits set app_paise_per_day = 100000, setup_paise_per_day = 600, setups_per_parent_per_day = 5;
+delete from public.usage_events where product = 'setup';
+set role authenticated;
+select t.login('d1', true);
+select t.check(not exists (select 1 from public.members where user_id = auth.uid()), 'new guest is not in a family yet');
+select public.reserve_usage(gen_random_uuid(), 'setup');
+select t.keep('famD', public.create_family('Iyer family', 'Kavya', 'Arjun', 'Shanta', 'Paati', 'ta-IN')::text);
+select t.check((select role from public.members where user_id = auth.uid()) = 'parent', 'guest who starts a family is its parent');
+select t.keep('naniD', (select id::text from public.members where role = 'grandparent'));
+select t.check(public.create_invite(t.get('naniD')::uuid) is not null, 'guest parent makes a link for the grandparent');
+select t.refused($$select public.create_family('x','x','x','x','x','hi-IN')$$, 'guest makes a second family', 'parent account needed');
+select t.check((select count(*) from public.families) = 1 and (select count(*) from public.members) = 3 and (select count(*) from public.stories) = 0, 'new guest parent sees nothing of family A');
 reset role;
 update private.limits set family_storage_bytes = 100000000, app_storage_bytes = 800000000;
 drop schema t cascade;

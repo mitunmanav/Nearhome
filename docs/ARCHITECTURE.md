@@ -16,7 +16,7 @@ One Next.js app is both the website and the small server behind it. Supabase hol
 ## Ideas that hold it together
 
 - **The database decides who may see what.** The server acts as the signed-in person, so a mistake in a page can't open another family's stories. The app has no admin key. See [Database](DATABASE.md).
-- **Grandparents and children have no password.** A private link ties their phone to one person in the family, through a Supabase anonymous sign-in. The link is spent by a tap, not by opening the page, because chat apps open links to draw a preview.
+- **Nobody needs an email or password.** A parent starts a family through Supabase's anonymous sign-in, and the family belongs to that browser. If its data is cleared, or another browser opens Nearhome, the family can't be reached again. Grandparents and children join with a private link, also through anonymous sign-in; a guest who already belongs to a family may not start another or spend money for one. The link is spent by a tap, not by opening the page, because chat apps open links to draw a preview. Only accounts made before December 27, 2026 still sign in with an email and password, at `/start?have=account`.
 - **The child's account can't reach the ending.** Hiding it on the page is not enough, since the child's phone can ask the database directly. So the child gets a separate sound file that stops before the ending, and the rules refuse the full recording, the transcript and later cards.
 - **AI points, code decides.** Sarvam 105B picks sentence numbers and copies words. It never writes story text. Code then drops anything after the ending.
 - **Every step is safe to repeat.** The phone picks the story's id, so sending twice makes one story. After an upload that failed, `src/lib/send-file.ts` asks for the size of the file that is there. The error itself proves nothing, since an answer can get lost after the file arrived.
@@ -69,7 +69,7 @@ Code: `src/features/recipe`.
 1. The child taps "Ask Nani". It shows as sent at once, and goes back if it wasn't. The database keeps one waiting question for each story.
 2. The child's phone offers a WhatsApp message with the plain address `/open`. A closed page can't be told anything, so a person does it.
 3. `/tell` shows the oldest waiting question. It looks for new ones when the page is shown again, and once a minute while it is open. It asks through a server action and not a page refresh, because a refresh without internet would leave the page while a story may be waiting on it.
-4. The phone fetches the sound from `/api/voice/<language>` before the tap. Playing it to the end marks the question heard, but only on the grandparent's own phone.
+4. The phone fetches the sound from `/api/voice/<language>` before the tap. The route needs no session, since it says one fixed sentence for each language, made once for everyone. Playing it to the end marks the question heard, but only on the grandparent's own phone. In the sample family, "Ask Nani" shows the same sentence and plays it on the tap.
 5. While the microphone is on, questions are hidden and silent.
 6. With a parent's yes the child can also ask in their own voice, but not on the bedtime screen. The phone sends row and file itself, see `send-voice.ts`. The grandparent then hears that recording. If it is missing or can't be played, the fixed sentence takes its place.
 
@@ -132,7 +132,7 @@ The sample is `/demo/grown-ups`. It calls nobody and sends nothing. It plays Nan
 
 ## Spoken setup
 
-On the family form a parent may say the names. The page sends up to 25 seconds of sound to `POST /api/setup/names`. Dictate writes them down, code keeps only what looks like a name or a known language, and the form is filled in. Nothing is saved until the parent does it. The recording is kept nowhere. Code: `spoken.ts` and `say-names.tsx` in `src/features/family`.
+On the family form a parent may say the names. The page sends up to 25 seconds of sound to `POST /api/setup/names`, entering as a guest first if there is no session yet. The route refuses only no session; the database decides who may spend money on names. Dictate writes them down, code keeps only what looks like a name or a known language, and the form is filled in. Nothing is saved until the parent does it. The recording is kept nowhere. Code: `spoken.ts`, `guest.ts` and `say-names.tsx` in `src/features/family`.
 
 ## The sample family
 
@@ -140,7 +140,7 @@ Code: `src/features/sample`. Its pages show the real screens with sample data, s
 
 - **No key, no database, no sign-in.** Text is in `story.json`. The address of the voice and all times are in `voice.json`. While its `file` is `null`, nothing asks for a sound and no play button shows.
 - **One sound file holds the story and then the 3 words.** Bedtime and the book get `until`, the second at which the story ends, so they never reach the words. A real story has no `until`: its bedtime copy simply ends there.
-- **Asking and calling are pretend.** `pretend` on `Ask` leaves WhatsApp out and says that nothing is sent. The call page only explains.
+- **Asking and calling are pretend.** `pretend` on `Ask` leaves WhatsApp out and says that nothing is sent. With `aloud`, it shows the fixed "And then?" sentence in the story's language and plays Bulbul's sound on the tap. The call page only explains.
 - **A visitor's drawing** goes into the browser's own storage, not to a server. A drawing of the sample story shows with it in the sample book; a drawing of the visitor's own story stays with that story in `/demo/book`. Both can be taken out there.
 
 **A visitor's own story**, at `/demo/try`:
@@ -179,7 +179,8 @@ Pages call features, features call lib. Never the other way.
 | `/demo/recipe/<id>` | Anyone | One of six sample recipes as cooking cards |
 | `/demo/stories/<id>/bedtime`, `/story`, `/call`, `/draw` | Anyone | One of the other sample stories, step by step |
 | `/how-it-works`, `/faq`, `/privacy` | Anyone | Help for families. The words are in `src/features/help` |
-| `/start`, `/start/forgot`, `/confirm`, `/password` | Parent | Account, mail links, password |
+| `/start` | Parent | Start a family, without an email or password. `?have=account` shows sign-in for accounts made before December 27, 2026 |
+| `/start/forgot`, `/confirm`, `/password` | Parent | Mail links and password for accounts made before December 27, 2026 |
 | `/open` | Everyone | Sends each person to their own screen |
 | `/home`, `/home/stories/<id>` | Parent | Family, links, checking a story |
 | `/home/family` | Parent | People, links, phones, what a parent agreed to, deleting the family |
@@ -199,16 +200,16 @@ Pages call features, features call lib. Never the other way.
 | `/api/stories/<id>/work` | The app | Turns a recording or a recipe photo into cards |
 | `/api/stories/<id>/check` | The app, for a parent | The guess about a story |
 | `/api/drawings/<id>/words` | The app, for the grandparent | What can be seen in a drawing |
-| `/api/setup/names` | The app, for a signed-in parent | Names said aloud, for the form. Keeps nothing |
+| `/api/setup/names` | The app, for a signed-in parent (including a guest without a family) | Names said aloud, for the form. Keeps nothing |
 | `/api/try` | Anyone | A visitor's recording to cards. Keeps nothing |
 | `/api/call/relay` | The app, for family members, or for visitors on our own page | How two phones can reach each other |
-| `/api/voice/<language>` | The app, signed in | "And then?" as sound |
+| `/api/voice/<language>` | Anyone | "And then?" as sound, one fixed sentence per language |
 
 ## Good to know
 
 - `src/proxy.ts` renews sign-ins. It is Next.js 16's name for middleware.
 - A family can have several children and grandparents. `childrenFor` in `src/features/family/names.ts` says whom a screen is about. Never look for "the child".
-- Parents sign in, and links open, from the browser and not the server. Supabase counts tries by network address, and this way people don't share one.
+- Parents enter (as a guest, or with an old account) and links open, from the browser and not the server. Supabase counts tries by network address, and this way people don't share one.
 - Phones can't jump to an exact second in a recorded file. `use-clip.ts` unpacks the sound first, then plays exact pieces.
 - Bedtime plays one file from start to end, so `use-story-sound.ts` streams it instead and starts at once. An address works for an hour. When it stops working, the phone asks for a new one and goes on from the same place.
 - With this version of `supabase-js`, a private channel can join before the sign-in is ready, and is then refused. So `line.ts` waits for `realtime.setAuth()` first. After that the library renews it by itself.

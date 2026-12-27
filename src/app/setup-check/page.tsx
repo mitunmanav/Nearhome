@@ -18,7 +18,7 @@ const states = {
   extra: { label: "Optional, but advised", color: "text-soft" },
 };
 
-const authSettings = z.object({ external: z.object({ anonymous_users: z.boolean() }), mailer_autoconfirm: z.boolean() });
+const authSettings = z.object({ external: z.object({ anonymous_users: z.boolean() }) });
 
 async function ask(path: string, init?: RequestInit) {
   if (!supabaseIsSet) return null;
@@ -45,10 +45,7 @@ async function runChecks(): Promise<Check[]> {
   return [
     { name: "Database address and key", state: yes(supabaseIsSet), note: "Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your hosting settings, then deploy again." },
     { name: "Database tables", state: yes(tablesReply !== null), note: "Run the files in supabase/migrations, in order, on your Supabase project." },
-    { name: "Links open without a password", state: yes(settings?.external.anonymous_users === true), note: `${signInPage} Turn on Allow anonymous sign-ins and save.` },
-    settings?.mailer_autoconfirm
-      ? { name: "Parents confirm their email", state: "missing", note: `${signInPage} Open Email, turn on Confirm email and save. Connect a mail service first, or nobody gets the mail.` }
-      : { name: "Sign-up mail arrives", state: "ask", note: "Make an account with your own email. If no mail comes, connect a mail service in Supabase, as the README shows." },
+    { name: "Families and links open without a password", state: yes(settings?.external.anonymous_users === true), note: `${signInPage} Turn on Allow anonymous sign-ins and save.` },
     { name: "Sarvam key", state: yes(Boolean(process.env.SARVAM_API_KEY)), note: "Add SARVAM_API_KEY in your hosting settings, then deploy again. Recording works without it, cards wait for it." },
     {
       name: "Relay for calls",

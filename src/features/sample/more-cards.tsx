@@ -12,7 +12,7 @@ import { usePretendAsk } from "./use-pretend-ask";
 /** One more sample story as story cards. Only the crow story has English sounds. */
 export function MoreCards({ story }: { story: MoreStory }) {
   const { place, pictures } = storyPictures(story.story);
-  const ask = usePretendAsk(story.steps[2].href);
+  const ask = usePretendAsk(story.story.language, story.steps[2].href);
   return (
     <SampleFrame step="Story cards" steps={story.steps} heading={story.english}>
       <Deck

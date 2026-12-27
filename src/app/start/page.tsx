@@ -24,17 +24,17 @@ export default async function Start({ searchParams }: PageProps<"/start">) {
   const user = await currentUser();
   if (user && (await myFamily())) redirect("/open");
   const { have } = await searchParams;
-  if (user && !user.isGuest) {
+  if (have === "account") {
     return (
-      <Page place="hills">
-        <FamilyForm />
+      <Page place="roofs">
+        <AccountForm />
         <SiteFooter />
       </Page>
     );
   }
   return (
-    <Page place="roofs">
-      <AccountForm startWith={have === "account" ? "sign-in" : "create"} />
+    <Page place="hills">
+      <FamilyForm />
       <SiteFooter />
     </Page>
   );

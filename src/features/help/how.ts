@@ -41,18 +41,14 @@ export const storySteps: { text: string; link: string }[] = [
 
 export const steps: Step[] = [
   {
-    id: "account",
-    title: "Make an account",
-    who: "Parent",
-    blocks: ["Use your email and a password. We send you a mail with a button that confirms the address. You are the only one who needs an account.", { links: [{ label: "Start your family", href: "/start" }] }],
-  },
-  {
     id: "family",
     title: "Set up the family",
     who: "Parent",
     blocks: [
       "Enter three first names: yours, your child's and the grandparent's. Add what your child calls them, such as Nani or Dada, and the language they tell stories in.",
+      "You need no email and no password. The family belongs to this browser, so open it again in the same browser.",
       "You can also say the names aloud. More children and grandparents can come later, up to 8 people in all.",
+      { links: [{ label: "Start your family", href: "/start" }] },
     ],
   },
   {
