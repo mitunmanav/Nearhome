@@ -9,6 +9,7 @@ const reasons: Record<string, string> = {
   sarvam_busy: "Sarvam is busy. Try again in a minute.",
   sarvam_timeout: "Sarvam took too long. Try again.",
   sarvam_bad_reply: "Sarvam's answer didn't make sense. Try again.",
+  sarvam_refused: "Sarvam didn't make the cards this time. The recording is safe. Try again.",
   limit_family: "Your family made 3 stories with cards today. This one can go on tomorrow.",
   limit_app: "Nearhome reached its limit for today. This story can go on tomorrow.",
   limit_story: "The cards for this story were tried too many times. You can still use it by voice alone.",
@@ -22,6 +23,7 @@ const reasons: Record<string, string> = {
 const recipeReasons: Record<string, string> = {
   sarvam_no_key: "The photo is saved. Cards will be made once Sarvam is connected.",
   sarvam_no_credit: "The photo is saved. The Sarvam account has no credit left, so cards are waiting.",
+  sarvam_refused: "Sarvam didn't make the cards this time. The photo is safe. Try again.",
   limit_family: "Your family read 3 recipes today. This one can go on tomorrow.",
   limit_app: "Nearhome reached its limit for today. This recipe can go on tomorrow.",
   limit_story: "This recipe was tried too many times. You can still open its photo here.",
@@ -33,6 +35,9 @@ const recipeReasons: Record<string, string> = {
 export const recipeReasonFor = (code: string | null) => (code ? (recipeReasons[code] ?? reasons[code] ?? reasons.unexpected) : null);
 
 export const reasonFor = (code: string | null) => (code ? (reasons[code] ?? reasons.unexpected) : null);
+
+/** Where a failed story starts again: from what was heard, if that is saved, or else from the recording. */
+export const retryFrom = (heard: boolean) => (heard ? { status: "transcribed" as const } : { status: "uploaded" as const, speech_job_id: null });
 
 export const isWorking = (story: Progress) => !story.error_code && ["uploaded", "transcribing", "transcribed"].includes(story.status);
 

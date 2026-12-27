@@ -8,6 +8,7 @@ import { serverClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
 import { bucket } from "./files";
 import { emptyFolder } from "./folder";
+import { retryFrom } from "./status";
 
 /** Each action returns a problem to show, or nothing when it worked. The database rules decide who may do what. */
 type Result = Promise<string | undefined>;
@@ -101,7 +102,10 @@ export async function retryStory(id: string): Result {
   const db = await serverClient();
   const { data } = await db.from("stories").select("status").eq("id", id).maybeSingle();
   if (!data) return tryAgain;
-  return change(id, { error_code: null, ...(data.status === "failed" && { status: "uploaded", speech_job_id: null }) });
+  if (data.status !== "failed") return change(id, { error_code: null });
+  // What was heard is paid for already, so only a story without saved words sends its recording again.
+  const { data: heard } = await db.from("story_transcripts").select("story_id").eq("story_id", id).maybeSingle();
+  return change(id, { error_code: null, ...retryFrom(heard !== null) });
 }
 
 /** Lets a family use a story by voice alone, when cards can't be made. */

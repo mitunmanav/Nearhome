@@ -34,6 +34,8 @@ export async function workOnRecipe({ store, sarvam, budgetMs = 200_000, now = Da
   const finishBy = now() + budgetMs;
   const recipe = await store.claim();
   if (!recipe) return;
+  // Once the page is read, a refusal says nothing about the photo.
+  let read = false;
 
   try {
     let jobId = recipe.speech_job_id;
@@ -56,6 +58,7 @@ export async function workOnRecipe({ store, sarvam, budgetMs = 200_000, now = Da
     }
     if (job.state === "failed") return await store.fail("photo_failed");
 
+    read = true;
     // Sorting and translating cost money too, so a run that only does these also counts as a try.
     if (!reserved) await store.reserve();
     const made = await makeRecipe(sarvam, job.blocks, recipe.language);
@@ -63,7 +66,7 @@ export async function workOnRecipe({ store, sarvam, budgetMs = 200_000, now = Da
     await store.saveCards(made);
   } catch (error) {
     if (error instanceof LimitReached) return await store.wait(error.code);
-    if (error instanceof SarvamError) return error.code === "refused" ? await store.fail("photo_failed") : await store.wait(`sarvam_${error.code}`);
+    if (error instanceof SarvamError) return error.code === "refused" && !read ? await store.fail("photo_failed") : await store.wait(`sarvam_${error.code}`);
     await store.wait("unexpected");
     throw error;
   }

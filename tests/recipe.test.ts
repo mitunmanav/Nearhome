@@ -241,6 +241,19 @@ describe("from a photo to cards", () => {
     expect([all.log.at(-1), all.saved.code]).toEqual(["fail", code]);
   });
 
+  it("waits when only the cards are refused, because the photo was read", async () => {
+    const all = setUp({ status: { "/v2/chat/completions": 400 } });
+    await workOnRecipe(all);
+    expect([all.log.at(-1), all.saved.code]).toEqual(["wait", "sarvam_refused"]);
+  });
+
+  it("keeps null in place of an empty title or an empty English line", async () => {
+    const all = setUp({ english: () => "Here is the translation:" });
+    await workOnRecipe(all);
+    expect(all.saved.cards?.title).toBeNull();
+    expect(all.saved.cards?.cards.map((card) => card.text_english)).toEqual([null, null]);
+  });
+
   it.each([[402, "sarvam_no_credit"], [500, "sarvam_busy"]])("waits after error %i", async (code, reason) => {
     vi.useFakeTimers();
     const all = setUp({ status: { "/doc-ai/v1/job/parse": code } });
@@ -270,7 +283,7 @@ describe("from a photo to cards", () => {
 
 describe("words for the parent", () => {
   it("speaks of a photo and never of a recording", () => {
-    for (const code of ["sarvam_no_key", "sarvam_no_credit", "sarvam_busy", "limit_family", "limit_app", "limit_story", "photo_failed", "nothing_read", "recipe_too_long", "unexpected", "something new"]) {
+    for (const code of ["sarvam_no_key", "sarvam_no_credit", "sarvam_busy", "sarvam_refused", "limit_family", "limit_app", "limit_story", "photo_failed", "nothing_read", "recipe_too_long", "unexpected", "something new"]) {
       expect(recipeReasonFor(code)).toMatch(/\w/);
       expect(recipeReasonFor(code)).not.toMatch(/recording|voice|story/);
     }

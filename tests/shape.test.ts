@@ -32,6 +32,38 @@ describe("sentences", () => {
     expect(toSentences([...say("one two three four", 0), ...say("five six", 5)])).toHaveLength(2);
   });
 
+  describe("a sentence without a full stop", () => {
+    /** `count` words, 0.1 seconds apart. `comma` and `breath` are the number of the word before the mark or the longer pause. */
+    const run = (count: number, { comma = 0, mark = ",", breath = 0, pause = 0.35 } = {}) => {
+      let at = 0;
+      return Array.from({ length: count }, (_, i) => {
+        const start = at;
+        at += 0.5 + (i + 1 === breath ? pause - 0.1 : 0);
+        return { text: `w${i + 1}${i + 1 === comma ? mark : ""}`, start, end: start + 0.4 };
+      });
+    };
+    const lengths = (words: ReturnType<typeof run>) => toSentences(words).map((s) => s.words.length);
+
+    it("stays whole with 35 words and no mark", () => {
+      expect(lengths(run(35))).toEqual([35]);
+    });
+
+    it("ends at a comma, a semicolon or a dash from 30 words on, never at an earlier one", () => {
+      for (const mark of [",", ";", "–", "،"]) expect(lengths(run(45, { comma: 33, mark })), mark).toEqual([33, 12]);
+      expect(lengths(run(45, { comma: 12 }))).toEqual([45]);
+    });
+
+    it("ends at a short breath from 30 words on", () => {
+      expect(lengths(run(45, { breath: 34 }))).toEqual([34, 11]);
+      expect(lengths(run(45, { breath: 34, pause: 0.3 }))).toEqual([45]);
+      expect(lengths(run(45, { breath: 20 }))).toEqual([45]);
+    });
+
+    it("ends after 60 words in any case", () => {
+      expect(lengths(run(70))).toEqual([60, 10]);
+    });
+  });
+
   it("copes with words that have no time", () => {
     const [only] = toSentences([{ text: "क", start: 1, end: 2 }, { text: "ख", start: null, end: null }, { text: "ग", start: 3, end: 4 }]);
     expect(only.words[1]).toEqual({ text: "ख", start: 2, end: 2 });
@@ -137,6 +169,14 @@ describe("plans", () => {
     expect(isGoodPlan({ ...good, words: good.words.slice(0, 2) }, sentences)).toBe(false);
     expect(coversEnough({ ...good, ending_starts_at: 2, cards: [{ from: 0, to: 0, key: 0 }] }, sentences)).toBe(false);
     expect(coversEnough({ ...good, ending_starts_at: 2, cards: [{ from: 0, to: 1, key: 1 }] }, sentences)).toBe(true);
+  });
+
+  it("doesn't trust a plan whose ending starts at the first sentence", () => {
+    const atOnce = { ...good, ending_starts_at: 0, cards: [{ from: 0, to: 4, key: 1 }] };
+    expect(isGoodPlan(atOnce, sentences)).toBe(false);
+    expect(comparePlans({ ...good, title: "...", words: [], cards: [] }, atOnce, sentences)).toBeGreaterThan(0);
+    // When both say it, the usual order counts again.
+    expect(comparePlans(atOnce, { ...atOnce, title: "..." }, sentences)).toBeGreaterThan(0);
   });
 
   it("asks only for as many words as a tiny story has", () => {

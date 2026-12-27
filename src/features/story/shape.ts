@@ -19,8 +19,16 @@ export type WordDraft = {
 };
 
 const longPauseSeconds = 0.9;
-const mostWords = 30;
+/**
+ * Speech without a full stop has to end somewhere, but never in the middle of a thought, because
+ * the halves would land on two cards. From `longSentence` words on, a comma, a dash or a short
+ * breath is enough to end it. `mostWords` ends it anywhere, so a story without any mark still becomes cards.
+ */
+const longSentence = 30;
+const mostWords = 60;
+const shortPauseSeconds = 0.35;
 const endsSentence = /[.?!।॥۔]["'”’)]*$/;
+const softBreak = /[,،;؛\p{Pd}]["'”’)]*$/u;
 const cardLimit = 5;
 /** What a child can take in from one card. A single longer sentence still stays whole. */
 const wordsOnCard = 20;
@@ -50,9 +58,10 @@ export function toSentences(words: SpokenWord[]): Sentence[] {
 
   for (const word of fillTimes(words)) {
     const previous = open[open.length - 1];
-    if (previous && open.length >= 4 && word.start - previous.end > longPauseSeconds) close();
+    const pause = previous ? word.start - previous.end : 0;
+    if ((open.length >= 4 && pause > longPauseSeconds) || (open.length >= longSentence && roundSeconds(pause) >= shortPauseSeconds)) close();
     open.push(word);
-    if (endsSentence.test(word.text) || open.length >= mostWords) close();
+    if (endsSentence.test(word.text) || (open.length >= longSentence && softBreak.test(word.text)) || open.length >= mostWords) close();
   }
   close();
   return sentences;
@@ -179,9 +188,12 @@ export function toWords(plan: StoryPlan, sentences: Sentence[]): WordDraft[] {
   return words;
 }
 
-/** A plan is good enough to show when its cards cover most of the story before the ending, its words are all there and its title can be read. */
+/** "The ending starts at the first sentence" would leave nothing to hear. It is a mistake, so nothing else in such a plan is trusted at once. */
+const endsAtOnce = (plan: StoryPlan) => plan.ending_starts_at !== null && plan.ending_starts_at <= 0;
+
+/** A plan is good enough to show when it leaves something to hear, its cards cover most of the story before the ending, its words are all there and its title can be read. */
 export function isGoodPlan(plan: StoryPlan, sentences: Sentence[], needsWords = true): boolean {
-  return coversEnough(plan, sentences) && (!needsWords || hasAllWords(plan, sentences)) && hasLatinLetter(plan.title);
+  return !endsAtOnce(plan) && coversEnough(plan, sentences) && (!needsWords || hasAllWords(plan, sentences)) && hasLatinLetter(plan.title);
 }
 
 /** True when the plan has cards and they cover at least two thirds of the words before the ending. */
@@ -202,8 +214,10 @@ function hasAllWords(plan: StoryPlan, sentences: Sentence[]): boolean {
 
 export const hasLatinLetter = (text: string) => /\p{Script=Latin}/u.test(text);
 
-/** Positive if a is the better plan: cards that cover enough first, then more words, then a readable title. */
+/** Positive if a is the better plan: one that leaves something to hear first, then cards that cover enough, then more words, then a readable title. */
 export function comparePlans(a: StoryPlan, b: StoryPlan, sentences: Sentence[]): number {
+  const ending = Number(endsAtOnce(b)) - Number(endsAtOnce(a));
+  if (ending) return ending;
   const cover = Number(coversEnough(a, sentences)) - Number(coversEnough(b, sentences));
   if (cover) return cover;
   const words = toWords(a, sentences).length - toWords(b, sentences).length;

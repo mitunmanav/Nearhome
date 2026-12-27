@@ -44,6 +44,8 @@ export async function workOnStory({ store, sarvam, budgetMs = 240_000, now = Dat
   const finishBy = now() + budgetMs;
   const story = await store.claim();
   if (!story) return;
+  // Once the words are heard and saved, a refusal says nothing about the recording.
+  let heard = false;
 
   try {
     let jobId = story.speech_job_id;
@@ -79,13 +81,14 @@ export async function workOnStory({ store, sarvam, budgetMs = 240_000, now = Dat
       }
     }
 
+    heard = true;
     // Cards cost money too, so a run that only makes cards also counts as a try.
     if (!reserved) await store.reserve(story);
     await store.saveCards(await makeCards(sarvam, transcript, story.language));
   } catch (error) {
     if (error instanceof LimitReached) return await store.wait(error.code);
     if (error instanceof SarvamError) {
-      return error.code === "refused" ? await store.fail("speech_refused") : await store.wait(`sarvam_${error.code}`);
+      return error.code === "refused" && !heard ? await store.fail("speech_refused") : await store.wait(`sarvam_${error.code}`);
     }
     await store.wait("unexpected");
     throw error;

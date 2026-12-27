@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { workOnStory, type StoryStore } from "@/features/story/pipeline";
-import { reasonFor } from "@/features/story/status";
+import { reasonFor, retryFrom } from "@/features/story/status";
 import { sarvamClient } from "@/lib/sarvam/client";
 import type { Story } from "@/lib/supabase/types";
 import { isLimit, LimitReached } from "@/lib/usage";
@@ -169,6 +169,41 @@ describe("work on a story", () => {
     await workOnStory({ store, sarvam: "key" in setup ? sarvamClient("") : fake.sarvam, sleep });
     expect(log).toContain("wait");
     expect(saved.code).toBe(code);
+  });
+
+  it("fails when Sarvam refuses the recording, and waits when it refuses only the cards", async () => {
+    const unheard = fakeStore(story());
+    await workOnStory({ store: unheard.store, sarvam: fakeSarvam({ status: { "/speech-to-text/job/v1": 400 } }).sarvam, sleep });
+    expect([unheard.log.at(-1), unheard.saved.code]).toEqual(["fail", "speech_refused"]);
+
+    const heard = fakeStore(story());
+    await workOnStory({ store: heard.store, sarvam: fakeSarvam({ chatStatus: [400] }).sarvam, sleep });
+    expect(heard.log).toEqual(["reserve", "job j1", "transcript", "wait"]);
+    expect(heard.saved.code).toBe("sarvam_refused");
+    expect(reasonFor("sarvam_refused")).toBe("Sarvam didn't make the cards this time. The recording is safe. Try again.");
+  });
+
+  it("tries again from the saved text when there is one, and doesn't send the recording twice", () => {
+    expect(retryFrom(true)).toEqual({ status: "transcribed" });
+    expect(retryFrom(false)).toEqual({ status: "uploaded", speech_job_id: null });
+  });
+
+  it("asks once more when the ending starts at the first sentence, and goes on if it says so again", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const atOnce = JSON.stringify({ ...plan, ending_starts_at: 0 });
+    const better = fakeStore(story());
+    const first = fakeSarvam({ answer: [atOnce, JSON.stringify(plan)] });
+    await workOnStory({ store: better.store, sarvam: first.sarvam, sleep });
+    expect(planCalls(first.calls)).toHaveLength(2);
+    expect(better.saved.cards?.stopAt).toBe(7.8);
+
+    const same = fakeStore(story());
+    const second = fakeSarvam({ answer: [atOnce, atOnce] });
+    await workOnStory({ store: same.store, sarvam: second.sarvam, sleep });
+    expect(planCalls(second.calls)).toHaveLength(2);
+    expect(same.log.at(-1)).toBe("cards");
+    expect(same.saved.cards?.stopAt).toBeGreaterThan(7.8);
+    warn.mockRestore();
   });
 
   it("waits when the daily limit is reached, before any Sarvam call", async () => {
