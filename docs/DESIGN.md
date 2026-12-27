@@ -78,7 +78,7 @@ Until a font has loaded, a system font stands in at nearly the same width, so li
 | --- | --- | --- | --- |
 | Front page | Words, two buttons, then the evening picture with both of them. The five steps one under the other, stories two by two | The same, larger. Steps three and two, stories three by three | Words left, picture right. Steps in one row, six stories in one row on a wide screen |
 | Walk of the sample family | Numbers on top | Numbers with names on top | Numbers with names on top |
-| The call of the walk | Face and heading, two equal choices side by side, the way on, then one question at a time | The same, larger | Choices left, questions right |
+| The call of the walk | Face and heading, two equal choices side by side as the main thing, the way on outlined below them, then one question at a time | The same, larger | Choices left, questions right |
 | Story room | Newest story as a tall patch with its next step, the others as rows | Newest across the page with its next step, two columns below | Newest is large with its next step, the others beside it |
 | Story cards | Picture above the words | A large picture above the words | Picture on the left, words on the right |
 | Bedtime | Hoop in the middle | The same, larger | Hoop left, words right |

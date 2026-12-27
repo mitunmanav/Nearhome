@@ -10,7 +10,7 @@ export function StartButton() {
   return (
     <ButtonLink {...useNextStory()} data-next="">
       <PlayMark playing={false} small />
-      Hear Nani&apos;s story
+      Hear a story
     </ButtonLink>
   );
 }

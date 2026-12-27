@@ -6,7 +6,9 @@
 .nh .hero{position:relative;isolation:isolate;overflow:clip;display:flex;flex-direction:column;color:var(--color-ink);background:linear-gradient(175deg,#d7adfa,#edceff 38%,#d8b1fa 66%);--shade:#302047}
 .nh .hero-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:max(.6rem,env(safe-area-inset-top)) max(1.25rem,env(safe-area-inset-right)) 0 max(1.25rem,env(safe-area-inset-left))}
 
-.nh .hero-words{padding:.9rem max(1.25rem,env(safe-area-inset-right)) 0 max(1.25rem,env(safe-area-inset-left));text-align:center}
+.nh .hero-words{padding:.9rem max(1.25rem,env(safe-area-inset-right)) 0 max(1.25rem,env(safe-area-inset-left));text-align:center;pointer-events:none}
+/* The words may reach over the picture. Taps beside them belong to Meera. */
+.nh .hero-words>*{pointer-events:auto}
 .nh h1{font-size:min(10.65vw,5.25rem);line-height:1.02;letter-spacing:-.024em;font-weight:700;text-wrap:initial}
 .nh h1 span{position:relative;white-space:nowrap;color:var(--nh-berry,#7e0bd1)}
 .nh .underline-swing{position:absolute;left:10%;bottom:-.16em;width:79%;height:.33em;overflow:visible}

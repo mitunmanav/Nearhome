@@ -21,11 +21,11 @@ const html = renderToStaticMarkup(createElement(Welcome));
 const partOf = (id: string) => html.slice(html.indexOf(`aria-labelledby="${id}"`)).split("</section>")[0];
 
 describe("the front page", () => {
-  it("says what this is, and starts with Nani's story and one's own", () => {
+  it("says what this is, and starts with a story and one's own", () => {
     const hero = html.slice(0, html.indexOf("<main"));
     expect(plain(hero)).toContain("Stories that stopbefore the ending.");
     expect(hero).toMatch(/btn-grape[^>]*href="\/demo\/bedtime"/);
-    expect(plain(hero)).toContain("Hear Nani's story");
+    expect(plain(hero)).toContain("Hear a story");
     expect(hero).toMatch(/href="\/demo\/try"[^>]*>Tell your own</);
     expect(plain(hero)).toContain("No account. Nani and Meera are made up.");
     expect(hero).toMatch(/href="\/start"[^>]*>Your family</);

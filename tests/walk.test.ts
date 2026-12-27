@@ -104,7 +104,7 @@ async function follow(from: string, times: number) {
 describe("the walk", () => {
   it("starts with the front page's first button", async () => {
     const { way, end } = await follow("/", 1);
-    expect(way[0].says).toBe("Hear Nani's story");
+    expect(way[0].says).toBe("Hear a story");
     expect(end).toBe(crow.bedtime);
   });
 

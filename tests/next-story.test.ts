@@ -92,7 +92,7 @@ describe("the next sample story", () => {
 
   it("keeps a plain address in every link, for a page without JavaScript", () => {
     expect(renderToStaticMarkup(createElement(StartButton))).toContain('href="/demo/bedtime"');
-    expect(renderToStaticMarkup(createElement(Welcome))).toMatch(/href="\/demo\/bedtime"[^>]*>(?:<svg.*?<\/svg>)?Hear Nani(?:'|&#x27;)s story</);
+    expect(renderToStaticMarkup(createElement(Welcome))).toMatch(/href="\/demo\/bedtime"[^>]*>(?:<svg.*?<\/svg>)?Hear a story</);
     expect(renderToStaticMarkup(createElement(AnotherStory, { now: "crow" }))).toMatch(/href="\/demo\/stories\/monkey\/bedtime"[^>]*>Another story</);
     expect(renderToStaticMarkup(createElement(AnotherStory, { now: "tiger" }))).toContain('href="/demo/bedtime"');
   });

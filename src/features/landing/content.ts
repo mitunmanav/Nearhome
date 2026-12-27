@@ -3,7 +3,7 @@
 export const description = ["Grandparents tell a story in their own language.", "Kids listen at bedtime, then call to hear the ending."] as const;
 
 /** What Meera says when somebody taps her. */
-export const hellos = ["I’m Meera!", "Start with Nani’s story.", "Only Nani knows the ending!"];
+export const hellos = ["I’m Meera!", "Start with a story.", "Only Nani knows the ending!"];
 
 /** One sentence for each step of the walk, in the order of `steps` in src/features/sample/sample.ts. */
 export const stepTexts = [

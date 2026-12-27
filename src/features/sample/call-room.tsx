@@ -82,7 +82,7 @@ export function CallRoom({ teller, face, ring, practice, draw, help }: Props) {
           </ul>
 
           <div className="flex flex-col items-start gap-2">
-            <ButtonLink href={draw} data-next="" className="min-h-16 w-full px-8 text-xl sm:w-auto short:min-h-13">
+            <ButtonLink href={draw} look="light" data-next="" className="min-h-16 w-full px-8 text-xl sm:w-auto short:min-h-13">
               Draw the ending
             </ButtonLink>
             <p className="text-sm text-day/80">Alone? Draw what you think happened. It stays in this browser.</p>
