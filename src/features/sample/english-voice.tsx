@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import type { KidStory, SpokenEnglish } from "@/features/kid/deck";
+import { englishOf } from "@/features/story/card-english";
 import { wavRate, wavUpTo } from "@/features/story/wav";
 import { Button } from "@/ui/button";
 
@@ -13,16 +14,16 @@ import { tryProblems } from "./try-limits";
 
 type EnglishCard = { position?: number; text_original?: string; text_english: string | null };
 
-/** One English line for each card that has English text, in the server's own order. */
-export function englishLines(story: { cards: EnglishCard[] }) {
+/** One English line for each card that has English, in the server's own order. A story told in English is spoken from its own words. */
+export function englishLines(story: { language?: string; cards: EnglishCard[] }) {
   return story.cards.flatMap((card, index) => {
-    const text = card.text_english?.trim() ? card.text_english : null;
+    const text = englishOf({ text_original: card.text_original ?? "", text_english: card.text_english }, story.language ?? "");
     return text ? [{ position: card.position ?? index + 1, text }] : [];
   });
 }
 
 /** True only when the server will accept this story's English lines, so no tap ends in too_big. */
-export function canSpeakEnglish(story: { cards: EnglishCard[] }, signature: string | undefined): boolean {
+export function canSpeakEnglish(story: { language?: string; cards: EnglishCard[] }, signature: string | undefined): boolean {
   if (!signature) return false;
   const lines = englishLines(story);
   return (
@@ -252,7 +253,7 @@ export function useVisitorEnglish(mine: Visitor) {
   if (available) {
     for (const card of mine.story.cards) {
       const position = card.position;
-      if (!card.text_english) continue;
+      if (!englishOf(card, mine.story.language)) continue;
       if (!allowed && !sounds.some((sound) => sound.position === position)) continue;
       cards[position] = { playing: audio.playing === position, tap: () => tap(position) };
     }

@@ -50,6 +50,27 @@ describe("English on the story cards", () => {
     expect(one.match(/In English/g)).toHaveLength(1);
   });
 
+  it("shows a story told in English once, also one saved with the same text twice", () => {
+    const text = "The crow looked into the pot.";
+    const english: SpokenEnglish = { cards: { 1: { playing: false, tap: () => undefined } }, stop: () => undefined };
+    for (const text_english of [null, text, "  "]) {
+      const told = { ...story, language: "en-IN", cards: [{ ...story.cards[0], text_original: text, text_english }] };
+      const html = renderToStaticMarkup(createElement(Deck, { ...base, story: told, english }));
+      expect(html.split(text), String(text_english)).toHaveLength(2);
+      expect(html).toContain("In English");
+    }
+    // Two languages still show both lines.
+    const both = renderToStaticMarkup(createElement(Deck, base));
+    expect(both).toContain("First line");
+    expect(both).toContain("पहला");
+  });
+
+  it("shows an empty English line as none", () => {
+    const html = renderToStaticMarkup(createElement(Deck, { ...base, story: { ...story, cards: [{ ...story.cards[0], text_english: " " }] }, english: { cards: { 1: { playing: false, tap: () => undefined } }, stop: () => undefined } }));
+    expect(html.split("पहला")).toHaveLength(2);
+    expect(html).not.toContain("In English");
+  });
+
   it("shows a word with no romanised form without null or a stray comma", () => {
     const withWords = {
       ...story,

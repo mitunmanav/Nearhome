@@ -26,7 +26,7 @@ export async function bedtimeStory(id: string) {
 
   const teller = people.find((p) => p.id === story.teller_id);
   return {
-    title: story.title ?? "A new story",
+    title: story.title?.trim() || "A new story",
     teller: teller ? callName(teller) : "Your family",
     ask: await askFor(id, teller),
     url: await recordingUrl(db, story.kid_audio_path),

@@ -73,7 +73,7 @@ export function Review({ story, cards, words, transcript, url, childName, teller
 
   const hasText = cards.length > 0 || words.length > 0 || transcript !== null;
   const place = placeFor(story.id);
-  const title = story.title ?? `A story from ${tellerName}`;
+  const title = story.title?.trim() || `A story from ${tellerName}`;
 
   return (
     // On a laptop the voice and the yes stay in view beside what the computer wrote. On a tablet

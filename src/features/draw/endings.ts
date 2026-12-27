@@ -13,5 +13,5 @@ const most = 3;
 export function endingsOf(stories: Pick<Story, "id" | "title" | "teller_id" | "kind">[], elderId: string, wanted?: string | string[]): Ending[] {
   const told = stories.filter((story) => story.teller_id === elderId && story.kind === "story");
   const one = told.find((story) => story.id === wanted);
-  return (one ? [one] : told.slice(0, most)).map(({ id, title }) => ({ id, title: title ?? "A new story" }));
+  return (one ? [one] : told.slice(0, most)).map(({ id, title }) => ({ id, title: title?.trim() || "A new story" }));
 }

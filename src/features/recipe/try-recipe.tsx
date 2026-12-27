@@ -81,7 +81,7 @@ export function TryRecipe({ samples }: { samples?: ReactNode }) {
           Your recipe is ready. A computer read it, so compare every amount with the paper. It is only on this page, and gone when you leave it.
         </p>
         <Cook
-          title={made.title ?? "A recipe on paper"}
+          title={made.title?.trim() || "A recipe on paper"}
           cookName="Your family"
           language={language}
           cards={made.cards}

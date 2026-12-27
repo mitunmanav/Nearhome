@@ -1,5 +1,7 @@
 import type { PlaceName } from "@/ui/art/places";
 
+import { englishOf } from "./card-english";
+
 /** One card's picture: either two or fewer of our pictures, or one of the crow story's own panels. */
 export type Scene = { shows: string[] } | { crow: 0 | 1 | 2 | 3 };
 
@@ -211,7 +213,7 @@ function says(text: string, words: readonly string[]): boolean {
 }
 
 function read(card: PictureCard, language: string): string {
-  return card.text_english ?? (language === "en-IN" ? card.text_original : "");
+  return englishOf(card, language) ?? "";
 }
 
 /**

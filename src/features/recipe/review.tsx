@@ -50,7 +50,7 @@ export function RecipeReview({ recipe, cards, photo, childName, cookName, action
   const isReady = recipe.status === "ready";
   const approved = recipe.approved_at !== null;
   const open = cards.filter((card) => card.unclear.length).length;
-  const noEnglish = recipe.language !== "en-IN" && !approved && !open && cards.some((card) => !card.text_english);
+  const noEnglish = recipe.language !== "en-IN" && !approved && !open && cards.some((card) => !card.text_english?.trim());
 
   return (
     <div className="grid items-start gap-8 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10 lg:gap-14">
@@ -65,7 +65,7 @@ export function RecipeReview({ recipe, cards, photo, childName, cookName, action
             <Place name="kitchen" />
           </Hoop>
           <div className="min-w-0">
-            <h1 className="text-2xl wrap-anywhere md:text-4xl">{recipe.title ?? `A recipe from ${cookName}`}</h1>
+            <h1 className="text-2xl wrap-anywhere md:text-4xl">{recipe.title?.trim() || `A recipe from ${cookName}`}</h1>
             {isReady && !approved && (
               <Button
                 look="quiet"
@@ -195,7 +195,7 @@ function CardRow({ card, language, locked, save }: { card: ReviewCard; language:
           <p lang={lang} dir={dir} className="text-lg whitespace-pre-line wrap-anywhere">
             {card.text_original}
           </p>
-          {card.text_english && language !== "en-IN" && <p className="mt-1 whitespace-pre-line text-soft wrap-anywhere">{card.text_english}</p>}
+          {card.text_english?.trim() && language !== "en-IN" && <p className="mt-1 whitespace-pre-line text-soft wrap-anywhere">{card.text_english}</p>}
           {asked && (
             <div className="mt-3 border-t-2 border-line pt-3">
               <p className="font-semibold">This part was hard to read. Does the paper say this?</p>

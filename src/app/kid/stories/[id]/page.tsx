@@ -49,7 +49,7 @@ export default async function KidStoryPage({ params }: PageProps<"/kid/stories/[
         draw={drawAddress(id)}
         bedtime={story.kid_audio_path ? `/kid/stories/${id}/bedtime` : undefined}
         story={{
-          title: story.title ?? "A new story",
+          title: story.title?.trim() || "A new story",
           teller: teller ? callName(teller) : "Your family",
           language: story.language,
           stopAt,

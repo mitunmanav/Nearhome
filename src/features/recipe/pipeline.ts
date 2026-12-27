@@ -96,7 +96,8 @@ export async function makeRecipe(sarvam: SarvamRequest, blocks: PageBlock[], lan
     { ...options, title },
   );
   return {
-    title: title && (await translate(sarvam, title, languageCode, "en-IN")).slice(0, mostTitleLetters),
+    // Translate may answer with a lead-in alone. No title is better than an empty one.
+    title: (title && (await translate(sarvam, title, languageCode, "en-IN")).trim().slice(0, mostTitleLetters)) || null,
     cards: cards.map((card, i) => ({ ...card, text_english: english.get(String(i)) ?? null })),
   };
 }

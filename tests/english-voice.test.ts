@@ -34,6 +34,13 @@ describe("when English can be played", () => {
     expect(englishLines({ cards: [{ ...twoCards[0], position: 4, text_english: "  " }, twoCards[1]] })).toEqual([{ position: 2, text: "Second line" }]);
   });
 
+  it("speaks a story told in English from its own words", () => {
+    const cards = twoCards.map((card) => ({ ...card, text_original: `Told ${card.position}`, text_english: null }));
+    expect(englishLines({ language: "en-IN", cards })).toEqual([{ position: 1, text: "Told 1" }, { position: 2, text: "Told 2" }]);
+    expect(canSpeakEnglish({ language: "en-IN", cards }, signature)).toBe(true);
+    expect(canSpeakEnglish({ language: "hi-IN", cards }, signature)).toBe(false);
+  });
+
   it("never sends anything before the tick", () => {
     expect(mayMakeEnglish(false, true, true)).toBe(false);
     expect(mayMakeEnglish(true, true, false)).toBe(false);

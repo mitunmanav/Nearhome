@@ -34,7 +34,7 @@ export default async function CookPage({ params }: PageProps<"/recipes/[id]">) {
   return (
     <Page wide home="/open" aside={<ButtonLink href="/kid" look="quiet">All stories</ButtonLink>}>
       <Cook
-        title={recipe.title ?? "A family recipe"}
+        title={recipe.title?.trim() || "A family recipe"}
         cookName={cook ? callName(cook) : "Our family"}
         language={recipe.language}
         cards={cards}

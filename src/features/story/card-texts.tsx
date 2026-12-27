@@ -9,6 +9,7 @@ import { Field, TextArea } from "@/ui/field";
 import { Problem } from "@/ui/layout";
 
 import { saveCardText, saveWord } from "./actions";
+import { englishBeside } from "./card-english";
 import { endsInTime } from "./shape";
 
 export type ReviewCard = Pick<Card, "id" | "position" | "text_original" | "text_english" | "end_seconds" | "marked_at">;
@@ -60,11 +61,12 @@ type CardProps = { card: ReviewCard; language: string; later: boolean; save: typ
 function CardText({ card, language, later, save }: CardProps) {
   const { button, open, setOpen, problem, busy, run } = useCorrection();
   const { lang, dir } = htmlLang(language);
+  const english = englishBeside(card, language);
 
   return (
     <li className={`min-w-0 rounded-2xl bg-sheet px-5 py-4 ${open ? "md:max-lg:col-span-2" : ""} ${card.marked_at ? "border-2 border-lamp-deep" : ""}`}>
       {later && <p className="mb-1 text-sm font-semibold text-soft">Kept for the call. The story room doesn&apos;t show this card.</p>}
-      {card.text_english && <p className="wrap-anywhere">{card.text_english}</p>}
+      {english && <p className="wrap-anywhere">{english}</p>}
       <p lang={lang} dir={dir} className="mt-1 text-soft wrap-anywhere">
         {card.text_original}
       </p>

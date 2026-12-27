@@ -3,6 +3,7 @@ import { checkStory } from "@/features/sample/signed";
 import { PotEmpty, TooSoon } from "@/features/sample/try";
 import type { TryProblem } from "@/features/sample/try-limits";
 import { mostSoundBytes, mostVoiceCards, mostVoiceLetters, visitorStory } from "@/features/sample/visitor-story";
+import { englishOf } from "@/features/story/card-english";
 import { supabaseIsSet } from "@/lib/env";
 import { readUpTo } from "@/lib/read-up-to";
 import { SarvamError, sarvamClient } from "@/lib/sarvam/client";
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
     const story = parsed.data;
 
     const lines = story.cards.flatMap((card, index) => {
-      const text = card.text_english?.trim() ? card.text_english : null;
+      const text = englishOf(card, story.language);
       return text ? [{ position: card.position ?? index + 1, text }] : [];
     });
     if (!lines.length) return no("refused");

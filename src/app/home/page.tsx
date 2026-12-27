@@ -61,7 +61,7 @@ export default async function Home() {
   const isMarked = (id: string) => marked?.some((card) => card.story_id === id) ?? false;
   const tellerName = (id: string) => callName(people.find((p) => p.id === id) ?? me);
   const waits = (story: Pick<Story, "id" | "status" | "approved_at">) => isMarked(story.id) || story.status === "failed" || (story.status === "ready" && !story.approved_at);
-  const titleOf = (story: Pick<Story, "title" | "teller_id">) => story.title ?? `A story from ${tellerName(story.teller_id)}`;
+  const titleOf = (story: Pick<Story, "title" | "teller_id">) => story.title?.trim() || `A story from ${tellerName(story.teller_id)}`;
   const waiting = stories?.filter(waits) ?? [];
   const calm = stories?.filter((story) => !waits(story)) ?? [];
 
@@ -176,7 +176,7 @@ export default async function Home() {
                     item={recipe}
                     place="kitchen"
                     href={`/home/recipes/${recipe.id}`}
-                    title={recipe.title ?? `A recipe from ${tellerName(recipe.teller_id)}`}
+                    title={recipe.title?.trim() || `A recipe from ${tellerName(recipe.teller_id)}`}
                     from={tellerName(recipe.teller_id)}
                     line={recipeLine(recipe)}
                   />

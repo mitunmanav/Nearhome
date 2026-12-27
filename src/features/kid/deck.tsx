@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Ask, type AskProps } from "@/features/ask/ask";
+import { englishBeside, englishOf } from "@/features/story/card-english";
 import { useClip } from "@/features/story/use-clip";
 import { htmlLang } from "@/lib/languages";
 import type { Card, Word } from "@/lib/supabase/types";
@@ -42,6 +43,8 @@ type Props = {
   draw?: string;
   /** Only the demo's own cards pass this. Family pages never do. */
   english?: SpokenEnglish;
+  /** A quiet way on under the last page. Only the sample stories pass one. */
+  more?: ReactNode;
 };
 
 const tints = ["bg-sky", "bg-mint", "bg-lilac"];
@@ -60,7 +63,7 @@ const longText = 100;
  * `ask` is missing for the sample family, who has nobody to ask. It is null for a grandparent
  * who isn't to be asked or called. `draw` is the way to the drawing screen.
  */
-export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english }: Props) {
+export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english, more }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const { play, stop, playing, problem } = useClip(url);
@@ -138,33 +141,38 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english 
           <p className="mt-2 text-xl text-soft short:text-lg">{story.teller} tells it</p>
         </Slide>
 
-        {story.cards.map((card) => (
-          <Slide key={card.position} label={`Card ${card.position}`}>
-            <p
-              className={`font-heading leading-tight font-bold wrap-anywhere md:text-4xl lg:text-[2.4rem] short:text-xl ${(card.text_english ?? card.text_original).length > longText ? "text-[clamp(1.2rem,5.2vw,1.45rem)]" : "text-[clamp(1.45rem,6.6vw,1.8rem)]"}`}
-            >
-              {card.text_english ?? card.text_original}
-            </p>
-            {card.text_english && (
-              <p lang={lang} dir={dir} className={`mt-3 text-soft wrap-anywhere md:mt-5 md:text-2xl short:mt-2 short:text-base ${card.text_original.length > longText ? "text-base" : "text-lg"}`}>
-                {card.text_original}
-              </p>
-            )}
-            {card.text_english && english?.cards[card.position] && (
-              <button
-                type="button"
-                onClick={() => {
-                  stop();
-                  english.cards[card.position]?.tap();
-                }}
-                className="mt-3 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-sheet px-4 text-base font-semibold text-ink shadow-[0_2px_1px_#49206a12,inset_0_0_0_1px_var(--color-line)] transition-transform ease-settle active:scale-[0.97] short:mt-2 short:min-h-11 short:text-sm"
+        {story.cards.map((card) => {
+          const beside = englishBeside(card, story.language);
+          const main = beside ?? card.text_original;
+          const spoken = englishOf(card, story.language) ? english?.cards[card.position] : undefined;
+          return (
+            <Slide key={card.position} label={`Card ${card.position}`}>
+              <p
+                className={`font-heading leading-tight font-bold wrap-anywhere md:text-4xl lg:text-[2.4rem] short:text-xl ${main.length > longText ? "text-[clamp(1.2rem,5.2vw,1.45rem)]" : "text-[clamp(1.45rem,6.6vw,1.8rem)]"}`}
               >
-                <PlayMark playing={english.cards[card.position]?.playing ?? false} small />
-                In English
-              </button>
-            )}
-          </Slide>
-        ))}
+                {main}
+              </p>
+              {beside && (
+                <p lang={lang} dir={dir} className={`mt-3 text-soft wrap-anywhere md:mt-5 md:text-2xl short:mt-2 short:text-base ${card.text_original.length > longText ? "text-base" : "text-lg"}`}>
+                  {card.text_original}
+                </p>
+              )}
+              {spoken && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    stop();
+                    spoken.tap();
+                  }}
+                  className="mt-3 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-sheet px-4 text-base font-semibold text-ink shadow-[0_2px_1px_#49206a12,inset_0_0_0_1px_var(--color-line)] transition-transform ease-settle active:scale-[0.97] short:mt-2 short:min-h-11 short:text-sm"
+                >
+                  <PlayMark playing={spoken.playing} small />
+                  In English
+                </button>
+              )}
+            </Slide>
+          );
+        })}
 
         {story.words.length > 0 && (
           <Slide label="Words">
@@ -220,10 +228,15 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english 
             </div>
           )}
           {/* For a family that called on a normal phone, or that doesn't call. */}
-          {draw && (
-            <Link href={draw} className="mt-2 inline-flex min-h-13 items-center self-start text-lg font-semibold text-day underline underline-offset-4">
-              {ask === null ? "Draw what you think" : "Heard the ending? Draw it"}
-            </Link>
+          {(draw || more) && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-6">
+              {draw && (
+                <Link href={draw} className="inline-flex min-h-13 items-center text-lg font-semibold text-day underline underline-offset-4">
+                  {ask === null ? "Draw what you think" : "Heard the ending? Draw it"}
+                </Link>
+              )}
+              {more}
+            </div>
           )}
         </Slide>
       </div>

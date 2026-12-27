@@ -113,7 +113,7 @@ export default async function KidRoom() {
                   <Place name={place} />
                 </Hoop>
                 <span className="min-w-0">
-                  <span className={`block font-heading leading-tight font-bold wrap-anywhere ${first ? "text-3xl md:text-5xl" : "text-xl md:text-2xl"}`}>{story.title ?? "A new story"}</span>
+                  <span className={`block font-heading leading-tight font-bold wrap-anywhere ${first ? "text-3xl md:text-5xl" : "text-xl md:text-2xl"}`}>{story.title?.trim() || "A new story"}</span>
                   <span className={`mt-1 block text-day/90 ${first ? "text-lg" : "leading-snug"}`}>{person ? callName(person) : "Family"} tells it</span>
                 </span>
               </Link>
@@ -153,7 +153,7 @@ export default async function KidRoom() {
                       <Place name="kitchen" />
                     </Hoop>
                     <span className="min-w-0">
-                      <span className="block font-heading text-xl leading-tight font-bold wrap-anywhere md:text-2xl">{recipe.title ?? "A family recipe"}</span>
+                      <span className="block font-heading text-xl leading-tight font-bold wrap-anywhere md:text-2xl">{recipe.title?.trim() || "A family recipe"}</span>
                       <span className="mt-1 block leading-snug text-day/90">{person ? callName(person) : "Our family"}&apos;s recipe</span>
                     </span>
                   </Link>

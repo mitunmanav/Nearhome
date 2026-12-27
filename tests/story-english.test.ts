@@ -218,14 +218,23 @@ describe("105B writes a story's English", () => {
     warn.mockRestore();
   });
 
-  it("keeps English as it is without asking 105B for English", async () => {
+  it("writes a story told in English once, without asking for its English", async () => {
     const original = "The thirsty crow.";
     const { transcript, plan } = storyOf(original, "The thirsty crow");
     const fake = fakeSarvam({ plan });
     const made = await makeCards(fake.sarvam, transcript, "en-IN");
-    expect(made.cards[0].text_english).toBe(original);
+    expect(made.cards[0]).toMatchObject({ text_original: original, text_english: null });
     expect(englishCalls(fake.calls)).toHaveLength(0);
     expect(translateInputs(fake.calls)).toEqual([]);
+  });
+
+  it("keeps no empty English when Translate answers with a lead-in alone", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { transcript, plan } = storyOf("एक कौआ था।", "The crow");
+    const fake = fakeSarvam({ plan, englishStatus: 402, translate: () => "Here is the translation:" });
+    const made = await makeCards(fake.sarvam, transcript, "hi-IN");
+    expect(made.cards[0].text_english).toBeNull();
+    vi.restoreAllMocks();
   });
 });
 

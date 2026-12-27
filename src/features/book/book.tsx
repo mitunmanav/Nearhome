@@ -57,7 +57,7 @@ export function Book({ stories, role, language, covers, actions = real, drawAt =
       <ul lang={lang} onPlayCapture={onlyThis} className="gap-5 @2xl:not-has-[>li:only-child]:columns-2 @5xl:not-has-[>li:only-child]:columns-3">
         {stories.map((story) => {
           const { shown, closed } = drawingsFor(story.drawings, role === "parent");
-          const title = story.title ?? text.book.untitled;
+          const title = story.title?.trim() || text.book.untitled;
           const place = placeFor(story.id);
           return (
             <li key={story.id} className="mb-5 break-inside-avoid overflow-hidden rounded-3xl bg-sheet @2xl:only:grid @2xl:only:grid-cols-2">

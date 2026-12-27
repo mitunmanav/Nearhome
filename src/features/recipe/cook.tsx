@@ -90,7 +90,7 @@ export function Cook({ title, cookName, language, cards, photo, fresh }: Props) 
 
 function Words({ card, language, large = false }: { card: CookCard; language: string; large?: boolean }) {
   const { lang, dir } = htmlLang(language);
-  const english = language === "en-IN" ? null : card.text_english;
+  const english = language !== "en-IN" && card.text_english?.trim() ? card.text_english : null;
   return (
     <>
       {english && <p className={`whitespace-pre-line wrap-anywhere ${large ? "font-heading text-3xl leading-snug font-bold lg:text-4xl lg:leading-snug" : "text-xl"}`}>{english}</p>}

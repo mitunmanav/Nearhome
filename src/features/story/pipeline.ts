@@ -145,19 +145,19 @@ export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, l
 
   const cards = toCards(spans, sentences);
   const title = plan.title.trim();
-  const english = language.thinks
-    ? languageCode === "en-IN"
-      ? new Map(cards.map((card) => [card.position, card.text_original]))
-      : await storyEnglish(sarvam, cards, languageCode, title, language.english, options)
-    : null;
+  const toldInEnglish = languageCode === "en-IN";
+  const written = language.thinks && !toldInEnglish ? await storyEnglish(sarvam, cards, languageCode, title, language.english, options) : null;
+  /** A story told in English needs no second text. An empty answer is none, so no card shows an empty line. */
+  const englishFor = (card: CardDraft, span: Span) => {
+    if (toldInEnglish) return null;
+    const english = written ? written.get(card.position) : joined(readable, span.first, span.last);
+    return english?.trim() ? english : null;
+  };
 
   return {
     title: hasLatinLetter(title) ? title.slice(0, 80) : "A new story",
     stopAt: stopPoint(plan, sentences),
-    cards: cards.map((card, i) => ({
-      ...card,
-      text_english: english ? (english.get(card.position) ?? null) : joined(readable, spans[i].first, spans[i].last),
-    })),
+    cards: cards.map((card, i) => ({ ...card, text_english: englishFor(card, spans[i]) })),
     words: language.thinks ? toWords(plan, sentences) : await ownWords(sarvam, plan, sentences, languageCode),
   };
 }
