@@ -6,6 +6,7 @@ import { SampleFrame } from "@/features/sample/frame";
 import { MoreStoriesShelf } from "@/features/sample/more-shelf";
 import { CrowPicture } from "@/features/sample/pictures";
 import { child, sampleStory, steps, teller } from "@/features/sample/sample";
+import { StartButton } from "@/features/sample/start-button";
 import type { Cloth } from "@/ui/art/cloth";
 import { Hoop } from "@/ui/art/hoop";
 import { BookPicture, MeeraPicture, NaniPicture, PencilPicture } from "@/ui/art/scenes";
@@ -40,7 +41,7 @@ export default function Sample() {
               {child} and {teller} are made up. Walk through one of their stories and see how Nearhome works. You need no account.
             </p>
             <div className="mt-6">
-              <ButtonLink href={steps[0].href}>Start with bedtime</ButtonLink>
+              <StartButton />
             </div>
           </div>
           <figure className="hidden text-center md:block">

@@ -4,6 +4,8 @@ import { Bedtime } from "@/features/kid/bedtime";
 import { Hoop } from "@/ui/art/hoop";
 import { ButtonLink } from "@/ui/button";
 
+import { AnotherStory } from "./another-story";
+import { markHeard } from "./next-story";
 import { CrowPicture } from "./pictures";
 import { sampleStory, sampleVoice, teller, voiceNote } from "./sample";
 import { usePretendAsk } from "./use-pretend-ask";
@@ -15,7 +17,21 @@ export function SampleBedtime() {
   const ask = usePretendAsk(sampleStory.language);
   if (!sampleVoice) return <WithoutVoice />;
   const { url, until } = sampleVoice;
-  return <Bedtime title={sampleStory.title} teller={teller} url={url} until={until} freshUrl={async () => url} back={cards} ask={ask} note={voiceNote} picture={<CrowPicture card={0} />} />;
+  return (
+    <Bedtime
+      title={sampleStory.title}
+      teller={teller}
+      url={url}
+      until={until}
+      freshUrl={async () => url}
+      back={cards}
+      ask={ask}
+      note={voiceNote}
+      picture={<CrowPicture card={0} />}
+      onHear={() => markHeard("crow")}
+      more={<AnotherStory now="crow" />}
+    />
+  );
 }
 
 /** While there is no sound file: the same dark room, with words in place of a play button that would do nothing. */

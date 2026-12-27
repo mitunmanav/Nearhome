@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 
 import { ArrowIcon, BookIcon, CrossIcon, HomeIcon, LogoMark, MoonIcon, PhoneIcon, RaysIcon } from "@/ui/icons";
+import { useNextStory } from "@/features/sample/next-story";
 import { ThemeToggle } from "@/ui/theme-toggle";
 
 import {
@@ -56,6 +57,7 @@ function WorldIcon({ id }: { id: WorldId }) {
 }
 
 export function Landing() {
+  const next = useNextStory();
   const [world, setWorld] = useState<WorldId>(worldFromHash);
   const [stuck, setStuck] = useState(false);
   const [atTop, setAtTop] = useState(true);
@@ -315,7 +317,7 @@ export function Landing() {
                           {action.icon === "arrow" && <ArrowIcon className="ico" />}
                         </Link>
                       ) : (
-                        <Link key={action.label} href={action.href} className="btn">
+                        <Link key={action.label} href={action.href} onClick={action.sample ? next.onClick : undefined} className="btn">
                           {action.icon === "play" && <PlayIcon className="ico play" />}
                           {action.label}
                         </Link>

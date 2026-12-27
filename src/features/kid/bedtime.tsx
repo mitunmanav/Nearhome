@@ -36,19 +36,29 @@ type Props = {
   note?: string;
   /** Shown faintly in the hoop while the story is told. It is gone when the voice stops. */
   picture: ReactNode;
+  /** Called when the voice is asked to start. Only the sample stories use it. */
+  onHear?: () => void;
+  /** A quiet link beside "Story cards" once the story is over. Only the sample stories pass one. */
+  more?: ReactNode;
 };
 
 /**
  * One dark screen for falling asleep to a story. No cards and no reading: those wait for the morning.
  * Upright, the hoop stands in the middle under the title. On a wide screen it is large on the left.
  */
-export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, picture }: Props) {
+export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, picture, onHear, more }: Props) {
   const { audio, src, events, phase, seconds, length, play, pause } = useStorySound(url, freshUrl, until);
   const on = phase === "playing" || phase === "starting";
   const ended = phase === "ended";
   const { level, hidden, wake, linger } = useLight(on ? "listening" : ended || phase === "stuck" ? phase : "still", seconds);
   useAwake(on);
   useLockScreen(phase !== "ready" && !ended, { title, teller, playing: on, play, pause });
+
+  const tap = () => {
+    if (on) return pause();
+    onHear?.();
+    play();
+  };
 
   const button = `transition-[opacity,scale] duration-300 ${hidden ? "opacity-0" : ""}`;
   return (
@@ -80,7 +90,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
             <button
               type="button"
               aria-label={on ? "Pause the story" : `Listen to ${teller}`}
-              onClick={on ? pause : play}
+              onClick={tap}
               className={`absolute grid size-24 place-items-center rounded-full bg-lamp text-[#300c43] active:scale-95 md:size-28 short:size-20 ${button}`}
             >
               <PlayMark playing={on} />
@@ -111,9 +121,12 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
         </div>
       </main>
 
-      <Link href={back} className={`inline-flex min-h-13 items-center px-4 text-day/80 underline underline-offset-4 ${button}`}>
-        Story cards
-      </Link>
+      <div className={`flex flex-wrap items-center justify-center gap-x-6 ${button}`}>
+        <Link href={back} className="inline-flex min-h-13 items-center px-4 text-day/80 underline underline-offset-4">
+          Story cards
+        </Link>
+        {ended && more}
+      </div>
 
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-10 bg-[black] transition-opacity duration-500 ease-linear" style={{ opacity: 1 - level }} />
       {/* In the dark this takes the first tap, so nobody pauses the story by touching the screen. */}

@@ -46,7 +46,8 @@ export const ROLES: Role[] = [
   { label: "Parent", href: "/demo/grown-ups", face: "f2" },
 ];
 
-export type Action = { label: string; href: string; icon?: "arrow" | "play"; primary?: boolean };
+/** `sample`: a tap opens the next sample story this browser hasn't heard. */
+export type Action = { label: string; href: string; icon?: "arrow" | "play"; primary?: boolean; sample?: boolean };
 export type Step = { href: string; object: 1 | 2 | 3 | 4; title: string; text: string; action: string };
 
 export type World = {
@@ -71,7 +72,7 @@ export const WORLDS: Record<WorldId, World> = {
     desc: ["Grandparents tell a story in their own language.", "Kids listen at bedtime, then call to hear the ending."],
     actions: [
       { label: "Try it now", href: "/demo/try", icon: "arrow", primary: true },
-      { label: "Hear a sample", href: "/demo/bedtime", icon: "play" },
+      { label: "Hear a sample", href: "/demo/bedtime", icon: "play", sample: true },
     ],
     steps: [
       { href: "/demo/try", object: 1, title: "Record a story", text: "Nani tells a story in Hindi and stops just before the ending.", action: "Try recording" },

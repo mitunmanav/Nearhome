@@ -2,6 +2,8 @@
 
 import { Bedtime } from "@/features/kid/bedtime";
 
+import { AnotherStory } from "./another-story";
+import { markHeard } from "./next-story";
 import { computerVoiceNote } from "./sample";
 import type { MoreStory } from "./stories";
 import { storyPictures } from "./story-picture";
@@ -22,6 +24,8 @@ export function MoreBedtime({ story }: { story: MoreStory }) {
       ask={ask}
       note={computerVoiceNote}
       picture={pictures[0]}
+      onHear={() => markHeard(story.id)}
+      more={<AnotherStory now={story.id} />}
     />
   );
 }

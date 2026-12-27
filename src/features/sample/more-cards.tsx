@@ -3,6 +3,7 @@
 import { Deck } from "@/features/kid/deck";
 import { clothOf } from "@/ui/art/places";
 
+import { AnotherStory } from "./another-story";
 import { SampleFrame } from "./frame";
 import { computerVoiceNote } from "./sample";
 import type { MoreStory } from "./stories";
@@ -23,6 +24,7 @@ export function MoreCards({ story }: { story: MoreStory }) {
         bedtime={story.steps[0].href}
         draw={story.steps[3].href}
         ask={ask}
+        more={<AnotherStory now={story.id} />}
       />
       <p className="mt-5 text-sm text-soft transition-colors duration-500 group-has-data-[night=true]/page:text-day/80">{computerVoiceNote}</p>
     </SampleFrame>

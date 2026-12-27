@@ -25,6 +25,7 @@ import { usePretendAsk } from "@/features/sample/use-pretend-ask";
 import { rate } from "../scripts/voice-parts.mjs";
 import { chooseStories, runStoryVoices, storySounds, storyVoice } from "../scripts/story-voices.mjs";
 
+vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ push: () => undefined }) }));
 vi.mock("@/features/book/actions", () => ({
   freshPicture: async () => null,
   freshStoryVoice: async () => null,

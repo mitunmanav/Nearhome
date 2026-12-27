@@ -9,6 +9,7 @@ import { writtenQuestion } from "@/features/ask/question";
 import { usePretendAsk } from "@/features/sample/use-pretend-ask";
 
 const { questionVoice } = vi.hoisted(() => ({ questionVoice: vi.fn() }));
+vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ push: () => undefined }) }));
 vi.mock("@/features/ask/voice", () => ({ questionVoice }));
 
 describe("the spoken question without a session", () => {

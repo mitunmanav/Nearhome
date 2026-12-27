@@ -68,6 +68,13 @@ export function moreBookCovers(more: readonly MoreStory[]): Record<string, React
   return Object.fromEntries(more.map((story) => [story.id, storyPictures(story.story).pictures[0]]));
 }
 
+/**
+ * The visitor's story first, then the samples. A visitor who used Nani's sample recording has the
+ * crow already, as their own story, so the sample crow would only be the same one again.
+ */
+export const booksOrder = (mine: BookStory | null, crow: BookStory, more: BookStory[], sameStory: boolean): BookStory[] =>
+  mine ? (sameStory ? [mine, ...more] : [mine, crow, ...more]) : [crow, ...more];
+
 /** The real family book, with the visitor's story first, then the sample stories and their drawings. */
 export function SampleBook({ children, more = moreStories }: { children: ReactNode; more?: readonly MoreStory[] }) {
   const my = useMyStory();
@@ -132,14 +139,17 @@ export function SampleBook({ children, more = moreStories }: { children: ReactNo
   }
 
   const drawing = my && myDrawing?.key === my.key ? myDrawing.drawing : null;
-  const sampleDrawings = sampleDrawing ? [sampleDrawing, meeras] : [meeras];
+  // The sample recording is the crow story itself, so the visitor's story stands for it and takes over what they drew for it.
+  const withoutCrow = Boolean(my?.sampleVoice);
+  const sampleDrawings = withoutCrow ? [] : sampleDrawing ? [sampleDrawing, meeras] : [meeras];
+  const mineDrawings = [drawing, withoutCrow ? sampleDrawing : null].filter((one) => one !== null);
   const crow: BookStory = { id: storyId, title: sampleStory.title, teller, day: sampleDay, voice: sampleVoice, drawings: sampleDrawings };
   const mine: BookStory | null = my
-    ? { id: my.key, title: my.story.title, teller: my.story.teller, day: storyDay(my.made), voice: { url: my.url, until: my.story.stopAt }, drawings: drawing ? [drawing] : [] }
+    ? { id: my.key, title: my.story.title, teller: my.story.teller, day: storyDay(my.made), voice: { url: my.url, until: my.story.stopAt }, drawings: mineDrawings }
     : null;
   const extra = moreBookStories(more, moreDrawings);
-  const stories = mine ? [mine, crow, ...extra] : [crow, ...extra];
-  const allDrawings = [...sampleDrawings, ...(drawing ? [drawing] : []), ...Object.values(moreDrawings)];
+  const stories = booksOrder(mine, crow, extra, withoutCrow);
+  const allDrawings = [...sampleDrawings, ...mineDrawings, ...Object.values(moreDrawings)];
   const myCover = my ? storyPictures(my.story).pictures[0] : undefined;
   const sampleDrawingCount = (sampleDrawing ? 1 : 0) + Object.keys(moreDrawings).length;
 
@@ -174,7 +184,11 @@ export function SampleBook({ children, more = moreStories }: { children: ReactNo
               : sampleDrawingCount > 1
                 ? "Your sample drawings are yours. They are only in this browser. "
                 : ""}
-          {child}&apos;s drawing is a made-up sample. It is {child}&apos;s own idea, not the ending. Only {teller} tells that.
+          {!withoutCrow && (
+            <>
+              {child}&apos;s drawing is a made-up sample. It is {child}&apos;s own idea, not the ending. Only {teller} tells that.
+            </>
+          )}
         </p>
         <div className="mt-1 flex flex-col items-start">
           {my && (
@@ -201,7 +215,7 @@ export function SampleBook({ children, more = moreStories }: { children: ReactNo
             >
               Take my drawing out
             </Button>
-          ) : (
+          ) : withoutCrow ? null : (
             <ButtonLink href="/demo/draw" look="quiet" className="-ml-3">
               Draw your own idea
             </ButtonLink>
