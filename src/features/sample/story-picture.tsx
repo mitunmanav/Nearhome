@@ -11,7 +11,7 @@ const leftPlaces: PlaceName[] = ["well", "tree", "river"];
 function Picture({ id, mirror }: { id: string; mirror: boolean }) {
   return (
     <span className="relative block aspect-square w-full">
-      <span aria-hidden="true" className="absolute bottom-[4%] left-[15%] h-[10%] w-[70%] rounded-[50%] bg-black/25 blur-[1px]" />
+      <span aria-hidden="true" className="absolute bottom-[4%] left-[15%] h-[10%] w-[70%] rounded-[50%] bg-[#000]/25 blur-[1px]" />
       <span
         aria-hidden="true"
         className={`relative block size-full bg-contain bg-center bg-no-repeat ${mirror ? "-scale-x-100" : ""}`}

@@ -153,7 +153,7 @@ function NowYou() {
               href={href}
               className={`stitched flex h-full items-center gap-5 rounded-3xl p-6 text-day no-underline transition-transform duration-200 ease-settle hover:-translate-y-1 active:scale-[0.98] md:flex-col md:p-7 md:text-center lg:p-9 ${clothLook[tryCloths[i]]}`}
             >
-              <span className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-white md:size-32 lg:size-40">
+              <span className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-[#fff] md:size-32 lg:size-40">
                 <RoundObject name={object} className="on-white" />
               </span>
               <span className="min-w-0">
