@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { checkStory, signStory } from "@/features/sample/signed";
@@ -41,5 +43,14 @@ describe("a signed visitor story", () => {
     const signature = signStory(story);
     vi.stubEnv("SARVAM_API_KEY", "another-key");
     expect(checkStory(story, signature)).toBe(false);
+  });
+
+  it.each(["", "  "])("never counts, and is never made, without a key (%j)", (key) => {
+    const empty = createHmac("sha256", createHmac("sha256", key).update("nearhome visitor story v1").digest())
+      .update(JSON.stringify([story.language, story.title, ...story.cards.flatMap((card) => [card.text_original, card.text_english])]))
+      .digest("hex");
+    vi.stubEnv("SARVAM_API_KEY", key);
+    expect(checkStory(story, empty)).toBe(false);
+    expect(() => signStory(story)).toThrow("no key");
   });
 });
