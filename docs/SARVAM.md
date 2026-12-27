@@ -113,7 +113,8 @@ Run `npm run voices`, or `npm run voices -- monkey lion`, to make the voices of 
 
 - No voice for "And then?": the grandparent reads the question and taps "I heard it". That call is never repeated by itself.
 - Time limits: 20 seconds for most calls, 90 for 105B, 60 for sending a recording. A visitor's try caps each call at 15 seconds for each of its 2 tries.
-- Tries again only on 429, 500, 502 and 503, or when the network drops.
+- Tries again only on 429, 500, 502 and 503, or when the connection never opened. A request that may have arrived isn't sent again after a timeout or a lost answer, because it may have been paid. Three exceptions cost nothing twice: reading a status or result, preparing a speech job, and a recipe with its `Idempotency-Key`. When the answer to starting a speech job gets lost, the job's own status says whether it runs.
+- 401 and 403 are about our key: the visitor reads that it isn't open right now, a family's story waits as `sarvam_no_key`, and the log says `sarvam_key_refused`.
 - 402 means no credit left. The story waits.
 - No story check: the page says that no computer has checked this story. It never looks like "all fine".
 - No description of a drawing: the grandparent reads that it didn't work. If only the voice fails, the text shows, and the next tap tries the voice again.
@@ -135,6 +136,7 @@ Run `npm run voices`, or `npm run voices -- monkey lion`, to make the voices of 
 | `story_english_translated` | 105B's call for a story's English failed with a Sarvam error; Translate writes all cards instead. The code says which error |
 | `visitor_voice_sarvam`, `visitor_questions_sarvam`, `visitor_practice_sarvam` | A visitor's English, questions or practice call ended in a Sarvam problem |
 | `visitor_voice_not_reserved`, `visitor_questions_not_reserved`, `visitor_practice_not_reserved` | The database refused to note a visitor's cost |
+| `sarvam_key_refused` | Sarvam refused our key (401 or 403). It is wrong, expired or not allowed for this product. Never holds the key |
 | `recipe_confidence_missing` | Document AI didn't say how sure it was |
 
 ## Cost

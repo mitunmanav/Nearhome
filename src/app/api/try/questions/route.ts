@@ -5,6 +5,7 @@ import { PotEmpty, TooSoon } from "@/features/sample/try";
 import type { TryProblem } from "@/features/sample/try-limits";
 import { mostQuestionBytes, plannerAnswer, visitorStory } from "@/features/sample/visitor-story";
 import { supabaseIsSet } from "@/lib/env";
+import { fromOurPage } from "@/lib/from-our-page";
 import { readUpTo } from "@/lib/read-up-to";
 import { askAgent } from "@/lib/sarvam/agent";
 import { SarvamError } from "@/lib/sarvam/client";
@@ -27,9 +28,7 @@ const reasons: Record<SarvamError["code"], TryProblem> = {
 
 /** Three questions a child can ask about a visitor's own story, from a Managed Agent. */
 export async function POST(request: Request) {
-  // Another website must not be able to spend the visitors' pot. No header (an older browser) is let through.
-  const site = request.headers.get("sec-fetch-site");
-  if (site !== null && site !== "same-origin") return no("refused");
+  if (!fromOurPage(request)) return no("refused");
   // Missing settings mean closed before anything is noted.
   const key = process.env.SARVAM_API_KEY;
   const agentId = process.env.SARVAM_PLANNER_AGENT;

@@ -3,6 +3,7 @@ import { signStory } from "@/features/sample/signed";
 import { tryStory } from "@/features/sample/try";
 import { mostBytes, tryRequest, type StoryProblem, type TryReply } from "@/features/sample/try-limits";
 import { supabaseIsSet } from "@/lib/env";
+import { fromOurPage } from "@/lib/from-our-page";
 import { readUpTo } from "@/lib/read-up-to";
 import { sarvamClient } from "@/lib/sarvam/client";
 
@@ -15,9 +16,7 @@ const no = (problem: StoryProblem) => answer({ ok: false, problem });
 /** A visitor's short story to cards, without an account. The recording is the body. Nothing is kept. */
 export async function POST(request: Request) {
   const startedAt = Date.now();
-  // Another website must not be able to spend the visitors' pot. No header (an older browser) is let through.
-  const site = request.headers.get("sec-fetch-site");
-  if (site !== null && site !== "same-origin") return no("refused");
+  if (!fromOurPage(request)) return no("refused");
   // Checked first, so that a missing key doesn't use up the visitors' pot.
   if (!process.env.SARVAM_API_KEY || !supabaseIsSet) return no("closed");
   const asked = tryRequest.safeParse({ language: new URL(request.url).searchParams.get("language"), type: request.headers.get("content-type") });

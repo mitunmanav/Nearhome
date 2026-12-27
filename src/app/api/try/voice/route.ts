@@ -5,6 +5,7 @@ import type { TryProblem } from "@/features/sample/try-limits";
 import { mostSoundBytes, mostVoiceCards, mostVoiceLetters, visitorStory } from "@/features/sample/visitor-story";
 import { englishOf } from "@/features/story/card-english";
 import { supabaseIsSet } from "@/lib/env";
+import { fromOurPage } from "@/lib/from-our-page";
 import { readUpTo } from "@/lib/read-up-to";
 import { SarvamError, sarvamClient } from "@/lib/sarvam/client";
 import { cloneVoice } from "@/lib/sarvam/clone";
@@ -22,9 +23,7 @@ const mostBodyBytes = mostSoundBytes + 100_000;
 
 /** Speaks the English lines of a visitor's own story in their cloned voice, without an account. */
 export async function POST(request: Request) {
-  // Another website must not be able to spend the visitors' pot. No header (an older browser) is let through.
-  const site = request.headers.get("sec-fetch-site");
-  if (site !== null && site !== "same-origin") return no("refused");
+  if (!fromOurPage(request)) return no("refused");
   // Checked first, so that a missing key doesn't use up the visitors' pot.
   if (!process.env.SARVAM_API_KEY || !supabaseIsSet) return no("closed");
   const type = request.headers.get("content-type") ?? "";
@@ -71,7 +70,7 @@ export async function POST(request: Request) {
     } catch (error) {
       // One line failing makes the whole answer busy, so the page can ask again.
       console.warn(JSON.stringify({ event: "visitor_voice_sarvam", code: error instanceof SarvamError ? error.code : "unexpected" }));
-      return no("busy");
+      return no(error instanceof SarvamError && (error.code === "no_key" || error.code === "no_credit") ? "closed" : "busy");
     }
   } catch (error) {
     if (error instanceof PotEmpty) return no("full");

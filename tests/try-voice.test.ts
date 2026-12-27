@@ -198,8 +198,16 @@ describe("speaking a visitor's English lines", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(vi.mocked(console.error).mock.calls.map(String).join(" ")).toContain("PGRST202");
 
+    const signed = formFor(story());
     vi.stubEnv("SARVAM_API_KEY", "");
-    expect((await post(formFor(story()))).status).toBe(503);
+    expect((await post(signed)).status).toBe(503);
+  });
+
+  it("is closed, and not busy, when Sarvam refuses our key", async () => {
+    const fake = fakeClone(() => new Response("{}", { status: 403 }));
+    vi.stubGlobal("fetch", fake.fetcher);
+    const response = await post(formFor(story()));
+    expect([response.status, await response.json()]).toEqual([503, { ok: false, problem: "closed" }]);
   });
 
   it("refuses another website before anything is noted", async () => {

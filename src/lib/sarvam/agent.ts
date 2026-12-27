@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { SarvamError } from "./client";
+import { failed, SarvamError } from "./client";
 
 const baseUrl = "https://chat.sarvamclaw.sarvam.ai";
 
@@ -51,11 +51,7 @@ export async function askAgent(agentId: string, question: string, options: Agent
     } catch (error) {
       throw new SarvamError(error instanceof Error && error.name === "TimeoutError" ? "timeout" : "busy");
     }
-    if (!response.ok) {
-      if (response.status === 402) throw new SarvamError("no_credit");
-      if ([429, 500, 502, 503].includes(response.status)) throw new SarvamError("busy", String(response.status));
-      throw new SarvamError("refused", `managed_agents ${response.status}`);
-    }
+    if (!response.ok) throw failed(response.status, "managed_agents");
     const parsed = shape.safeParse(await response.json().catch(() => undefined));
     if (!parsed.success) throw new SarvamError("bad_reply", "managed_agents");
     return parsed.data;
