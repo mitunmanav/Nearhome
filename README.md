@@ -8,7 +8,7 @@
 | --- | --- |
 | **Live app** | https://nearhome.oddlybuilt.in |
 | **Try it, no account** | https://nearhome.oddlybuilt.in/ |
-| **Demo video** | https://youtu.be/RDDknfcQDFI |
+| **Demo video** | https://youtu.be/4_PXJtQpShk |
 | **Made for** | Sarvam Year-End Hackathon, track **Call Family More** |
 | **Sarvam products** | [11, each with its code](#sarvam-products) |
 | **Set it up yourself** | [Steps](#set-up-your-own) |

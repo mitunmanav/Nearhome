@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import nextConfig from "../next.config";
 import Welcome from "@/app/page";
-import { questions, sarvamUses, stepTexts, tries } from "@/features/landing/content";
+import { filmAddress, questions, sarvamUses, stepTexts, tries } from "@/features/landing/content";
 import { steps } from "@/features/sample/sample";
 import { moreStories } from "@/features/sample/stories";
 import { findLanguage } from "@/lib/languages";
@@ -31,6 +31,12 @@ describe("the front page", () => {
     expect(hero).toMatch(/href="\/demo\/try"[^>]*>Tell your own</);
     expect(plain(hero)).toContain("No account. Nani and Meera are made up.");
     expect(hero).toMatch(/href="\/start"[^>]*>Your family</);
+  });
+
+  it("links the same film as the README", () => {
+    const hero = html.slice(0, html.indexOf("<main"));
+    expect(hero).toMatch(new RegExp(`href="${filmAddress}"[^>]*>Watch the film`));
+    expect(read("README.md")).toContain(`| **Demo video** | ${filmAddress} |`);
   });
 
   it("has its parts in this order", () => {

@@ -12,7 +12,7 @@ import { Wordmark } from "@/ui/layout";
 import { codeAddress, SiteLinks } from "@/ui/site-footer";
 import { ThemeToggle } from "@/ui/theme-toggle";
 
-import { description, questions, sarvamUses, stepTexts, tries } from "./content";
+import { description, filmAddress, questions, sarvamUses, stepTexts, tries } from "./content";
 import { Hello } from "./hello";
 import { RoundObject, type ObjectName } from "./objects";
 
@@ -89,6 +89,9 @@ function Hero() {
           </ButtonLink>
         </div>
         <p className="hero-note">No account. Nani and Meera are made up.</p>
+        <a href={filmAddress} className="hero-film">
+          Watch the film (1 minute)
+        </a>
       </div>
 
       <div className="hero-art">

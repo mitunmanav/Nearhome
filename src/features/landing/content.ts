@@ -2,6 +2,9 @@
 
 export const description = ["Grandparents tell a story in their own language.", "Kids listen at bedtime, then call to hear the ending."] as const;
 
+/** The film of 64 seconds. The README links the same one. */
+export const filmAddress = "https://youtu.be/4_PXJtQpShk";
+
 /** What Meera says when somebody taps her. */
 export const hellos = ["I’m Meera!", "Start with a story.", "Only Nani knows the ending!"];
 

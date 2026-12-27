@@ -19,6 +19,7 @@
 .nh .hero-actions a{padding-inline:1.05rem;font-size:clamp(1rem,4.1vw,1.3rem)}
 .nh .hero-actions a[data-next] svg{width:1.15em;height:1.15em}
 .nh .hero-words .hero-note{margin-top:.75rem;font-size:clamp(.95rem,3.7vw,1.1rem);opacity:.86}
+.nh .hero-film{display:inline-flex;align-items:center;min-height:2.75rem;font-size:clamp(.95rem,3.7vw,1.1rem);font-weight:600;text-decoration:underline;text-underline-offset:.25em}
 
 /* The evening picture keeps its own shape, so that Meera is always where she can be tapped. On a phone it reaches
    past the left edge and shows the two of them. */
@@ -63,6 +64,7 @@
  .nh .hero-actions{justify-content:flex-start;gap:min(1.2vw,1.5rem);margin-top:min(2vw,3.6svh)}
  .nh .hero-actions a{min-height:max(2.75rem,min(3.9vw,8svh));padding-inline:1.25em;font-size:clamp(1rem,min(1.55vw,3.6svh),2.2rem)}
  .nh .hero-words .hero-note{margin-top:min(1.2vw,2svh);font-size:clamp(.9rem,min(1.2vw,3svh),1.7rem)}
+ .nh .hero-film{font-size:clamp(.9rem,min(1.2vw,3svh),1.7rem)}
  .nh .hero-art{position:absolute;right:0;bottom:0;height:92%;margin:0;mask-image:linear-gradient(transparent,#000 11%),linear-gradient(90deg,transparent,#000 5%);mask-composite:intersect}
  .nh .hero-wave{height:7%}
  .nh .speech{top:-17%}
