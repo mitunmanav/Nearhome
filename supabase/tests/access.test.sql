@@ -1285,11 +1285,11 @@ select t.story('66666666-6666-6666-6666-666666666666', 'famC', 'nani2');
 select t.refused($$select public.reserve_usage('66666666-6666-6666-6666-666666666666', 'story')$$, 'fourth story after deleting the family', 'limit_family');
 -- A guest who isn't in a family yet is a parent who is just starting
 reset role;
-insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000d1');
+insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000e1');
 update private.limits set app_paise_per_day = 100000, setup_paise_per_day = 600, setups_per_parent_per_day = 5;
 delete from public.usage_events where product = 'setup';
 set role authenticated;
-select t.login('d1', true);
+select t.login('e1', true);
 select t.check(not exists (select 1 from public.members where user_id = auth.uid()), 'new guest is not in a family yet');
 select public.reserve_usage(gen_random_uuid(), 'setup');
 select t.keep('famD', public.create_family('Iyer family', 'Kavya', 'Arjun', 'Shanta', 'Paati', 'ta-IN')::text);
