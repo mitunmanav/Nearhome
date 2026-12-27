@@ -37,36 +37,57 @@ export type MyStory = {
 
 const stories = shelf<MyStoryItem>("nearhome-my-story", "stories");
 
-/** A browser in private mode may have no storage. Then the story lasts as long as the page. */
+/**
+ * Only what the storage didn't take. A browser in private mode may have none, and then the story
+ * lasts as long as the page. Everything else is read from the storage each time, because another
+ * tab may have changed it or taken it out.
+ */
 let here: MyStoryItem | undefined;
 const listeners = new Set<() => void>();
-const tell = () => listeners.forEach((listener) => listener());
+const look = () => listeners.forEach((listener) => listener());
+/** The other tabs of this browser. */
+const tabs = typeof window !== "undefined" && "BroadcastChannel" in window ? new BroadcastChannel("nearhome-my-story") : null;
+if (tabs) tabs.onmessage = look;
+const tell = () => {
+  look();
+  tabs?.postMessage("changed");
+};
 
 export async function keepStory(story: KidStory, sound: Blob, extras: { signature?: string; sampleVoice?: boolean } = {}): Promise<MyStoryItem> {
   const kept: MyStoryItem = { id: "mine", key: crypto.randomUUID(), story, sound, made: new Date().toISOString(), ...extras };
   here = kept;
   await forgetStoryDrawing();
-  await stories.put(kept).catch(() => undefined);
+  try {
+    await stories.put(kept);
+    here = undefined;
+  } catch {
+    // Full, or no storage at all. An older story must not come back in its place.
+    await stories.remove("mine").catch(() => undefined);
+  }
   tell();
   return kept;
 }
 
-/** Keeps the English sounds with the story, and never wakes the object-URL listener above. */
-export async function keepEnglish(key: string, english: EnglishSound[]): Promise<void> {
-  const kept = await findStory();
-  if (!kept || kept.key !== key) return;
-  const next: MyStoryItem = { ...kept, english };
-  here = next;
-  await stories.put(next).catch(() => undefined);
+/** Adds to the story with this key, and never brings back one that was taken out. It wakes no listener. */
+async function add(key: string, more: Pick<MyStoryItem, "english"> | Pick<MyStoryItem, "questions">): Promise<void> {
+  const added = (kept: MyStoryItem): MyStoryItem => (kept.key === key ? { ...kept, ...more } : kept);
+  if (here) {
+    here = added(here);
+    return;
+  }
+  try {
+    await stories.change("mine", added);
+  } catch {
+    // No room for it. It was paid for, so this page still remembers it.
+    const kept = await findStory();
+    if (kept?.key === key) here = added(kept);
+  }
 }
 
-export async function keepQuestions(key: string, questions: PlannerAnswer): Promise<void> {
-  const kept = await findStory();
-  if (!kept || kept.key !== key) return;
-  const next: MyStoryItem = { ...kept, questions };
-  here = next;
-  await stories.put(next).catch(() => undefined);
-}
+/** Keeps the English sounds with the story. */
+export const keepEnglish = (key: string, english: EnglishSound[]): Promise<void> => add(key, { english });
+
+export const keepQuestions = (key: string, questions: PlannerAnswer): Promise<void> => add(key, { questions });
 
 export const findStory = async (): Promise<MyStoryItem | undefined> => here ?? stories.get("mine").catch(() => undefined);
 
@@ -89,9 +110,13 @@ export function useMyStory(): MyStory | null | undefined {
   useEffect(() => {
     let current = true;
     let url = "";
+    let shown = "";
     const look = async () => {
       const kept = await findStory();
       if (!current) return;
+      // Nothing new, so a voice that plays isn't cut off.
+      if (kept && kept.key === shown) return;
+      shown = kept?.key ?? "";
       if (url) {
         URL.revokeObjectURL(url);
         url = "";

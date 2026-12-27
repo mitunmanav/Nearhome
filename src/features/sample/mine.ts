@@ -9,16 +9,27 @@ type Kept = Mine | StoryDrawing | MoreDrawing;
 
 const drawings = shelf<Kept>("nearhome-sample", "drawings");
 
-/** A browser in private mode may have no storage. Then the drawing lasts as long as the page. */
+/**
+ * Only what the storage didn't take. A browser in private mode may have none, and then the drawing
+ * lasts as long as the page. Everything else is read from the storage, because another tab may
+ * have taken it out.
+ */
 let here: Mine | undefined;
 let hereStory: StoryDrawing | undefined;
 const hereMore = new Map<string, MoreDrawing>();
 const moreId = (storyId: string) => `more:${storyId}` as const;
 
+/** Says whether the storage took it. */
+const stored = (item: Kept) =>
+  drawings.put(item).then(
+    () => true,
+    () => false,
+  );
+
 /** Stands in for sending. It fits the `send` of the drawing screen. */
 export async function keepMine(_drawingId: string, picture: Picture): Promise<"saved"> {
-  here = { ...picture, id: "mine" };
-  await drawings.put(here).catch(() => undefined);
+  const kept: Mine = { ...picture, id: "mine" };
+  here = (await stored(kept)) ? undefined : kept;
   return "saved";
 }
 
@@ -34,8 +45,8 @@ export async function forgetMine() {
 
 /** The drawing of the visitor's own story, kept apart from the sample story's drawing and tied to its key. */
 export async function keepStoryDrawing(key: string, picture: Picture): Promise<"saved"> {
-  hereStory = { ...picture, id: "story", key };
-  await drawings.put(hereStory).catch(() => undefined);
+  const kept: StoryDrawing = { ...picture, id: "story", key };
+  hereStory = (await stored(kept)) ? undefined : kept;
   return "saved";
 }
 
@@ -52,8 +63,8 @@ export async function forgetStoryDrawing() {
 /** One more sample story keeps its own drawing, apart from the crow and the visitor's story. */
 export async function keepSampleDrawing(storyId: string, picture: Picture): Promise<"saved"> {
   const kept: MoreDrawing = { ...picture, id: moreId(storyId), storyId };
-  hereMore.set(storyId, kept);
-  await drawings.put(kept).catch(() => undefined);
+  if (await stored(kept)) hereMore.delete(storyId);
+  else hereMore.set(storyId, kept);
   return "saved";
 }
 
