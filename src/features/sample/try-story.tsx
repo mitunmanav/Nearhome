@@ -53,8 +53,10 @@ const nothing = () => undefined;
 
 /** Two ways of the same size. */
 const way =
-  "flex min-w-0 flex-col items-center gap-2 rounded-3xl border-2 bg-sky px-3 py-5 text-center text-ink transition-[transform,border-color] duration-150 ease-settle hover:border-leaf active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 md:py-7";
-const wayIcon = "grid size-14 place-items-center rounded-full bg-lamp text-[#300c43] md:size-16";
+  "flex min-w-0 flex-col items-center gap-2 rounded-3xl border-2 bg-sky px-3 py-5 text-center text-ink transition-[transform,border-color] duration-150 ease-settle hover:border-leaf active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 md:gap-3 md:px-6 md:py-10 lg:py-12 short:py-4";
+const wayIcon = "grid size-14 place-items-center rounded-full bg-lamp text-[#300c43] md:size-20 short:size-14";
+const wayName = "font-heading text-lg leading-tight font-bold md:text-2xl short:text-lg";
+const wayText = "text-sm leading-snug text-soft md:text-base";
 
 /** A visitor tells half a story and sees its cards. The recording and cards stay in this browser. */
 export function TryStory() {
@@ -191,26 +193,17 @@ export function TryStory() {
   }
 
   return (
-    <div className="grid flex-1 content-center gap-x-10 gap-y-4 md:gap-y-6 lg:grid-cols-2 lg:items-center">
-      <div className="contents rounded-3xl md:block md:stitched md:bg-indigo md:print-dots md:p-9 md:text-day lg:self-stretch lg:p-12 short:p-6">
-        <div className="order-1">
-          <h1 className="text-[2.6rem] leading-[1.05] md:text-6xl short:text-4xl">Tell half a story</h1>
-          <p className="mt-2 max-w-[46ch] text-base text-soft md:hidden">Tell the start of any story, then stop before the ending.</p>
-          <p className="mt-3 hidden max-w-[46ch] text-lg text-soft md:block md:text-day/90">
-            Tell the start of any story, in your own language, for up to half a minute. Stop just before the ending. You get story cards with your own voice.
-          </p>
-        </div>
-        <div className="order-3">
-          <h2 className="text-xl md:mt-7 md:text-2xl">Before you start</h2>
-          <ul className="mt-2 flex max-w-[50ch] list-disc flex-col gap-1.5 pl-5 text-soft md:text-day/90">
-            <li>This is for a grown-up.</li>
-            <li>When you tap “{makeCardsLabel}”, the recording goes through our server to a company called Sarvam, which turns it into text. Sarvam has its own rules about what it keeps.</li>
-            <li>Nearhome&apos;s server keeps nothing. Your story stays in this browser, and you can take it out in the family book.</li>
-          </ul>
-        </div>
+    // What to do comes first and largest. The small print stands below it, and beside it on a laptop.
+    <div className="grid flex-1 content-center gap-4 md:gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)] lg:items-start lg:gap-x-8">
+      <div className="lg:col-span-2">
+        <h1 className="text-[2.6rem] leading-[1.05] md:text-6xl short:text-4xl">Tell half a story</h1>
+        <p className="mt-2 max-w-[46ch] text-base text-soft md:hidden">Tell the start of any story, then stop before the ending.</p>
+        <p className="mt-3 hidden max-w-[72ch] text-lg text-soft md:block">
+          Tell the start of any story, in your own language, for up to half a minute. Stop just before the ending. You get story cards with your own voice.
+        </p>
       </div>
 
-      <div className="order-2 flex flex-col gap-3 rounded-3xl bg-sheet p-5 md:gap-4 sm:p-7">
+      <div className="flex min-w-0 flex-col gap-3 rounded-3xl bg-sheet p-5 sm:p-7 md:gap-5">
         {haveStory && !take && (
           <ButtonLink href="/demo/mine/story" look="quiet" className="-ml-3 self-start">
             Go on with your story
@@ -263,20 +256,20 @@ export function TryStory() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 md:gap-5">
               <button type="button" aria-expanded={own} disabled={still} onClick={() => setOwn(true)} className={`${way} ${own ? "border-leaf" : "border-line"}`}>
                 <span aria-hidden="true" className={wayIcon}>
                   <OneMicrophone />
                 </span>
-                <span className="font-heading text-lg leading-tight font-bold md:text-xl">Use my voice</span>
-                <span className="text-sm leading-snug text-soft">Up to 28 seconds, in your own language.</span>
+                <span className={wayName}>Use my voice</span>
+                <span className={wayText}>Up to 28 seconds, in your own language.</span>
               </button>
               <button type="button" disabled={still} onClick={() => void takeSample()} className={`${way} border-line`}>
                 <span aria-hidden="true" className={wayIcon}>
                   <PlayMark playing={false} />
                 </span>
-                <span className="font-heading text-lg leading-tight font-bold md:text-xl">Use Nani&apos;s sample recording</span>
-                <span className="text-sm leading-snug text-soft">No microphone needed. In Hindi, voice by Sarvam.</span>
+                <span className={wayName}>Use Nani&apos;s sample recording</span>
+                <span className={wayText}>No microphone needed. In Hindi, voice by Sarvam.</span>
               </button>
             </div>
             {recorder.state === "blocked" && <Problem>{text.noMic}</Problem>}
@@ -285,7 +278,7 @@ export function TryStory() {
             {own && (
               <div className="animate-arrive flex flex-col gap-3 md:gap-4">
                 {fields}
-                <p className="text-sm text-soft md:hidden">This is for a grown-up. Your recording goes to Sarvam.</p>
+                <p className="text-sm text-soft md:text-base">This is for a grown-up. Your recording goes to Sarvam.</p>
                 <Button onClick={begin} disabled={still} className="min-h-16 py-2 text-xl">
                   I&apos;m a grown-up and I agree. Start
                 </Button>
@@ -313,6 +306,15 @@ export function TryStory() {
         <ButtonLink href="/" look="quiet">
           Back to the sample family
         </ButtonLink>
+      </div>
+
+      <div className="md:rounded-3xl md:bg-sky md:p-7">
+        <h2 className="text-xl md:text-2xl">Before you start</h2>
+        <ul className="mt-2 flex max-w-[60ch] list-disc flex-col gap-1.5 pl-5 text-soft">
+          <li>This is for a grown-up.</li>
+          <li>When you tap “{makeCardsLabel}”, the recording goes through our server to a company called Sarvam, which turns it into text. Sarvam has its own rules about what it keeps.</li>
+          <li>Nearhome&apos;s server keeps nothing. Your story stays in this browser, and you can take it out in the family book.</li>
+        </ul>
       </div>
     </div>
   );

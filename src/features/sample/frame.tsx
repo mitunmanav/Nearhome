@@ -8,6 +8,9 @@ import { mineSteps, steps as sampleSteps, type StepName } from "./sample";
 
 type FrameStep = { name: StepName; href: string };
 
+/** At bedtime the header and the steps fade with the buttons of that screen, and come back with them. */
+const hushes = "transition-[color,opacity] duration-500 group-has-data-[hush=true]/page:opacity-0";
+
 /**
  * Around the sample's screens. Like `Page`, with the steps as knots on one thread: beside the
  * content on a laptop, above it on a phone or tablet, and in the top line of a phone on its side.
@@ -31,7 +34,7 @@ export function SampleFrame({
   const title = heading ?? (mine ? "Your story" : "Sample family");
   return (
     <div className="group/page relative mx-auto flex min-h-dvh w-full max-w-[82rem] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] [--above:10rem] md:px-10 md:[--above:12.5rem] lg:px-14 lg:[--above:9.5rem] short:pt-2 short:pb-4 short:[--above:4.75rem]">
-      <header className="mb-2 flex items-center justify-between gap-4 transition-colors duration-500 group-has-data-[night=true]/page:text-day group-has-data-[night=true]/page:[&_a]:text-day md:mb-4 lg:mb-8 short:mb-2">
+      <header className={`mb-2 flex items-center justify-between gap-4 ${hushes} group-has-data-[night=true]/page:text-day group-has-data-[night=true]/page:[&_a]:text-day md:mb-4 lg:mb-8 short:mb-2`}>
         <Wordmark />
         <ThemeToggle className="group-has-data-[night=true]/page:bg-day/15 group-has-data-[night=true]/page:text-day group-has-data-[night=true]/page:shadow-[inset_0_0_0_1px_var(--color-day)] group-has-data-[night=true]/page:hover:text-day" />
       </header>
@@ -49,7 +52,7 @@ export function SampleFrame({
 
 function Steps({ now, list, title }: { now: StepName; list: readonly FrameStep[]; title: string }) {
   return (
-    <nav aria-label={title} className="transition-colors duration-500 group-has-data-[night=true]/page:text-day lg:pt-6 short:absolute short:top-3 short:left-1/2 short:-translate-x-1/2">
+    <nav aria-label={title} className={`${hushes} group-has-data-[night=true]/page:text-day lg:pt-6 short:absolute short:top-3 short:left-1/2 short:-translate-x-1/2`}>
       <p className="mb-3 hidden font-heading text-xl font-bold lg:block">{title}</p>
       <ol className="flex items-center justify-between lg:flex-col lg:items-stretch lg:justify-start short:justify-start">
         {list.map(({ name, href }, i) => {

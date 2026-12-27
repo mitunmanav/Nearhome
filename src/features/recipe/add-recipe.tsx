@@ -210,7 +210,7 @@ function photoProblemText(problem: RecipePhotoProblem, text: ElderText) {
 }
 
 export function Pick({ label, camera = false, quiet = false, busy, onFile }: { label: string; camera?: boolean; quiet?: boolean; busy: boolean; onFile: (file: File) => void }) {
-  const look = quiet ? "text-leaf underline underline-offset-4" : camera ? "min-h-18 bg-lamp text-2xl text-[#300c43] hover:bg-lamp-deep" : "min-h-16 border-2 border-ink text-xl hover:bg-ink/5";
+  const look = quiet ? "text-leaf underline underline-offset-4" : camera ? "btn-grape min-h-18 text-2xl" : "min-h-16 border-2 border-ink text-xl hover:bg-ink/5";
   return (
     <label
       className={`flex min-h-13 cursor-pointer items-center justify-center rounded-full px-6 text-center font-semibold transition-colors focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-leaf has-disabled:pointer-events-none has-disabled:opacity-50 ${look}`}

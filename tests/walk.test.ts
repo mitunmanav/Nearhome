@@ -133,6 +133,37 @@ describe("the walk", () => {
   });
 });
 
+describe("bedtime", () => {
+  it.each(six)("has the logo, the way home and the five steps, in night colours: $id", async ({ id, steps }) => {
+    const html = await open(steps[0]);
+    const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
+    expect(header).toMatch(/<a [^>]*href="\/"[^>]*>.*Nearhome<\/a>/);
+    expect(header).toContain("data-theme-toggle");
+    const nav = /<nav aria-label="([^"]+)"[^>]*>(.*?)<\/nav>/.exec(html)!;
+    expect(nav[1]).toBe(id === "crow" ? "Sample family" : moreStories.find((story) => story.id === id)!.english);
+    expect(linksIn(nav[2]).map((link) => link.href)).toEqual(steps);
+    expect(nav[2]).toMatch(new RegExp(`href="${steps[0]}"[^>]*aria-current="step"|aria-current="step"[^>]*href="${steps[0]}"`));
+    expect(html).toContain('data-night="true"');
+    expect(html.match(/<main\b/g)).toHaveLength(1);
+  });
+
+  it("has them with the visitor's own story too", async () => {
+    withMyStory();
+    const html = await open(own[0]);
+    expect(linksIn(html).map((link) => link.href)).toEqual(expect.arrayContaining(["/", ...own]));
+  });
+
+  it("lets them fade with the buttons, and shows them while nothing plays", async () => {
+    const html = await open(crow.bedtime);
+    // Not hushed before the voice starts. buttonsHidden in light.ts says when, and tests/light.test.ts checks it.
+    expect(html).toContain('data-hush="false"');
+    for (const part of ["header", "nav"]) expect(html).toMatch(new RegExp(`<${part}\\b[^>]*group-has-data-\\[hush=true\\]/page:opacity-0`));
+    const source = readFileSync(resolve(process.cwd(), "src/features/kid/bedtime.tsx"), "utf8");
+    expect(source).toContain("data-hush={framed ? hidden : undefined}");
+    expect(source).toContain('window.addEventListener("keydown", wake)');
+  });
+});
+
 describe("the call step", () => {
   it.each(six)("shows the teller and two choices: $id", async ({ id, teller, steps }) => {
     const html = await open(steps[2]);

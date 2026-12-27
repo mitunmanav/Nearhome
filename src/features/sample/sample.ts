@@ -27,11 +27,11 @@ export const sampleEnglish = voice.english === true;
 /** Said where the visitor's own English can be played. It is their own voice that is copied, so this says plainly how. */
 export const englishNote = "The English voice is made by a computer from the teller's voice.";
 
-/** Said under the sample's cards. */
-export const sampleEnglishNote = "English voice by Sarvam.";
-
 /** Said when a computer made the sample voice. */
 export const computerVoiceNote = "This is a sample. Voice by Sarvam. In your family, it is your real grandparent.";
+
+/** The same in a few words, under the story cards. It speaks for both voices there, the teller's and the English one. */
+export const shortComputerNote = "A sample. Voice by Sarvam.";
 
 /** Said wherever the voice can be heard, or is missing. */
 export const voiceNote = !voice.file
@@ -39,6 +39,8 @@ export const voiceNote = !voice.file
   : voice.by === "computer"
     ? computerVoiceNote
     : "This is a sample family. The voice is a real person's.";
+/** The one line under the crow's cards. A real person's recording still has English lines by Sarvam beside it. */
+export const cardsNote = voice.file && voice.by === "computer" ? shortComputerNote : sampleEnglish ? `${voiceNote} English voice by Sarvam.` : voiceNote;
 
 export type SampleQuestion = { text: string; romanised: string; english: string };
 

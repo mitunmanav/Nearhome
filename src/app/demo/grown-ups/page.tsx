@@ -13,18 +13,23 @@ export default function SampleGrownUpsPage() {
   return (
     <SampleFrame>
       <div className="animate-page flex flex-1 flex-col">
-        <div className="mb-6 max-w-[52ch] md:mb-9">
+        <div className="mb-5 md:mb-7">
           <h1 className="text-[2.2rem] leading-[1.05] md:text-5xl">Grown-ups get a story too</h1>
-          <p className="mt-3 text-lg md:text-xl">
-            {sampleTeaser.parent} is {teller}&apos;s daughter, and busy. So {teller} leaves her a few seconds that stop before the best part. To hear the rest, {sampleTeaser.parent} calls, now or at a time that suits {teller}.
-          </p>
-          <p className="mt-2 max-w-[46ch] text-base leading-snug text-soft">
-            Sample only. In your family, a grandparent records it on their own phone, from the private link a parent sends them. A parent cannot record it.
+          <p className="mt-2 text-lg md:mt-3 md:text-xl">
+            {teller} leaves her busy daughter {sampleTeaser.parent} a few seconds.
           </p>
         </div>
         <SampleGrownUps />
-        <div className="mt-8 flex flex-wrap gap-3">
-          <ButtonLink href="/demo/try" className="px-7">
+        <div className="mt-7 max-w-[62ch]">
+          <p>
+            It stops before the best part. To hear the rest, {sampleTeaser.parent} calls, now or at a time that suits {teller}.
+          </p>
+          <p className="mt-2 text-soft">
+            Sample only. In your family, a grandparent records it on their own phone, from the private link a parent sends them. A parent cannot record it.
+          </p>
+        </div>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <ButtonLink href="/demo/try" look="plain" className="px-7">
             Try your own voice
           </ButtonLink>
           <ButtonLink href="/" look="quiet">

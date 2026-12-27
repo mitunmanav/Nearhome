@@ -172,7 +172,7 @@ describe("the other sample story pages", () => {
     expect(html).toContain(monkey.story.title);
     expect(html).toContain(`${monkey.teller} tells it`);
     expect(html).toContain(monkey.english);
-    expect(html).toContain(computerNote);
+    expect(html).toContain("A sample. Voice by Sarvam.");
     expect(html).toContain(`href="/demo/stories/${monkey.id}/bedtime"`);
     expect(html).toContain(`href="/demo/stories/${monkey.id}/call"`);
     expect(html).toContain(`href="/demo/stories/${monkey.id}/draw"`);

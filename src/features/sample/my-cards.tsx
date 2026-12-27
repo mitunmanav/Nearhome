@@ -4,6 +4,7 @@ import { Deck } from "@/features/kid/deck";
 import { clothOf } from "@/ui/art/places";
 import { Waiting } from "@/ui/layout";
 
+import { CardsPage } from "./cards-page";
 import { useVisitorEnglish } from "./english-voice";
 import { SampleFrame } from "./frame";
 import { NoStory } from "./my-states";
@@ -19,7 +20,9 @@ export function MyCards() {
   if (mine === undefined) {
     return (
       <SampleFrame step="Story cards" mine>
-        <Waiting label="Looking for your story" className="h-[max(100dvh_-_var(--above),25rem)] max-h-[70rem]" />
+        <CardsPage longNote>
+          <Waiting label="Looking for your story" className="h-[max(100dvh_-_var(--above),25rem)] max-h-[70rem]" />
+        </CardsPage>
       </SampleFrame>
     );
   }
@@ -40,16 +43,17 @@ function MyStoryCards({ mine }: { mine: MyStory }) {
   const cloth = scenes[0] && "crow" in scenes[0] ? "peacock" : clothOf(place);
   return (
     <SampleFrame step="Story cards" mine>
-      <Deck
-        story={mine.story}
-        url={mine.url}
-        cloth={cloth}
-        pictures={pictures}
-        bedtime="/demo/mine/bedtime"
-        ask={ask}
-        english={english}
-      />
-      {showNote && <p className="mt-5 text-sm text-soft transition-colors duration-500 group-has-data-[night=true]/page:text-day/80">{englishNote}</p>}
+      <CardsPage note={showNote ? englishNote : undefined} longNote>
+        <Deck
+          story={mine.story}
+          url={mine.url}
+          cloth={cloth}
+          pictures={pictures}
+          bedtime="/demo/mine/bedtime"
+          ask={ask}
+          english={english}
+        />
+      </CardsPage>
       {playbackProblem && (
         <p role="alert" className="mt-3 rounded-2xl bg-alarm/10 px-4 py-3 font-medium text-alarm">
           The English voice didn&apos;t play. Check the internet, then tap again.

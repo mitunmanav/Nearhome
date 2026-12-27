@@ -3,6 +3,7 @@
 import { Bedtime } from "@/features/kid/bedtime";
 
 import { AnotherStory } from "./another-story";
+import { SampleFrame } from "./frame";
 import { markHeard } from "./next-story";
 import { computerVoiceNote } from "./sample";
 import type { MoreStory } from "./stories";
@@ -14,18 +15,21 @@ export function MoreBedtime({ story }: { story: MoreStory }) {
   const ask = usePretendAsk(story.story.language, story.steps[2].href);
   const { pictures } = storyPictures(story.story);
   return (
-    <Bedtime
-      title={story.story.title}
-      teller={story.teller}
-      url={story.voice.url}
-      until={story.voice.until}
-      freshUrl={async () => story.voice.url}
-      back={story.steps[1].href}
-      ask={ask}
-      note={computerVoiceNote}
-      picture={pictures[0]}
-      onHear={() => markHeard(story.id)}
-      more={<AnotherStory now={story.id} />}
-    />
+    <SampleFrame step="Bedtime" steps={story.steps} heading={story.english}>
+      <Bedtime
+        framed
+        title={story.story.title}
+        teller={story.teller}
+        url={story.voice.url}
+        until={story.voice.until}
+        freshUrl={async () => story.voice.url}
+        back={story.steps[1].href}
+        ask={ask}
+        note={computerVoiceNote}
+        picture={pictures[0]}
+        onHear={() => markHeard(story.id)}
+        more={<AnotherStory now={story.id} />}
+      />
+    </SampleFrame>
   );
 }

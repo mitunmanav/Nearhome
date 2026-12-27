@@ -5,6 +5,7 @@ import { Hoop } from "@/ui/art/hoop";
 import { ButtonLink } from "@/ui/button";
 
 import { AnotherStory } from "./another-story";
+import { SampleFrame } from "./frame";
 import { markHeard } from "./next-story";
 import { CrowPicture } from "./pictures";
 import { sampleStory, sampleVoice, teller, voiceNote } from "./sample";
@@ -12,25 +13,28 @@ import { usePretendAsk } from "./use-pretend-ask";
 
 const cards = "/demo/story";
 
-/** The real bedtime screen with the sample voice. */
+/** The real bedtime screen with the sample voice, in the frame of the walk. */
 export function SampleBedtime() {
   const ask = usePretendAsk(sampleStory.language);
   if (!sampleVoice) return <WithoutVoice />;
   const { url, until } = sampleVoice;
   return (
-    <Bedtime
-      title={sampleStory.title}
-      teller={teller}
-      url={url}
-      until={until}
-      freshUrl={async () => url}
-      back={cards}
-      ask={ask}
-      note={voiceNote}
-      picture={<CrowPicture card={0} />}
-      onHear={() => markHeard("crow")}
-      more={<AnotherStory now="crow" />}
-    />
+    <SampleFrame step="Bedtime">
+      <Bedtime
+        framed
+        title={sampleStory.title}
+        teller={teller}
+        url={url}
+        until={until}
+        freshUrl={async () => url}
+        back={cards}
+        ask={ask}
+        note={voiceNote}
+        picture={<CrowPicture card={0} />}
+        onHear={() => markHeard("crow")}
+        more={<AnotherStory now="crow" />}
+      />
+    </SampleFrame>
   );
 }
 

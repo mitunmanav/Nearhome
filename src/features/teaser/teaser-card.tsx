@@ -123,7 +123,6 @@ export function TeaserCard({ elder, teaser, times, plan, callHref, pretend }: Pr
           )}
         </div>
       </div>
-      {pretend && <p className="mt-4 rounded-2xl bg-sky px-4 py-3 text-soft">{pretend.say}</p>}
 
       {!elder.callsOff && (
         <>
@@ -164,6 +163,9 @@ export function TeaserCard({ elder, teaser, times, plan, callHref, pretend }: Pr
           )}
         </>
       )}
+
+      {/* Last, so that the message and the two ways to call come first. */}
+      {pretend && <p className="mt-5 rounded-2xl bg-sky px-4 py-3 text-soft">{pretend.say}</p>}
 
       {teaser && !pretend && (
         <div className="mt-5 flex justify-end">

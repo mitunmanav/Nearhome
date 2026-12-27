@@ -16,9 +16,12 @@ export function MyBedtime() {
 
   if (mine === undefined) {
     return (
-      <div className="grid min-h-dvh place-items-center bg-night">
-        <Waiting label="Looking for your story" className="size-48 rounded-full bg-day/15" />
-      </div>
+      <SampleFrame step="Bedtime" mine>
+        <div aria-hidden="true" className="fixed inset-0 -z-10 bg-night" />
+        <div data-night className="flex flex-1 items-center justify-center text-day">
+          <Waiting label="Looking for your story" className="size-48 rounded-full bg-day/15" />
+        </div>
+      </SampleFrame>
     );
   }
   if (mine === null) {
@@ -31,15 +34,18 @@ export function MyBedtime() {
 
   const { pictures } = storyPictures(mine.story);
   return (
-    <Bedtime
-      title={mine.story.title}
-      teller={mine.story.teller}
-      url={mine.url}
-      freshUrl={async () => mine.url}
-      until={mine.story.stopAt}
-      back="/demo/mine/story"
-      ask={ask}
-      picture={pictures[0]}
-    />
+    <SampleFrame step="Bedtime" mine>
+      <Bedtime
+        framed
+        title={mine.story.title}
+        teller={mine.story.teller}
+        url={mine.url}
+        freshUrl={async () => mine.url}
+        until={mine.story.stopAt}
+        back="/demo/mine/story"
+        ask={ask}
+        picture={pictures[0]}
+      />
+    </SampleFrame>
   );
 }

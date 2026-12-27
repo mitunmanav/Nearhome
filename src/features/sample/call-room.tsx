@@ -60,9 +60,10 @@ export function CallRoom({ teller, face, ring, practice, draw, help }: Props) {
   return (
     <>
       <div aria-hidden="true" className="fixed inset-0 -z-10 bg-night" />
-      <div data-night className="grid flex-1 content-center gap-x-14 gap-y-6 text-day lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center short:gap-y-3">
+      <div data-night className="grid flex-1 content-center gap-x-14 gap-y-6 text-day lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start short:gap-y-3">
         <div className="flex min-w-0 flex-col gap-5 md:gap-7 short:gap-3">
-          <div className="flex items-center gap-4 md:gap-7 short:gap-3">
+          {/* On a laptop the hoop, the heading and the questions beside them begin on one line. */}
+          <div className="flex items-center gap-4 md:gap-7 lg:items-start short:items-center short:gap-3">
             <Hoop dark className="w-26 shrink-0 md:w-44 short:w-18">
               {face}
             </Hoop>

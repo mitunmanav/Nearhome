@@ -5,12 +5,13 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import SampleStoryPage from "@/app/demo/story/page";
 import { SampleCards } from "@/features/sample/cards";
 import { SampleBook } from "@/features/sample/book";
 import { MoreCards } from "@/features/sample/more-cards";
 import { MyCall } from "@/features/sample/my-call";
 import type { MyStory } from "@/features/sample/my-story";
-import { computerVoiceNote, sampleEnglishNote, sampleStory } from "@/features/sample/sample";
+import { cardsNote, computerVoiceNote, sampleStory, shortComputerNote } from "@/features/sample/sample";
 import { moreStories } from "@/features/sample/stories";
 import { SampleGrownUps } from "@/features/teaser/sample";
 
@@ -49,6 +50,14 @@ describe("the ways on from a sample screen", () => {
     expect(renderToStaticMarkup(createElement(MoreCards, { story: lion }))).toMatch(/href="\/demo\/stories\/elephants\/bedtime"[^>]*>Another story</);
   });
 
+  it("says one short thing under the cards of a sample story", () => {
+    const lion = moreStories.find((story) => story.id === "lion")!;
+    for (const html of [renderToStaticMarkup(createElement(SampleStoryPage)), renderToStaticMarkup(createElement(MoreCards, { story: lion }))]) {
+      expect(html.match(/by Sarvam/g)).toHaveLength(1);
+      expect(html).toMatch(/<p [^>]*>A sample\. Voice by Sarvam\.<\/p><\/div>/);
+    }
+  });
+
   it("leads from the visitor's own practice to a call with the visitor's own story", () => {
     mine.now = myStory();
     const html = renderToStaticMarkup(createElement(MyCall, { practice: true, questionsEnabled: true }));
@@ -71,7 +80,25 @@ describe("the ways on from a sample screen", () => {
 
   it("names Sarvam for the sample voices", () => {
     expect(computerVoiceNote).toBe("This is a sample. Voice by Sarvam. In your family, it is your real grandparent.");
-    expect(sampleEnglishNote).toBe("English voice by Sarvam.");
+    expect(shortComputerNote).toBe("A sample. Voice by Sarvam.");
+    expect(cardsNote).toBe(shortComputerNote);
+  });
+});
+
+describe("the sample book", () => {
+  const cards = () => renderToStaticMarkup(createElement(SampleBook, null, null)).split("<li ").slice(1).filter((card) => card.includes("<h2"));
+
+  it("says each title in another script in English too, right under it", () => {
+    const five = cards().slice(1);
+    expect(five).toHaveLength(moreStories.length);
+    five.forEach((card, i) => expect(card).toMatch(new RegExp(`<h2[^>]*>${moreStories[i].story.title}</h2><p lang="en"[^>]*>${moreStories[i].english}</p>`)));
+  });
+
+  it("puts each story in the cloth of its own cards", () => {
+    const clothIn = (html: string) => html.match(/bg-(indigo|peacock|jamun|kokum) /)?.[1];
+    const own = [renderToStaticMarkup(createElement(SampleCards)), ...moreStories.map((story) => renderToStaticMarkup(createElement(MoreCards, { story })))].map(clothIn);
+    expect(cards().map(clothIn)).toEqual(own);
+    expect(new Set(own).size).toBe(4);
   });
 });
 

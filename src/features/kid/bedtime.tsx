@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { Ask, type AskProps } from "@/features/ask/ask";
 import { Hoop } from "@/ui/art/hoop";
@@ -41,19 +41,48 @@ type Props = {
   onHear?: () => void;
   /** A quiet link beside "Story cards" once the story is over. Only the sample stories pass one. */
   more?: ReactNode;
+  /** A frame with the logo and the steps stands around it, as in the sample stories. It goes dark and fades with this screen. */
+  framed?: boolean;
+};
+
+/** Without a frame it is the whole screen and keeps its own edges. */
+const alone =
+  "min-h-dvh bg-night pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1.25rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))]";
+
+/** How large things are. Inside a frame less room is left, and the screen should still not scroll. */
+const sizes = {
+  alone: {
+    room: "gap-8 low:gap-4 md:gap-12 lg:landscape:gap-x-20 lg:landscape:gap-y-10",
+    title: "text-[2.6rem] low:text-3xl md:text-6xl",
+    hoop: "w-[min(78vw,42dvh)] low:w-[36dvh] md:w-[min(32rem,46dvh)] lg:landscape:w-[min(36rem,66dvh,44vw)] short:w-[min(18rem,66dvh)]",
+    play: "size-24 md:size-28 short:size-20",
+  },
+  framed: {
+    room: "gap-5 [@media(orientation:portrait)_and_(max-height:48rem)]:gap-3 md:gap-10 lg:landscape:gap-x-14 lg:landscape:gap-y-8",
+    title: "text-[2.3rem] low:text-[1.7rem] md:text-5xl lg:landscape:text-[3.4rem]",
+    hoop: "w-[min(62vw,29dvh)] [@media(orientation:portrait)_and_(max-height:48rem)]:w-[20dvh] md:w-[min(28rem,38dvh)] lg:landscape:w-[min(30rem,56dvh,34vw)] short:w-[min(16rem,54dvh)]",
+    play: "size-24 low:size-18 md:size-28 short:size-20",
+  },
 };
 
 /**
  * One dark screen for falling asleep to a story. No cards and no reading: those wait for the morning.
  * Upright, the hoop stands in the middle under the title. On a wide screen it is large on the left.
  */
-export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, picture, onHear, more }: Props) {
+export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, picture, onHear, more, framed = false }: Props) {
   const { audio, src, events, phase, seconds, length, play, pause } = useStorySound(url, freshUrl, until);
   const on = phase === "playing" || phase === "starting";
   const ended = phase === "ended";
   const { level, hidden, wake, linger } = useLight(on ? "listening" : ended || phase === "stuck" ? phase : "still", seconds);
   useAwake(on);
   useLockScreen(phase !== "ready" && !ended, { title, teller, playing: on, play, pause });
+
+  // Inside a frame a key may land beside this screen, on the page itself, and still has to bring everything back.
+  useEffect(() => {
+    if (!framed) return;
+    window.addEventListener("keydown", wake);
+    return () => window.removeEventListener("keydown", wake);
+  }, [framed, wake]);
 
   const tap = () => {
     if (on) return pause();
@@ -64,21 +93,27 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
   /** In a sample story the cards come next, so the way to them is the main button. */
   const walk = ask?.pretend === true;
   const button = `transition-[opacity,scale] duration-300 ${hidden ? "opacity-0" : ""}`;
+  const size = framed ? sizes.framed : sizes.alone;
+  // A frame has the page's <main> already.
+  const Room = framed ? "div" : "main";
   return (
     <div
       onClick={wake}
       onKeyDown={wake}
-      className="flex min-h-dvh flex-col items-center bg-night pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1.25rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] text-center text-day"
+      // The frame's header and steps read both: night colours, and gone with the buttons.
+      data-night={framed || undefined}
+      data-hush={framed ? hidden : undefined}
+      className={`flex flex-col items-center text-center text-day ${framed ? "flex-1" : alone}`}
     >
       {/* Also covers the light page behind, when a finger pulls past the edge. */}
       <div aria-hidden="true" className="fixed inset-0 -z-10 bg-night" />
       <audio ref={audio} src={src} preload="auto" {...events} />
 
-      <main className="flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-8 low:gap-4 md:gap-12 lg:landscape:grid lg:landscape:max-w-6xl lg:landscape:grid-cols-[auto_minmax(0,1fr)] lg:landscape:content-center lg:landscape:gap-x-20 lg:landscape:gap-y-10 lg:landscape:text-left short:grid short:max-w-3xl short:grid-cols-[auto_minmax(0,1fr)] short:content-center short:gap-x-10 short:gap-y-3">
+      <Room className={`flex w-full max-w-2xl flex-1 flex-col items-center justify-center lg:landscape:grid lg:landscape:max-w-6xl lg:landscape:grid-cols-[auto_minmax(0,1fr)] lg:landscape:content-center lg:landscape:text-left short:grid short:max-w-3xl short:grid-cols-[auto_minmax(0,1fr)] short:content-center short:gap-x-10 short:gap-y-3 ${size.room}`}>
         {/* Both texts share one place, so nothing moves when the story ends. */}
         <div className="grid items-end *:col-start-1 *:row-start-1">
           <div className={ended ? "invisible" : ""}>
-            <h1 className={`wrap-anywhere short:text-3xl ${title.length > 40 ? "text-3xl low:text-2xl md:text-5xl" : "text-[2.6rem] low:text-3xl md:text-6xl"}`}>{title}</h1>
+            <h1 className={`wrap-anywhere short:text-3xl ${title.length > 40 ? "text-3xl low:text-2xl md:text-5xl" : size.title}`}>{title}</h1>
             <p className="mt-2 text-xl text-day/80 low:mt-1 low:text-lg md:text-2xl short:text-lg">{teller} tells it</p>
             {note && <p className="mx-auto mt-2 max-w-md text-day/80 low:mt-1 low:text-base low:leading-snug lg:landscape:mx-0 short:text-base">{note}</p>}
           </div>
@@ -86,7 +121,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
         </div>
 
         <div className="relative grid place-items-center lg:landscape:col-start-1 lg:landscape:row-span-2 lg:landscape:row-start-1 short:col-start-1 short:row-span-2 short:row-start-1">
-          <Hoop dark done={ended ? 1 : lineDone(seconds, length)} lamp={ended} className="w-[min(78vw,42dvh)] low:w-[36dvh] md:w-[min(32rem,46dvh)] lg:landscape:w-[min(36rem,66dvh,44vw)] short:w-[min(18rem,66dvh)]">
+          <Hoop dark done={ended ? 1 : lineDone(seconds, length)} lamp={ended} className={size.hoop}>
             {!ended && <div className="opacity-45 *:size-full">{picture}</div>}
           </Hoop>
           {!ended && (
@@ -94,7 +129,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
               type="button"
               aria-label={on ? "Pause the story" : `Listen to ${teller}`}
               onClick={tap}
-              className={`absolute grid size-24 place-items-center rounded-full bg-lamp text-[#300c43] active:scale-95 md:size-28 short:size-20 ${button}`}
+              className={`absolute grid place-items-center rounded-full bg-lamp text-[#300c43] active:scale-95 ${size.play} ${button}`}
             >
               <PlayMark playing={on} />
             </button>
@@ -122,7 +157,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
             </p>
           )}
         </div>
-      </main>
+      </Room>
 
       <div className={`flex flex-wrap items-center justify-center gap-x-6 ${button}`}>
         {walk ? (

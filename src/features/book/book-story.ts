@@ -12,6 +12,8 @@ export type BookDrawing = {
 export type BookStory = {
   id: string;
   title: string | null;
+  /** The title in English, under one in another script. Only the sample book has it. */
+  english?: string;
   teller: string;
   day: string;
   /** The bedtime copy, up to the stop point. `until` says where that is, if the file goes on. */

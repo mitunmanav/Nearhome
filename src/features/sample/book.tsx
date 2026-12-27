@@ -5,6 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Book } from "@/features/book/book";
 import type { BookDrawing, BookStory } from "@/features/book/book-story";
 import { drawAddress } from "@/features/draw/address";
+import type { Cloth } from "@/ui/art/cloth";
+import { clothOf } from "@/ui/art/places";
 import { Button, ButtonLink } from "@/ui/button";
 import { Waiting } from "@/ui/layout";
 
@@ -55,6 +57,7 @@ export function moreBookStories(more: readonly MoreStory[], drawings: Readonly<R
     return {
       id: story.id,
       title: story.story.title,
+      english: story.english,
       teller: story.teller,
       day: sampleDay,
       voice: story.voice,
@@ -62,6 +65,10 @@ export function moreBookStories(more: readonly MoreStory[], drawings: Readonly<R
     };
   });
 }
+
+/** The cloth of each other sample story, the same as on its story cards. */
+export const moreBookCloths = (more: readonly MoreStory[]): Record<string, Cloth> =>
+  Object.fromEntries(more.map((story) => [story.id, clothOf(storyPictures(story.story).place)]));
 
 /** The cover of each other sample story: its first picture. */
 export function moreBookCovers(more: readonly MoreStory[]): Record<string, ReactNode> {
@@ -150,14 +157,17 @@ export function SampleBook({ children, more = moreStories }: { children: ReactNo
   const extra = moreBookStories(more, moreDrawings);
   const stories = booksOrder(mine, crow, extra, withoutCrow);
   const allDrawings = [...sampleDrawings, ...mineDrawings, ...Object.values(moreDrawings)];
-  const myCover = my ? storyPictures(my.story).pictures[0] : undefined;
+  const myPictures = my ? storyPictures(my.story) : undefined;
+  const myCover = myPictures?.pictures[0];
+  const myCloth = myPictures?.scenes[0] && "crow" in myPictures.scenes[0] ? "peacock" : myPictures && clothOf(myPictures.place);
   const sampleDrawingCount = (sampleDrawing ? 1 : 0) + Object.keys(moreDrawings).length;
 
   return (
-    <div className="grid items-start gap-6 lg:gap-8 xl:grid-cols-[minmax(0,1fr)_16rem]">
+    <div className="flex flex-col gap-6 lg:gap-8">
       <Book
         role="child"
         covers={{ [storyId]: <CrowPicture card={0} />, ...moreBookCovers(more), ...(mine && myCover ? { [mine.id]: myCover } : {}) }}
+        shelf={{ [storyId]: "peacock", ...moreBookCloths(more), ...(mine && myCloth ? { [mine.id]: myCloth } : {}) }}
         language="en-IN"
         stories={stories}
         drawAt={(id) => {
@@ -175,7 +185,7 @@ export function SampleBook({ children, more = moreStories }: { children: ReactNo
           remove: async () => false,
         }}
       />
-      <div>
+      <div className="max-w-[62ch]">
         <p className="text-soft">
           {my
             ? "Your story, its voice and its drawing are yours. They are only in this browser. "
