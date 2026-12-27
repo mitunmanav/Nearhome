@@ -20,7 +20,7 @@ export const tryRequest = z.object({
   type: z.enum(["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg", "audio/wav"]),
 });
 
-export const tryProblems = ["closed", "full", "busy", "quiet", "refused", "too_big"] as const;
+export const tryProblems = ["closed", "full", "slow", "busy", "quiet", "refused", "too_big"] as const;
 export type TryProblem = (typeof tryProblems)[number];
 
 const span = { start_seconds: z.number(), end_seconds: z.number() };

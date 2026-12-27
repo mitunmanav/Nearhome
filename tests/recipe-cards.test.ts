@@ -88,6 +88,30 @@ describe("numbered steps on the paper", () => {
     expect(numberedSteps([line("1. One"), line("2. Two")])).toEqual([0, 1]);
   });
 
+  it("drops a step's own number from unclear when numberedSteps found it", () => {
+    const lines = [line("Kheer"), line("1. Boil the milk"), line("2. Add sugar"), line("3. Serve")];
+    const plan = {
+      title_line: 0,
+      cards: [],
+      unclear: [
+        { line: 1, piece: "1." },
+        { line: 2, piece: "2." },
+        { line: 3, piece: "3." },
+        { line: 2, piece: "sugar" },
+      ],
+    };
+    const { cards } = toRecipeCards(plan, lines);
+    expect(cards.map((card) => card.unclear)).toEqual([[], ["sugar"], []]);
+    expect(cards.map((card) => card.text_original)).toEqual(["1. Boil the milk", "2. Add sugar", "3. Serve"]);
+  });
+
+  it("keeps a number doubt when numberedSteps did not find the step", () => {
+    const lines = [line("Kheer"), line("1. Boil the milk"), line("Serve")];
+    const plan = { title_line: 0, cards: [{ starts_at: 1, part: "step" as const }], unclear: [{ line: 1, piece: "1." }] };
+    const { cards } = toRecipeCards(plan, lines);
+    expect(cards[0].unclear).toContain("1.");
+  });
+
   it("keeps an unclear title on the ingredients card", () => {
     const lines = page("masala-chai");
     lines[0] = line(recipe("masala-chai").title, false);

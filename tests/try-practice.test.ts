@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 import { GET } from "@/app/api/try/practice/orgs/[org]/workspaces/[workspace]/apps/[app]/url/route";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
@@ -28,7 +30,7 @@ describe("a signed address for practicing the call", () => {
     vi.stubEnv("SARVAM_AGENTS_ORG", "org-1");
     vi.stubEnv("SARVAM_AGENTS_WORKSPACE", "work-1");
     vi.stubEnv("SARVAM_AGENTS_APP", "app-1");
-    rpc.mockReset().mockResolvedValue({ error: null });
+    rpc.mockReset().mockResolvedValue({ data: "ok", error: null });
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
@@ -42,7 +44,7 @@ describe("a signed address for practicing the call", () => {
     const events: string[] = [];
     rpc.mockImplementation(async (name: string) => {
       events.push(`rpc:${name}`);
-      return { error: null };
+      return { data: "ok", error: null };
     });
     const fake = fakeApps({ answer: { ...goodLink, extra: "not passed on" } });
     vi.stubGlobal("fetch", (async (input: unknown, init?: RequestInit) => {
@@ -54,7 +56,7 @@ describe("a signed address for practicing the call", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual(goodLink);
-    expect(events[0]).toBe("rpc:reserve_visitor_practice");
+    expect(events[0]).toBe("rpc:reserve_visit");
     expect(events[1]).toContain("fetch:");
     expect(events).toHaveLength(2);
     expect(fake.calls).toEqual([
@@ -75,12 +77,12 @@ describe("a signed address for practicing the call", () => {
     expect(fake.calls[0].url).toContain("/orgs/org-1/workspaces/work-1/apps/app-1/url");
   });
 
-  it.each(["limit_visitors", "limit_app"])("answers full after %s, before Sarvam", async (message) => {
+  it.each([["limit_visitors", "full"], ["limit_app", "full"], ["limit_budget", "full"], ["limit_pause", "slow"]])("answers %s after %s, before Sarvam", async (message, problem) => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
-    rpc.mockResolvedValue({ error: { message, code: "P0001" } });
+    rpc.mockResolvedValue({ data: message, error: null });
     const response = await ask();
-    expect([response.status, await response.json()]).toEqual([429, { ok: false, problem: "full" }]);
+    expect([response.status, await response.json()]).toEqual([429, { ok: false, problem }]);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

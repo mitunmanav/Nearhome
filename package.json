@@ -21,6 +21,7 @@
     "extras": "node scripts/make-extras.mjs",
     "test:db": "bash supabase/tests/run.sh",
     "keys": "node scripts/key-scan.mjs",
+    "secret": "node scripts/make-secret.mjs",
     "check": "npm run keys && npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {

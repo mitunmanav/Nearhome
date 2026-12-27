@@ -1,5 +1,5 @@
 import { extensionFor } from "@/features/record/format";
-import { makeCards } from "@/features/story/pipeline";
+import { makeCards, visitorWaitMs } from "@/features/story/pipeline";
 import { SarvamError, type SarvamRequest } from "@/lib/sarvam/client";
 import { hearShort, type SpokenWord } from "@/lib/sarvam/speech";
 
@@ -8,6 +8,9 @@ import { mostLetters, type TryProblem, type TryReply } from "./try-limits";
 /** The day's money for visitors, or for everyone, is used up. */
 export class PotEmpty extends Error {}
 
+/** Too much from one visitor in a short time, or today. */
+export class TooSoon extends Error {}
+
 type Try = {
   sound: Blob;
   type: string;
@@ -15,18 +18,22 @@ type Try = {
   /** Asked before anything is paid. Throws `PotEmpty` when there is no money left today. */
   reserve: () => Promise<void>;
   sarvam: SarvamRequest;
+  /** When the request began, for the browser's 60 second wait. */
+  startedAt?: number;
+  now?: () => number;
 };
 
 /**
  * One short recording to cards, in one go. It keeps nothing: no file, no row, no words in a log.
  * Problems that a visitor can meet come back as an answer. Anything else is thrown.
  */
-export async function tryStory({ sound, type, language, reserve, sarvam }: Try): Promise<TryReply> {
+export async function tryStory({ sound, type, language, reserve, sarvam, startedAt, now = Date.now }: Try): Promise<TryReply> {
+  const started = startedAt ?? now();
   try {
     await reserve();
-    const heardAt = Date.now();
+    const heardAt = now();
     const heard = await hearShort(sarvam, { data: sound, fileName: `story.${extensionFor(type)}`, language });
-    const heardMs = Date.now() - heardAt;
+    const heardMs = now() - heardAt;
     if (!heard.text.trim()) return problem("quiet");
     const words = firstLetters(heard.words, mostLetters);
     // Text without times can't be matched to the voice, so there is nothing honest to show.
@@ -34,15 +41,16 @@ export async function tryStory({ sound, type, language, reserve, sarvam }: Try):
       noteProblem("no_times");
       return problem("busy");
     }
-    const cardsAt = Date.now();
-    const story = await makeCards(thrifty(sarvam), { ...heard, words }, language);
-    const cardsMs = Date.now() - cardsAt;
+    const cardsAt = now();
+    const story = await makeCards(thrifty(sarvam), { ...heard, words }, language, { deadlineAt: started + visitorWaitMs, now });
+    const cardsMs = now() - cardsAt;
     if (heardMs + cardsMs > 15_000) {
       console.warn(JSON.stringify({ event: "visitor_try_slow", heard_ms: heardMs, cards_ms: cardsMs }));
     }
     return { ok: true, story };
   } catch (error) {
     if (error instanceof PotEmpty) return problem("full");
+    if (error instanceof TooSoon) return problem("slow");
     if (error instanceof SarvamError) {
       noteProblem(error.code);
       return problem(reasons[error.code]);

@@ -41,7 +41,7 @@ export function checkPhotoFile(file: { size: number; type: string; name?: string
 
 export const recipeRequest = z.object({ language: z.string().refine(isLanguage), type: z.literal("image/jpeg") });
 
-export const recipeProblems = ["closed", "full", "busy", "unread", "refused", "too_big"] as const;
+export const recipeProblems = ["closed", "full", "slow", "busy", "unread", "refused", "too_big"] as const;
 export type RecipeProblem = (typeof recipeProblems)[number];
 
 export const recipeReply = z.discriminatedUnion("ok", [

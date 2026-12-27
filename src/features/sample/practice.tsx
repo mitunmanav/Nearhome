@@ -223,7 +223,10 @@ export function PracticeCall({ enabled, language, title, teller, questions, ways
       if (!mounted.current || mine !== session.current) stopPracticeAgent(agent);
     } catch (error) {
       if (!mounted.current || mine !== session.current) return;
-      endCall(practiceRateLimited(error) ? "rate_limited" : "failed");
+      const limited = practiceRateLimited(error);
+      // Our own 429 says in its JSON whether the day is full or this visitor should take a break.
+      const paused = limited && error instanceof Error && error.message.includes('"problem":"slow"');
+      endCall(paused ? "slow" : limited ? "rate_limited" : "failed");
     }
   };
 

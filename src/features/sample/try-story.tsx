@@ -18,9 +18,10 @@ import { Problem } from "@/ui/layout";
 import { findStory, keepStory } from "./my-story";
 import { longestTrySeconds, mostBytes, tryReply, type TryProblem } from "./try-limits";
 
-const says: Record<TryProblem | "offline" | "sample" | "short" | "empty" | "type" | "big" | "unreadable" | "long" | "file_short", string> = {
+export const says: Record<TryProblem | "offline" | "sample" | "short" | "empty" | "type" | "big" | "unreadable" | "long" | "file_short", string> = {
   closed: "Trying your own story isn't open right now. The sample story still works.",
   full: "Visitors have used up today's tries. Come back tomorrow, or walk through the sample story.",
+  slow: "That was a lot in a short time. Take a break of half an hour, then go on. The sample family always works.",
   busy: "The cards didn't come this time. Your recording is still on this page. Try again in a minute.",
   quiet: "No words were heard. Tell it again, a little closer to the microphone.",
   refused: "This recording couldn't be read. Tell it again, or use another browser.",

@@ -5,7 +5,7 @@ import { workOnRecipe } from "@/features/recipe/pipeline";
 import { recipeStore } from "@/features/recipe/store";
 import { workOnStory } from "@/features/story/pipeline";
 import { supabaseStore } from "@/features/story/store";
-import { sarvamClient } from "@/lib/sarvam/client";
+import { SarvamError, sarvamClient } from "@/lib/sarvam/client";
 import { currentUser, serverClient } from "@/lib/supabase/server";
 
 export const maxDuration = 300;
@@ -26,8 +26,8 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       if (story?.kind === "recipe") await workOnRecipe({ store: recipeStore(db, id.data), sarvam: sarvamClient() });
       else await workOnStory({ store, sarvam: sarvamClient() });
     } catch (error) {
-      // Log what broke, never the family's words.
-      console.error(JSON.stringify({ event: "story_work_failed", story: id.data, reason: String(error).slice(0, 200) }));
+      // Only a short code, never an error's text or the family's words.
+      console.error(JSON.stringify({ event: "story_work_failed", story: id.data, reason: error instanceof SarvamError ? error.code : error instanceof Error ? error.name : "unknown" }));
     }
   });
   return Response.json({ started: true }, { status: 202 });

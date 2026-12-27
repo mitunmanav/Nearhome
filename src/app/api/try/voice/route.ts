@@ -1,16 +1,16 @@
+import { reserveVisit } from "@/features/sample/reserve";
 import { checkStory } from "@/features/sample/signed";
-import { PotEmpty } from "@/features/sample/try";
+import { PotEmpty, TooSoon } from "@/features/sample/try";
 import type { TryProblem } from "@/features/sample/try-limits";
 import { mostSoundBytes, mostVoiceCards, mostVoiceLetters, visitorStory } from "@/features/sample/visitor-story";
 import { supabaseIsSet } from "@/lib/env";
 import { readUpTo } from "@/lib/read-up-to";
 import { SarvamError, sarvamClient } from "@/lib/sarvam/client";
 import { cloneVoice } from "@/lib/sarvam/clone";
-import { serverClient } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
 
-const statuses: Record<TryProblem, number> = { closed: 503, full: 429, busy: 503, quiet: 422, refused: 400, too_big: 413 };
+const statuses: Record<TryProblem, number> = { closed: 503, full: 429, slow: 429, busy: 503, quiet: 422, refused: 400, too_big: 413 };
 const headers = { "cache-control": "no-store" };
 type VoiceReply = { ok: true; sounds: { position: number; mp3: string }[] } | { ok: false; problem: TryProblem };
 const answer = (reply: VoiceReply) => Response.json(reply, { status: reply.ok ? 200 : statuses[reply.problem], headers });
@@ -21,6 +21,9 @@ const mostBodyBytes = mostSoundBytes + 100_000;
 
 /** Speaks the English lines of a visitor's own story in their cloned voice, without an account. */
 export async function POST(request: Request) {
+  // Another website must not be able to spend the visitors' pot. No header (an older browser) is let through.
+  const site = request.headers.get("sec-fetch-site");
+  if (site !== null && site !== "same-origin") return no("refused");
   // Checked first, so that a missing key doesn't use up the visitors' pot.
   if (!process.env.SARVAM_API_KEY || !supabaseIsSet) return no("closed");
   const type = request.headers.get("content-type") ?? "";
@@ -59,7 +62,7 @@ export async function POST(request: Request) {
     if (lines.reduce((letters, line) => letters + line.text.length, 0) > mostVoiceLetters) return no("too_big");
     if (!checkStory(story, story.signature)) return no("refused");
 
-    await reserve();
+    await reserveVisit("voice", request);
     try {
       const sarvam = sarvamClient();
       const sounds = await Promise.all(lines.map(async ({ position, text }) => ({ position, mp3: await cloneVoice(sarvam, sound, text) })));
@@ -71,20 +74,11 @@ export async function POST(request: Request) {
     }
   } catch (error) {
     if (error instanceof PotEmpty) return no("full");
+    if (error instanceof TooSoon) return no("slow");
     // Only the kind of error. Its text could hold something that was said.
     console.error(JSON.stringify({ event: "visitor_voice_failed", reason: error instanceof Error ? error.name : "unknown" }));
     return no("closed");
   }
-}
-
-async function reserve() {
-  const db = await serverClient();
-  const { error } = await db.rpc("reserve_visitor_voice");
-  if (!error) return;
-  if (error.message === "limit_visitors" || error.message === "limit_app") throw new PotEmpty(error.message);
-  // For example when the database change isn't applied yet.
-  console.error(JSON.stringify({ event: "visitor_voice_not_reserved", code: error.code }));
-  throw new Error("not reserved");
 }
 
 function isWav(sound: Blob) {

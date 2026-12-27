@@ -46,6 +46,7 @@ export type EnglishProblem = (typeof tryProblems)[number] | "offline" | "bad";
 export const englishSays: Record<EnglishProblem, string> = {
   closed: "Making the English voice isn't open right now. The sample story still works.",
   full: "Visitors have used up today's tries. Come back tomorrow, or walk through the sample story.",
+  slow: "That was a lot in a short time. Take a break of half an hour, then go on. The sample family always works.",
   busy: "The English voice didn't come this time. Try again in a minute.",
   quiet: "The English voice didn't come this time. Try again in a minute.",
   refused: "This recording couldn't be read for English. Try again, or walk through the sample story.",

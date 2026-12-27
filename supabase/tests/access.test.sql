@@ -1055,9 +1055,9 @@ select t.check(public.peek_invite('x') is null, 'signed out may peek with a toke
 
 -- Visitors: 10 tries of 200 paise fill their pot of 2000, and nobody can look into it
 do $$ begin
-  for i in 1..10 loop perform public.reserve_visitor_try(); end loop;
+  for i in 1..10 loop perform public.reserve_visit('try', repeat('a', 32), null); end loop;
 end $$;
-select t.refused('select public.reserve_visitor_try()', 'visitor after the pot is full', 'limit_visitors');
+select t.check(public.reserve_visit('try', repeat('a', 32), null) = 'limit_visitors', 'visitor after the pot is full');
 select t.refused('select * from public.usage_events', 'visitor reads what was spent', 'permission denied');
 select t.refused('select * from private.limits', 'visitor reads the limits', 'permission denied');
 select t.refused('update private.limits set visitor_paise_per_day = 999999', 'visitor raises the limit', 'permission denied');
@@ -1072,14 +1072,14 @@ select t.check((select count(*) = 10 and sum(cost_paise) = 2000 and count(family
 -- The app's limit counts for visitors too, even while their own pot has room
 update private.limits set visitor_paise_per_day = 4000, app_paise_per_day = 2199;
 set role anon;
-select t.refused('select public.reserve_visitor_try()', 'visitor over the daily rupee cap', 'limit_app');
-select t.refused('select public.reserve_visitor_recipe()', 'visitor''s recipe over the daily rupee cap', 'limit_app');
+select t.check(public.reserve_visit('try', repeat('a', 32), null) = 'limit_app', 'visitor over the daily rupee cap');
+select t.check(public.reserve_visit('recipe', repeat('a', 32), null) = 'limit_app', 'visitor''s recipe over the daily rupee cap');
 reset role; update private.limits set app_paise_per_day = 6000, visitor_paise_per_day = 2470;
 set role anon;
-select t.refused('select public.reserve_visitor_recipe()', 'visitor''s recipe that is one paisa too much', 'limit_visitors');
+select t.check(public.reserve_visit('recipe', repeat('a', 32), null) = 'limit_visitors', 'visitor''s recipe that is one paisa too much');
 reset role; update private.limits set visitor_paise_per_day = 2471;
 set role anon;
-select public.reserve_visitor_recipe();
+select t.check(public.reserve_visit('recipe', repeat('a', 32), null) = 'ok', 'visitor''s recipe within the pot');
 select t.refused('select private.note_visitor(0, 1)', 'visitor names a cost', 'permission denied');
 reset role;
 select t.check((select count(*) = 1 from public.usage_events where product = 'visitor' and cost_paise = 471 and units = 1 and family_id is null and owner_id is null), 'a recipe is noted with its own cost');
@@ -1088,10 +1088,10 @@ delete from public.usage_events where product = 'visitor' and cost_paise = 471;
 -- The English voice, the questions and practice calls each note their own cost from the same pot
 reset role; update private.limits set visitor_paise_per_day = 2141;
 set role anon;
-select t.refused('select public.reserve_visitor_voice()', 'visitor''s voice that is one paisa too much', 'limit_visitors');
+select t.check(public.reserve_visit('voice', repeat('a', 32), null) = 'limit_visitors', 'visitor''s voice that is one paisa too much');
 reset role; update private.limits set visitor_paise_per_day = 2142;
 set role anon;
-select public.reserve_visitor_voice();
+select t.check(public.reserve_visit('voice', repeat('a', 32), null) = 'ok', 'visitor''s voice within the pot');
 select t.refused('select private.note_visitor(0, 1)', 'visitor names a cost', 'permission denied');
 reset role;
 select t.check((select count(*) = 1 from public.usage_events where product = 'visitor' and cost_paise = 142 and units = 1 and family_id is null and owner_id is null), 'a voice is noted with its own cost');
@@ -1099,10 +1099,10 @@ delete from public.usage_events where product = 'visitor' and cost_paise = 142;
 
 reset role; update private.limits set visitor_paise_per_day = 2299;
 set role anon;
-select t.refused('select public.reserve_visitor_questions()', 'visitor''s questions that are one paisa too much', 'limit_visitors');
+select t.check(public.reserve_visit('questions', repeat('a', 32), null) = 'limit_visitors', 'visitor''s questions that are one paisa too much');
 reset role; update private.limits set visitor_paise_per_day = 2300;
 set role anon;
-select public.reserve_visitor_questions();
+select t.check(public.reserve_visit('questions', repeat('a', 32), null) = 'ok', 'visitor''s questions within the pot');
 select t.refused('select private.note_visitor(0, 1)', 'visitor names a cost for questions', 'permission denied');
 reset role;
 select t.check((select count(*) = 1 from public.usage_events where product = 'visitor' and cost_paise = 300 and units = 1 and family_id is null and owner_id is null), 'questions are noted with their own cost');
@@ -1110,10 +1110,10 @@ delete from public.usage_events where product = 'visitor' and cost_paise = 300;
 
 reset role; update private.limits set visitor_paise_per_day = 2825;
 set role anon;
-select t.refused('select public.reserve_visitor_practice()', 'visitor''s practice that is one paisa too much', 'limit_visitors');
+select t.check(public.reserve_visit('practice', repeat('a', 32), null) = 'limit_visitors', 'visitor''s practice that is one paisa too much');
 reset role; update private.limits set visitor_paise_per_day = 2826;
 set role anon;
-select public.reserve_visitor_practice();
+select t.check(public.reserve_visit('practice', repeat('a', 32), null) = 'ok', 'visitor''s practice within the pot');
 select t.refused('select private.note_visitor(0, 1)', 'visitor names a cost for practice', 'permission denied');
 reset role;
 select t.check((select count(*) = 1 from public.usage_events where product = 'visitor' and cost_paise = 826 and units = 1 and family_id is null and owner_id is null), 'practice is noted with its own cost');
@@ -1132,7 +1132,7 @@ set role anon;
 reset role; update private.limits set app_paise_per_day = 6000, visitor_paise_per_day = 2000;
 set role authenticated;
 select t.login('a1');
-select t.refused('select public.reserve_visitor_try()', 'signing in opens no second pot', 'limit_visitors');
+select t.check(public.reserve_visit('try', repeat('a', 32), null) = 'limit_visitors', 'signing in opens no second pot');
 select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'visitor')$$, 'story paid as a visitor', 'unknown_product');
 select t.check((select count(*) from public.usage_events) = 0, 'a parent does not see what visitors used');
 
@@ -1298,6 +1298,229 @@ select t.keep('naniD', (select id::text from public.members where role = 'grandp
 select t.check(public.create_invite(t.get('naniD')::uuid) is not null, 'guest parent makes a link for the grandparent');
 select t.refused($$select public.create_family('x','x','x','x','x','hi-IN')$$, 'guest makes a second family', 'parent account needed');
 select t.check((select count(*) from public.families) = 1 and (select count(*) from public.members) = 3 and (select count(*) from public.stories) = 0, 'new guest parent sees nothing of family A');
+reset role;
+update private.limits set family_storage_bytes = 100000000, app_storage_bytes = 800000000;
+
+-- ============================================================================
+-- Group 3: limits, safety and privacy
+-- ============================================================================
+reset role;
+delete from storage.objects;
+create function t.clear_guard() returns void language plpgsql as $$
+begin
+  delete from public.usage_events;
+  delete from private.visits;
+  delete from private.pauses;
+end $$;
+create function t.gate(value text) returns text language sql as $$
+  select encode(sha256(convert_to($1, 'UTF8')), 'hex') $$;
+
+-- 1. The gate hash and every product's cost and units
+select t.clear_guard();
+update private.limits set
+  gate_hash = t.gate('test-gate-key'),
+  visitor_paise_per_day = 200000,
+  app_paise_per_day = 200000,
+  unproven_paise_per_day = 1000000,
+  burst_uses = 25,
+  burst_minutes = 10,
+  uses_per_visitor_per_day = 80,
+  budget_paise = 1000000000,
+  budget_from = now();
+select t.check(private.gate_ok('test-gate-key'), 'gate_ok accepts the stored gate');
+select t.check(not private.gate_ok('wrong-gate-key'), 'gate_ok refuses a wrong gate');
+select t.check(not private.gate_ok(null), 'gate_ok refuses no gate');
+set role anon;
+select set_config('request.jwt.claims', '', false);
+select t.refused($$select public.reserve_visit('pillow', repeat('1', 32), 'test-gate-key')$$, 'unknown visitor product', 'unknown_product');
+select t.check(public.reserve_visit('try', repeat('1', 32), 'test-gate-key') = 'ok', 'a visitor''s try is ok');
+select t.check(public.reserve_visit('recipe', repeat('1', 32), 'test-gate-key') = 'ok', 'a visitor''s recipe is ok');
+select t.check(public.reserve_visit('voice', repeat('1', 32), 'test-gate-key') = 'ok', 'a visitor''s voice is ok');
+select t.check(public.reserve_visit('questions', repeat('1', 32), 'test-gate-key') = 'ok', 'a visitor''s questions are ok');
+select t.check(public.reserve_visit('practice', repeat('1', 32), 'test-gate-key') = 'ok', 'a visitor''s practice is ok');
+reset role;
+select t.check((select array_agg(cost_paise order by id) from public.usage_events) = array[200, 471, 142, 300, 826], 'visitor products keep their costs');
+select t.check((select array_agg(units::int order by id) from public.usage_events) = array[30, 1, 1, 1, 1], 'visitor products keep their units');
+select t.check((select count(*) = 5 and count(distinct visitor) = 1 and bool_and(product is not null) from private.visits where visitor = repeat('1', 32)), 'each ok writes a visit');
+select t.check((select count(*) = 0 from private.pauses), 'an ordinary run writes no pause');
+
+-- 2. A burst writes a pause, it holds, it ends, it doubles, and another visitor goes on
+select t.clear_guard();
+update private.limits set burst_uses = 3, burst_minutes = 10, uses_per_visitor_per_day = 80,
+  visitor_paise_per_day = 200000, app_paise_per_day = 200000, gate_hash = t.gate('test-gate-key');
+set role anon;
+do $$ begin
+  for i in 1..3 loop perform public.reserve_visit('try', repeat('2', 32), 'test-gate-key'); end loop;
+end $$;
+select t.check(public.reserve_visit('try', repeat('2', 32), 'test-gate-key') = 'limit_pause', 'a burst makes a pause');
+select t.check(public.reserve_visit('try', repeat('2', 32), 'test-gate-key') = 'limit_pause', 'the pause holds');
+select t.check(public.reserve_visit('try', repeat('3', 32), 'test-gate-key') = 'ok', 'another visitor goes on during the pause');
+reset role;
+select t.check((select times = 1 and until > now() + interval '29 minutes' and until <= now() + interval '31 minutes'
+  from private.pauses where visitor = repeat('2', 32)), 'the first pause is half an hour');
+update private.pauses set until = now() - interval '1 second' where visitor = repeat('2', 32);
+set role anon;
+select t.check(public.reserve_visit('try', repeat('2', 32), 'test-gate-key') = 'limit_pause', 'another burst pauses again');
+reset role;
+select t.check((select times = 2 and until > now() + interval '59 minutes' and until <= now() + interval '61 minutes'
+  from private.pauses where visitor = repeat('2', 32)), 'the second pause is one hour');
+-- A pause ends once its time passes and the burst window is clear.
+select t.clear_guard();
+update private.limits set burst_uses = 2;
+set role anon;
+select t.check(public.reserve_visit('try', repeat('4', 32), 'test-gate-key') = 'ok', 'visitor starts before the pause');
+select t.check(public.reserve_visit('try', repeat('4', 32), 'test-gate-key') = 'ok', 'visitor reaches a burst');
+select t.check(public.reserve_visit('try', repeat('4', 32), 'test-gate-key') = 'limit_pause', 'visitor is paused');
+reset role;
+update private.visits set at = now() - interval '11 minutes' where visitor = repeat('4', 32);
+update private.pauses set until = now() - interval '1 second' where visitor = repeat('4', 32);
+set role anon;
+select t.check(public.reserve_visit('try', repeat('4', 32), 'test-gate-key') = 'ok', 'the pause ends and the visitor goes on');
+
+-- 3. Too many uses in 24 hours pause until the next midnight in India
+reset role;
+select t.clear_guard();
+update private.limits set burst_uses = 99, burst_minutes = 10, uses_per_visitor_per_day = 2,
+  visitor_paise_per_day = 200000, app_paise_per_day = 200000, gate_hash = t.gate('test-gate-key');
+set role anon;
+select t.check(public.reserve_visit('try', repeat('5', 32), 'test-gate-key') = 'ok', 'first daily use');
+select t.check(public.reserve_visit('try', repeat('5', 32), 'test-gate-key') = 'ok', 'second daily use');
+select t.check(public.reserve_visit('try', repeat('5', 32), 'test-gate-key') = 'limit_pause', 'daily cap pauses');
+reset role;
+select t.check((select until = (date_trunc('day', now() at time zone 'Asia/Kolkata') + interval '1 day') at time zone 'Asia/Kolkata'
+  from private.pauses where visitor = repeat('5', 32)), 'the daily pause lasts until midnight in India');
+
+-- 4. A missing or wrong gate shares the small unproven pot and can never pause anybody
+reset role;
+select t.clear_guard();
+update private.limits set gate_hash = t.gate('test-gate-key'), unproven_paise_per_day = 600,
+  visitor_paise_per_day = 200000, app_paise_per_day = 200000, burst_uses = 2, burst_minutes = 10,
+  uses_per_visitor_per_day = 80;
+set role anon;
+select t.check(public.reserve_visit('try', repeat('6', 32), 'wrong-gate') = 'ok', 'unproven use one');
+select t.check(public.reserve_visit('try', repeat('6', 32), 'wrong-gate') = 'ok', 'unproven use two');
+select t.check(public.reserve_visit('try', repeat('6', 32), 'wrong-gate') = 'ok', 'unproven use three');
+select t.check(public.reserve_visit('try', repeat('6', 32), 'wrong-gate') = 'limit_visitors', 'unproven pot is shared and ends');
+select t.check(public.reserve_visit('try', repeat('6', 32), null) = 'limit_visitors', 'a missing gate uses the same small pot');
+reset role;
+select t.check((select count(*) = 3 and sum(cost_paise) = 600 from public.usage_events where product = 'visitor'), 'unproven uses are noted inside the visitors'' pot');
+select t.check((select count(*) = 0 from private.pauses), 'a wrong gate can never pause anybody');
+
+-- 5. The visitors' pot, the app's day, the lasting budget
+reset role;
+select t.clear_guard();
+update private.limits set gate_hash = t.gate('test-gate-key'), unproven_paise_per_day = 1000000,
+  visitor_paise_per_day = 200, app_paise_per_day = 200000, burst_uses = 99, uses_per_visitor_per_day = 80;
+set role anon;
+select t.check(public.reserve_visit('try', repeat('7', 32), 'test-gate-key') = 'ok', 'visitor fits the pot');
+select t.check(public.reserve_visit('try', repeat('8', 32), 'test-gate-key') = 'limit_visitors', 'visitors'' pot is full');
+
+reset role;
+select t.clear_guard();
+update private.limits set visitor_paise_per_day = 200000, app_paise_per_day = 199;
+set role anon;
+select t.check(public.reserve_visit('try', repeat('7', 32), 'test-gate-key') = 'limit_app', 'app day is full');
+
+reset role;
+select t.clear_guard();
+update private.limits set app_paise_per_day = 200000, budget_paise = 199, budget_from = now();
+set role anon;
+select t.check(public.reserve_visit('try', repeat('7', 32), 'test-gate-key') = 'limit_budget', 'budget is full for visitors');
+
+reset role;
+update private.limits set budget_paise = 100, app_paise_per_day = 100000, budget_from = now();
+set role authenticated;
+select t.login('a1');
+select t.refused($$select public.reserve_usage('66666666-6666-6666-6666-666666666666', 'story')$$, 'budget is full for families', 'limit_app');
+reset role;
+update private.limits set budget_paise = 1000000000, app_paise_per_day = 200000, budget_from = now();
+
+-- 6. Nobody can read the guard's own tables
+set role anon;
+select set_config('request.jwt.claims', '', false);
+select t.refused('select * from private.visits', 'visitor reads visits', 'permission denied');
+select t.refused('select * from private.pauses', 'visitor reads pauses', 'permission denied');
+select t.refused('select * from private.limits', 'visitor reads limits', 'permission denied');
+select t.refused('select * from private.unproven_uses', 'visitor reads unproven uses', 'permission denied');
+set role authenticated;
+select t.login('a1');
+select t.refused('select * from private.visits', 'parent reads visits', 'permission denied');
+select t.refused('select * from private.pauses', 'parent reads pauses', 'permission denied');
+select t.refused('select * from private.limits', 'parent reads limits', 'permission denied');
+select t.refused('select * from private.unproven_uses', 'parent reads unproven uses', 'permission denied');
+
+-- 7. The five old visitor functions are closed to visitors and signed-in people
+set role anon;
+select set_config('request.jwt.claims', '', false);
+select t.refused(format('select public.reserve_visitor_%s()', name), 'old public visitor function closed to visitors: ' || name, 'permission denied')
+  from unnest(array['try', 'recipe', 'voice', 'questions', 'practice']) as name;
+select t.refused(format('select private.reserve_visitor_%s()', name), 'old private visitor function closed to visitors: ' || name, 'permission denied')
+  from unnest(array['try', 'recipe', 'voice', 'questions', 'practice']) as name;
+set role authenticated;
+select t.login('a1');
+select t.refused(format('select public.reserve_visitor_%s()', name), 'old public visitor function closed to families: ' || name, 'permission denied')
+  from unnest(array['try', 'recipe', 'voice', 'questions', 'practice']) as name;
+select t.refused(format('select private.reserve_visitor_%s()', name), 'old private visitor function closed to families: ' || name, 'permission denied')
+  from unnest(array['try', 'recipe', 'voice', 'questions', 'practice']) as name;
+
+-- 8. A grandparent opens only their own full recordings and questions, plus family recipe photos
+reset role;
+delete from storage.objects;
+delete from public.usage_events;
+set role authenticated;
+select t.login('b1');
+select t.keep('famG', public.create_family('Guard family', 'Ravi', 'Tara', 'Sita', 'Ma', 'hi-IN')::text);
+select t.keep('gp1', (select id::text from public.members where family_id = t.get('famG')::uuid and role = 'grandparent'));
+select t.keep('kidG', (select id::text from public.members where family_id = t.get('famG')::uuid and role = 'child'));
+select t.keep('linkGp1', public.create_invite(t.get('gp1')::uuid));
+select t.login('a2', true);
+select t.check(public.accept_invite(t.get('linkGp1')) = 'grandparent', 'first grandparent joins the guard family');
+select t.login('b1');
+select t.keep('gp2', t.add('grandparent', 'Raghav', 'Dada', 'hi-IN', 'famG')::text);
+select t.keep('linkGp2', public.create_invite(t.get('gp2')::uuid));
+select t.login('a4', true);
+select t.check(public.accept_invite(t.get('linkGp2')) = 'grandparent', 'second grandparent joins the guard family');
+
+-- First grandparent tells a story and adds a recipe.
+select t.login('a2', true);
+insert into public.stories (id, family_id, teller_id, language, audio_path, audio_type)
+  values ('aaaaaaaa-1111-1111-1111-111111111111', t.get('famG')::uuid, t.get('gp1')::uuid, 'hi-IN',
+    t.get('famG') || '/stories/aaaaaaaa-1111-1111-1111-111111111111/recording.webm', 'audio/webm');
+update public.stories set status = 'ready', stop_at_seconds = 5 where id = 'aaaaaaaa-1111-1111-1111-111111111111';
+insert into storage.objects (bucket_id, name)
+  select 'family', audio_path from public.stories where id = 'aaaaaaaa-1111-1111-1111-111111111111'::uuid;
+insert into public.stories (id, family_id, teller_id, kind, language, photo_path, photo_width, photo_height)
+  values ('aaaaaaaa-2222-2222-2222-222222222222', t.get('famG')::uuid, t.get('gp1')::uuid, 'recipe', 'hi-IN',
+    t.get('famG') || '/stories/aaaaaaaa-2222-2222-2222-222222222222/recipe.jpg', 9, 9);
+insert into storage.objects (bucket_id, name)
+  select 'family', photo_path from public.stories where id = 'aaaaaaaa-2222-2222-2222-222222222222'::uuid;
+
+-- Parent adds the approved bedtime copy, agrees to the child's voice, and a question has a recording.
+select t.login('b1');
+select t.keep('cutG', t.get('famG') || '/stories/aaaaaaaa-1111-1111-1111-111111111111/bedtime-aaaaaaaa-0001.wav');
+insert into storage.objects (bucket_id, name) values ('family', t.get('cutG'));
+update public.stories set kid_audio_path = t.get('cutG'), approved_at = now()
+  where id = 'aaaaaaaa-1111-1111-1111-111111111111';
+select public.set_voice_consent(t.get('kidG')::uuid, true);
+reset role;
+select t.keep('questionG', t.get('famG') || '/stories/aaaaaaaa-1111-1111-1111-111111111111/question-bbbbbbbb-1111-1111-1111-111111111111.webm');
+insert into public.questions (id, family_id, story_id, asker_id, voice_path, voice_seconds)
+  values ('bbbbbbbb-1111-1111-1111-111111111111', t.get('famG')::uuid, 'aaaaaaaa-1111-1111-1111-111111111111', t.get('kidG')::uuid,
+    t.get('questionG'), 5);
+insert into storage.objects (bucket_id, name) values ('family', t.get('questionG'));
+
+set role authenticated;
+select t.login('a2', true);
+select t.check(t.can_open(t.get('famG') || '/stories/aaaaaaaa-1111-1111-1111-111111111111/recording.webm'), 'grandparent opens their own full recording');
+select t.check(t.can_open(t.get('cutG')), 'grandparent opens the approved bedtime copy');
+select t.check(t.can_open(t.get('questionG')), 'grandparent opens the recorded question of their own story');
+select t.check(t.can_open(t.get('famG') || '/stories/aaaaaaaa-2222-2222-2222-222222222222/recipe.jpg'), 'grandparent opens the family recipe photo');
+select t.login('a4', true);
+select t.check(not t.can_open(t.get('famG') || '/stories/aaaaaaaa-1111-1111-1111-111111111111/recording.webm'), 'another grandparent cannot open the full recording');
+select t.check(not t.can_open(t.get('questionG')), 'another grandparent cannot open the recorded question');
+select t.check(t.can_open(t.get('famG') || '/stories/aaaaaaaa-2222-2222-2222-222222222222/recipe.jpg'), 'another grandparent opens the family recipe photo');
+select t.check(t.can_open(t.get('cutG')), 'another grandparent opens the approved bedtime copy');
+
 reset role;
 update private.limits set family_storage_bytes = 100000000, app_storage_bytes = 800000000;
 drop schema t cascade;

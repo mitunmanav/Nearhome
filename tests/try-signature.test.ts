@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 import { POST } from "@/app/api/try/route";
 import { checkStory } from "@/features/sample/signed";
 import { tryReply } from "@/features/sample/try-limits";
@@ -34,7 +36,7 @@ function fakeSarvam() {
 describe("the signature on a visitor's story", () => {
   beforeEach(() => {
     vi.stubEnv("SARVAM_API_KEY", "test-key");
-    rpc.mockReset().mockResolvedValue({ error: null });
+    rpc.mockReset().mockResolvedValue({ data: "ok", error: null });
   });
   afterEach(() => vi.unstubAllEnvs());
 

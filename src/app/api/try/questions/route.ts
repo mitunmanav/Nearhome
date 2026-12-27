@@ -1,16 +1,16 @@
+import { reserveVisit } from "@/features/sample/reserve";
 import { checkStory } from "@/features/sample/signed";
-import { PotEmpty } from "@/features/sample/try";
+import { PotEmpty, TooSoon } from "@/features/sample/try";
 import type { TryProblem } from "@/features/sample/try-limits";
 import { mostQuestionBytes, plannerAnswer, visitorStory } from "@/features/sample/visitor-story";
 import { supabaseIsSet } from "@/lib/env";
 import { readUpTo } from "@/lib/read-up-to";
 import { askAgent } from "@/lib/sarvam/agent";
 import { SarvamError } from "@/lib/sarvam/client";
-import { serverClient } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
 
-const statuses: Record<TryProblem, number> = { closed: 503, full: 429, busy: 503, quiet: 422, refused: 400, too_big: 413 };
+const statuses: Record<TryProblem, number> = { closed: 503, full: 429, slow: 429, busy: 503, quiet: 422, refused: 400, too_big: 413 };
 const answer = (reply: { ok: true; opening: string; questions: { text: string; romanised: string; english: string }[] } | { ok: false; problem: TryProblem }) =>
   Response.json(reply, { status: reply.ok ? 200 : statuses[reply.problem], headers: { "cache-control": "no-store" } });
 const no = (problem: TryProblem) => answer({ ok: false, problem });
@@ -26,6 +26,9 @@ const reasons: Record<SarvamError["code"], TryProblem> = {
 
 /** Three questions a child can ask about a visitor's own story, from a Managed Agent. */
 export async function POST(request: Request) {
+  // Another website must not be able to spend the visitors' pot. No header (an older browser) is let through.
+  const site = request.headers.get("sec-fetch-site");
+  if (site !== null && site !== "same-origin") return no("refused");
   // Missing settings mean closed before anything is noted.
   const key = process.env.SARVAM_API_KEY;
   const agentId = process.env.SARVAM_PLANNER_AGENT;
@@ -50,7 +53,7 @@ export async function POST(request: Request) {
     const story = parsed.data;
     if (!checkStory(story, story.signature)) return no("refused");
 
-    await reserve();
+    await reserveVisit("questions", request);
     try {
       // Only what the agent needs: the language, the title and each card's two texts. Never the signature.
       const brief = {
@@ -75,20 +78,11 @@ export async function POST(request: Request) {
     }
   } catch (error) {
     if (error instanceof PotEmpty) return no("full");
+    if (error instanceof TooSoon) return no("slow");
     // Only the kind of error. Its text could hold something that was said.
     console.error(JSON.stringify({ event: "visitor_questions_failed", reason: error instanceof Error ? error.name : "unknown" }));
     return no("closed");
   }
-}
-
-async function reserve() {
-  const db = await serverClient();
-  const { error } = await db.rpc("reserve_visitor_questions");
-  if (!error) return;
-  if (error.message === "limit_visitors" || error.message === "limit_app") throw new PotEmpty(error.message);
-  // For example when the database change isn't applied yet.
-  console.error(JSON.stringify({ event: "visitor_questions_not_reserved", code: error.code }));
-  throw new Error("not reserved");
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

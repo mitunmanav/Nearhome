@@ -30,14 +30,14 @@ export const privacyParts: Part[] = [
       "Each phone belongs to one person in the family. The database checks who is asking, every time.",
       {
         rows: [
-          { name: "The full recording", text: "Parents, and the grandparent who told the story. The screens of other grandparents in the family don't offer it, but the database would let them open it." },
+          { name: "The full recording", text: "Parents, and the grandparent who told the story. The database refuses other grandparents in the family." },
           { name: "The bedtime copy, without the ending", text: "The whole family, once a parent has said yes." },
           { name: "Everything said, as text", text: "Parents, and the grandparent who told the story." },
           { name: "Story cards and words", text: "Parents and grandparents. Children see approved stories only, up to the place where bedtime stops." },
           { name: "Drawings", text: "The whole family." },
-          { name: "A question in the child's own voice", text: "The grandparent who told the story, parents, and the phone it was recorded on. The database would also let other grandparents in the family open it." },
+          { name: "A question in the child's own voice", text: "The grandparent who told the story, parents, and the phone it was recorded on. The database refuses other grandparents in the family." },
           { name: "A computer's guess about a story", text: "Parents only. It is two yes or no answers, and holds no words of the story." },
-          { name: "Recipes and their photos", text: "Parents and grandparents. Children once a parent has said yes." },
+          { name: "Recipes and their photos", text: "Parents and grandparents, including the photo for every grandparent in the family. Children once a parent has said yes." },
           { name: "A short message from a grandparent to the parents", text: "Parents, and the grandparent who recorded it. Never children, and not the other grandparents." },
           { name: "A planned call, and when a grandparent is free", text: "Parents, and that grandparent." },
         ],
@@ -170,6 +170,7 @@ export const privacyParts: Part[] = [
       {
         list: [
           "Notes of what the computer's work cost. They hold the parent's sign-in number, a story number, length, cost, tries and date. No names, and nothing that was said. They stay so that daily limits can't be reset.",
+          "To stop misuse, for two days Nearhome keeps how often one internet address used the demo, only as a scrambled code that changes every day, never the address.",
           "The sign-in records, without a family. One made with an email before December 27, 2026 holds the email address. One made since holds only a number for the browser. There is no button to delete it, so write to us.",
           "What is still on people's own phones, and messages in WhatsApp.",
           "Copies at Sarvam, and in backups or logs of the companies above. They go by those companies' own rules.",
@@ -182,7 +183,7 @@ export const privacyParts: Part[] = [
     title: "Trying it without an account",
     blocks: [
       "The sample family is made up. Asking and calling there are pretend, and your microphone stays off. A drawing you make stays in your browser.",
-      "If you try your own story, the recording goes through our server to Sarvam and comes back as cards. Nearhome does not store the recording, the text or the cards on its servers. The story, its voice, the English sounds if a grown-up made them, the three questions if asked, and its drawing stay in your browser, and you can take them out in the family book. We note that somebody tried, with the time and the cost. The only limit is how much all visitors together can spend in a day, in our database.",
+      "If you try your own story, the recording goes through our server to Sarvam and comes back as cards. Nearhome does not store the recording, the text or the cards on its servers. The story, its voice, the English sounds if a grown-up made them, the three questions if asked, and its drawing stay in your browser, and you can take them out in the family book. We note that somebody tried, with the time and the cost. To stop misuse, Nearhome keeps for two days how often one internet address used the demo, only as a scrambled code that changes every day, never the address. The sample family always works.",
       "In the demo you can also choose English in your own voice, ask Sarvam's helper for three questions, and practise the call with a computer called Asha. The “What goes to Sarvam” part says what each sends. The practice call is only with Asha, never with the grandparent.",
     ],
   },

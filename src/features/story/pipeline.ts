@@ -4,6 +4,7 @@ import { readSpeechJob, startSpeechJob, type Transcript } from "@/lib/sarvam/spe
 import { translate } from "@/lib/sarvam/translate";
 import type { Story } from "@/lib/supabase/types";
 import { LimitReached } from "@/lib/usage";
+import { checkEnglish, usableEnglish } from "./english";
 import { ownWords } from "./own-words";
 import { planStory, type StoryPlan } from "./plan";
 import { comparePlans, coversEnough, hasLatinLetter, isGoodPlan, joined, plainPlan, stopPoint, toCards, toSentences, toSpans, toWords, type CardDraft, type Span, type WordDraft } from "./shape";
@@ -91,7 +92,14 @@ export async function workOnStory({ store, sarvam, budgetMs = 240_000, now = Dat
   }
 }
 
-export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, languageCode: string) {
+/** The visitor's browser waits 60 seconds from the start of the request. */
+export const visitorWaitMs = 60_000;
+/** So much time is kept before a 105B English call, or Translate is used instead. */
+export const englishNeedsMs = 20_000;
+
+type CardOptions = { deadlineAt?: number; now?: () => number };
+
+export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, languageCode: string, options: CardOptions = {}) {
   const sentences = toSentences(transcript.words);
   const language = findLanguage(languageCode);
 
@@ -135,19 +143,67 @@ export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, l
     }
   }
 
-  // An English copy that is already there is not paid for twice.
-  const english = (card: CardDraft, { first, last }: Span) =>
-    language.thinks ? translate(sarvam, card.text_original, languageCode, "en-IN") : joined(readable, first, last);
+  const cards = toCards(spans, sentences);
   const title = plan.title.trim();
+  const english = language.thinks
+    ? languageCode === "en-IN"
+      ? new Map(cards.map((card) => [card.position, card.text_original]))
+      : await storyEnglish(sarvam, cards, languageCode, title, language.english, options)
+    : null;
 
   return {
     title: hasLatinLetter(title) ? title.slice(0, 80) : "A new story",
     stopAt: stopPoint(plan, sentences),
-    cards: await Promise.all(
-      toCards(spans, sentences).map(async (card, i) => ({ ...card, text_english: await english(card, spans[i]) })),
-    ),
+    cards: cards.map((card, i) => ({
+      ...card,
+      text_english: english ? (english.get(card.position) ?? null) : joined(readable, spans[i].first, spans[i].last),
+    })),
     words: language.thinks ? toWords(plan, sentences) : await ownWords(sarvam, plan, sentences, languageCode),
   };
+}
+
+/**
+ * English for all cards of a story in a language 105B knows: 105B first, then Translate only
+ * for cards that still have none. A failed 105B call falls back to Translate for all of them.
+ */
+async function storyEnglish(
+  sarvam: SarvamRequest,
+  cards: CardDraft[],
+  languageCode: string,
+  title: string,
+  languageName: string,
+  { deadlineAt, now = Date.now }: CardOptions,
+): Promise<Map<number, string>> {
+  const done = new Map<number, string>();
+  if (deadlineAt === undefined || deadlineAt - now() >= englishNeedsMs) {
+    try {
+      const answer = await checkEnglish(
+        sarvam,
+        cards.map((card) => ({ card: card.position, original: card.text_original })),
+        title,
+        languageName,
+      );
+      const answers = new Map(answer.cards.map((item) => [item.card, item.english]));
+      for (const card of cards) {
+        const raw = answers.get(card.position);
+        if (raw === undefined) continue;
+        const english = usableEnglish(card.text_original, raw);
+        if (english !== null) done.set(card.position, english);
+      }
+    } catch (error) {
+      if (!(error instanceof SarvamError)) throw error;
+      console.warn(JSON.stringify({ event: "story_english_translated", code: error.code }));
+    }
+  }
+
+  await Promise.all(
+    cards
+      .filter((card) => !done.has(card.position))
+      .map(async (card) => {
+        done.set(card.position, await translate(sarvam, card.text_original, languageCode, "en-IN"));
+      }),
+  );
+  return done;
 }
 
 /** The even split shows no sign of itself on the page, so the log says when 105B's plan wasn't used. Never any words. */

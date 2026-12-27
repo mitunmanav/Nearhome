@@ -23,7 +23,10 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | `teasers` | "For grown-ups": up to 20 seconds of a grandparent's voice for the parents. Teller, file path, length, when it was sent and when a parent heard it. No words |
 | `call_plans` | A parent's promise to call a grandparent at one moment (`timestamptz`), maybe for a teaser, and when it was cancelled |
 | `good_times` | Parts of a grandparent's day when they are usually free (`morning`, `afternoon`, `evening`), and their time zone |
-| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent. For the extras, a day and owner: 10 checks, 5 drawings, 3 recipes. For spoken setup: 5 a day for one parent, ₹6 for all of them. 8 people in a family. Recorded questions: 5 that wait in a family, 10 for one story. Teasers: 5 a day for one grandparent |
+| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent. For the extras, a day and owner: 10 checks, 5 drawings, 3 recipes. For spoken setup: 5 a day for one parent, ₹6 for all of them. 8 people in a family. Recorded questions: 5 that wait in a family, 10 for one story. Teasers: 5 a day for one grandparent. The visitor gate: `gate_hash` (null until set), ₹60 a day for unproven visitors, a burst of 25 uses in 10 minutes, 80 uses in 24 hours for one visitor, and a lasting budget of ₹1,00,00,000 from `budget_from` |
+| `private.visits` | One row for each allowed visitor use: the daily visitor key, the product and the time. No internet address. Kept for at most two days |
+| `private.pauses` | A visitor key, the time its pause ends and how many pauses it had that day. Kept for at most two days |
+| `private.unproven_uses` | Which `public.usage_events` rows came from a missing or wrong gate, so the small unproven pot can be counted |
 
 Calls leave no trace in the database.
 
@@ -40,7 +43,7 @@ Row level security is on for every table. Someone outside the family can read an
 | Read stories | All | All in the family | Approved ones |
 | Read cards and words | All | All in the family | Up to the stop point |
 | Read what was said | Yes | Own stories | No |
-| Open the full recording | Yes | All in the family | No |
+| Open the full recording | Yes | Own stories | No |
 | Open the bedtime copy | Yes | All in the family | Approved ones |
 | Make the bedtime copy | Yes | No | No |
 | Add or change a story | Yes | Own stories. Once it is ready: only the stop point, before approval | No |
@@ -51,7 +54,7 @@ Row level security is on for every table. Someone outside the family can read an
 | See questions | Yes | Yes | Yes |
 | Ask "And then?" about an approved story | As themselves | No | As themselves |
 | Record that question in one's own voice | With a yes for every child | No | With a yes for this child |
-| Open a recorded question | Yes | While the yes stands | What this phone sent, while the yes stands |
+| Open a recorded question | Yes | Of own stories, while the yes stands | What this phone sent, while the yes stands |
 | Agree that a child's voice is recorded, or take it back | Yes | No | No |
 | Mark a question heard | No | About own stories | No |
 | See drawings | Yes | Yes | While the story is approved |
@@ -61,7 +64,7 @@ Row level security is on for every table. Someone outside the family can read an
 | Agree that drawings are described, or take it back | Yes | No | No |
 | Read what a computer saw in a drawing | Yes | For own stories | No |
 | Add a recipe, or change its cards before approval | Yes | Own recipes | No |
-| See a recipe, its cards and photo | All | All in the family | Approved ones |
+| See a recipe, its cards and photo | All | All in the family, including every recipe photo | Approved ones |
 | Use a grandparent's call line | Yes | Their own | Yes |
 | Switch calls off or on | Yes | No | No |
 | Read a grandparent's phone number | Yes | No | Yes |
@@ -123,19 +126,19 @@ Work that needs more rights lives in the `private` schema, which the API does no
 - `claim_story`: one phone at a time
 - `save_story_cards`: saves cards, words and stop point together, for a story that isn't ready yet
 - `hear_question(question)`: marks a question heard, now. Only the grandparent who told the story may call it. A second call changes nothing
-- `reserve_usage(item, product_name)`: call it before every paid run. The first call checks the daily limits and notes the cost. Later calls count a try, and after 6 it refuses
+- `reserve_usage(item, product_name)`: call it before every paid run. The first call checks the daily limits, the lasting budget and notes the cost. Later calls count a try, and after 6 it refuses
 - `save_recipe_cards`: saves what was read from a recipe
 - `save_recipe_card(card, new_text)`: a grown-up says what one card says. That clears its `unclear` and its English. A whole recipe has 1,500 letters at most
 - `save_recipe_english`: adds English to cards whose text hasn't changed since
 - `set_drawing_consent(kid, agreed)`, and `may_describe(drawing)` to ask it
-- `reserve_visitor_try()`: call it before a visitor's story is paid. It checks the visitors' pot and the app's limit, and notes ₹2, the most that one try can cost. So visitors have 10 tries a day together. Anyone may call it, signed in or not
+- `reserve_visit(product, visitor, gate)`: call it before any visitor's paid use. `product` is `try`, `recipe`, `voice`, `questions` or `practice`, with the same cost and units as before (₹2, ₹4.71, ₹1.42, ₹3, ₹8.26). `visitor` is the server's 32-hex daily key and `gate` is the server's gate key; the address itself is never sent or stored. It answers `ok`, `limit_visitors`, `limit_app`, `limit_budget` or `limit_pause`, and raises `unknown_product` for anything else. It writes a usage row and a visit only for `ok`
+  - With the right gate and a 32-hex visitor, a running pause answers `limit_pause`. 25 uses in 10 minutes write a 30 minute pause, doubling for each further pause that day, up to 6 hours. 80 uses in 24 hours write a pause until the next midnight in India
+  - With a missing or wrong gate, the use is unproven. All unproven uses together share ₹60 a day inside the visitors' pot, then `limit_visitors`, and they can never write a pause
+  - Then the visitors' pot (₹20 a day), the app's day (₹60) and the lasting budget (₹1,00,00,000 from `budget_from`) are checked
+  - Each call deletes at most 200 visits and 200 pauses older than two days. `private.limits.gate_hash` is the sha256 hex of the server's gate key, made from `NEARHOME_SECRET`; `private.gate_ok(text)` checks it without saying why not
+- The five old functions `reserve_visitor_try`, `reserve_visitor_recipe`, `reserve_visitor_voice`, `reserve_visitor_questions` and `reserve_visitor_practice` (public and private) are closed by `20261227140100_guard_close.sql`, which is applied only after the new site is live.
 
-- `reserve_visitor_recipe()`: the same for a visitor's recipe, with its own cost of ₹4.71, from the same pot
-- `reserve_visitor_voice()`: call before a visitor's English voice is made. It checks the visitors' pot and the app's limit, and notes 142 paise (₹1.42) from the same pot
-- `reserve_visitor_questions()`: call before Sarvam's Managed Agent is asked for three questions. It notes 300 paise (₹3) from the same pot
-- `reserve_visitor_practice()`: call before the signed address for a practice call is fetched. It notes 826 paise (₹8.26) from the same pot
-
-**Anyone can empty the visitors' pot.** The function is open, so a stranger can call it by hand 10 times, and visitors can't try their own story until the next day. We accept that. It costs no money, because only our server can call Sarvam. It adds 10 rows at most. It can't touch a family's stories, daily stories or data, and at least ₹40 a day stay for families. The sample family keeps working.
+**A copied public key can't empty the pot.** Without the server's `NEARHOME_SECRET`, a caller can only use the small unproven pot (₹60 a day by default). It costs no money without our server, because only our server can call Sarvam, and the sample family keeps working. With the gate, one visitor's burst gets a pause and another visitor can still go on.
 
 **The caller never says what something costs.** Any signed-in person can call these functions by hand, so `reserve_usage` finds the item, checks who is asking and works out the cost itself. For a new paid product, add a branch to its `case`, and the product's name to `types.ts`.
 
@@ -160,6 +163,8 @@ One private bucket, `family`, for sound and pictures. Files open through signed 
 **Emptying a folder** needs care: Supabase lists 100 entries at a time and one level only, and leaves out files that it may not remove without an error. `src/features/story/folder.ts` walks all of it and looks again afterwards. Use it, and don't list by hand.
 
 File rules look at the story row, so remove files before the story. A grandparent who removes their own story may remove every file in its folder, drawings too.
+
+A grandparent can open the full recording and recorded question only of stories they told, plus recipe photos of the family. Approved bedtime copies, drawings and their own teasers stay open as before; parents open everything.
 
 ## Changing the database
 

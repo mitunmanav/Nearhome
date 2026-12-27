@@ -17,9 +17,10 @@ import { prepareRecipePhoto, type RecipePhotoProblem } from "./photo-file";
 import { Cook, type CookCard } from "./cook";
 import { recipeReply, type RecipeProblem } from "./try-limits";
 
-const says: Record<RecipeProblem | "offline" | RecipePhotoProblem, string> = {
+export const says: Record<RecipeProblem | "offline" | RecipePhotoProblem, string> = {
   closed: "Trying a recipe isn't open right now. The sample family still works.",
   full: "Visitors have used up today's tries. Come back tomorrow, or walk through the sample family.",
+  slow: "That was a lot in a short time. Take a break of half an hour, then go on. The sample family always works.",
   busy: "The cards didn't come this time. Your photo is still on this page. Try again in a minute.",
   unread: "No words were found on this photo. Take it again, from closer and in good light.",
   refused: "This photo couldn't be read. Take another one.",

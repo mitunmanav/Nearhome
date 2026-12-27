@@ -30,10 +30,37 @@ export function numberedSteps(lines: Line[]): number[] | null {
 }
 
 /** A step begins with a number, then . or ), then something that is not a digit. 1.5 and "1 कप" are amounts. */
-function stepNumber(text: string): number | null {
+export function stepNumber(text: string): number | null {
   const match = text.match(/^\s*(\p{Nd}+)\s*[.)](?!\p{Nd})\s*\S/u);
   if (!match) return null;
   return Number([...match[1]].map((digit) => digitValue(digit)).join(""));
+}
+
+/** True when the English starts with the original's step number, then . or ), then a space. */
+export function hasStepNumber(original: string, english: string): boolean {
+  const step = stepNumber(original);
+  if (step === null) return true;
+  return new RegExp(`^\\s*${step}\\s*[.)]\\s+`).test(english);
+}
+
+/** The original without its leading step number, for comparing the recipe's numbers. */
+export function withoutStepNumber(text: string): string {
+  const match = text.match(/^\s*\p{Nd}+\s*[.)](?!\p{Nd})\s*/u);
+  return match ? text.slice(match[0].length) : text;
+}
+
+/** Puts the original's step number in front of English that lacks it. */
+export function withStepNumber(original: string, english: string): string {
+  const step = stepNumber(original);
+  if (step === null) return english;
+  const text = english.trimStart();
+  if (!text) return english;
+  const leading = text.match(/^(\d+)([.)])(\s*)/);
+  if (leading && Number(leading[1]) === step) {
+    const rest = text.slice(leading[0].length);
+    return rest ? `${leading[1]}${leading[2]} ${rest}` : text;
+  }
+  return `${step}. ${text}`;
 }
 
 /** The title for a paper with numbered steps: the plan's line if it stands before them, else the first line when it can be one. */
@@ -47,14 +74,23 @@ function titleForSteps(plan: RecipePlan, lines: Line[], unclear: string[][], fir
 }
 
 export function toRecipeCards(plan: RecipePlan, lines: Line[]): { title: string | null; cards: RecipeCardDraft[] } {
+  const steps = numberedSteps(lines);
+  const stepNumberAt = new Map((steps ?? []).map((at) => [at, stepNumber(lines[at].text)]));
   const unclear = lines.map((line, i) => {
     if (!line.sure) return [line.text];
     const pieces = plan.unclear.filter((doubt) => doubt.line === i && doubt.piece.trim()).map((doubt) => doubt.piece.trim());
+    const doubted = stepNumberAt.get(i);
+    // A step's own "2." is known once numberedSteps found the step.
+    const kept = pieces.filter((piece) => {
+      if (doubted === null || doubted === undefined) return true;
+      const mark = piece.match(/^\s*(\p{Nd}+)\s*[.)]\s*$/u);
+      if (!mark) return true;
+      const markNumber = Number([...mark[1]].map((digit) => digitValue(digit)).join(""));
+      return markNumber !== doubted;
+    });
     // A piece that isn't really in its line still means that something in this line is wrong.
-    return [...new Set(pieces.map((piece) => (line.text.includes(piece) ? piece : line.text)))];
+    return [...new Set(kept.map((piece) => (line.text.includes(piece) ? piece : line.text)))];
   });
-
-  const steps = numberedSteps(lines);
   const named = steps
     ? titleForSteps(plan, lines, unclear, steps[0])
     : (() => {

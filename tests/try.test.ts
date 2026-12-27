@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 import { POST } from "@/app/api/try/route";
 import { firstLetters, PotEmpty, tryStory } from "@/features/sample/try";
 import { mostBytes, tryReply, tryRequest } from "@/features/sample/try-limits";
@@ -31,7 +33,20 @@ function fakeSarvam({ heard = { transcript: "…", language_code: "hi-IN", words
     calls.push({ path, body, headers: init.headers as Record<string, string> });
     if (status[path]) return new Response("{}", { status: status[path] });
     if (path === "/speech-to-text") return Response.json(heard);
-    if (path === "/v2/chat/completions") return Response.json({ choices: [{ message: { content: JSON.stringify(plan) } }] });
+    if (path === "/v2/chat/completions") {
+      const asked = body as { response_format?: { json_schema?: { name?: string } }; messages?: { content: string }[] } | undefined;
+      if (asked?.response_format?.json_schema?.name === "story_english") {
+        const cards = (asked.messages?.[1]?.content ?? "")
+          .split("\n\n")
+          .flatMap((part) => {
+            const [head, ...rest] = part.split("\n");
+            const number = head.match(/^Card (\d+)$/)?.[1];
+            return number ? [{ card: Number(number), english: `EN(${rest.join(" ")})` }] : [];
+          });
+        return Response.json({ choices: [{ message: { content: JSON.stringify({ cards }) } }] });
+      }
+      return Response.json({ choices: [{ message: { content: JSON.stringify(plan) } }] });
+    }
     if (path === "/translate") return Response.json({ translated_text: `EN(${body.input})` });
     throw new Error(`unexpected call ${path}`);
   }) as typeof fetch;
@@ -94,7 +109,14 @@ describe("a visitor's story", () => {
 
   it("logs numbers only when a visitor's try took more than 15 seconds in all", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const now = vi.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValueOnce(9_000).mockReturnValueOnce(9_000).mockReturnValueOnce(24_000);
+    const now = vi
+      .spyOn(Date, "now")
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(9_000)
+      .mockReturnValueOnce(18_000)
+      .mockReturnValueOnce(18_000)
+      .mockReturnValueOnce(33_000)
+      .mockReturnValueOnce(33_000);
     await visit(fakeSarvam().sarvam);
     expect(warn.mock.calls).toEqual([[JSON.stringify({ event: "visitor_try_slow", heard_ms: 9_000, cards_ms: 15_000 })]]);
     now.mockRestore();
@@ -153,7 +175,7 @@ describe("the address for visitors", () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
   beforeEach(() => {
     vi.stubEnv("SARVAM_API_KEY", "test-key");
-    rpc.mockReset().mockResolvedValue({ error: null });
+    rpc.mockReset().mockResolvedValue({ data: "ok", error: null });
     log.mockClear();
   });
   afterEach(() => {
@@ -166,14 +188,14 @@ describe("the address for visitors", () => {
     const response = await post("sound");
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ ok: true });
-    expect(rpc.mock.calls).toEqual([["reserve_visitor_try"]]);
+    expect(rpc.mock.calls).toEqual([["reserve_visit", { product: "try", visitor: null, gate: null }]]);
     expect(log).not.toHaveBeenCalled();
   });
 
-  it.each([["limit_visitors", 429, "full"], ["limit_app", 429, "full"], ["function not found", 503, "closed"]])("pays nothing after %s", async (message, status, problem) => {
+  it.each([["limit_visitors", 429, "full"], ["limit_app", 429, "full"], ["limit_budget", 429, "full"], ["limit_pause", 429, "slow"], ["function not found", 503, "closed"]])("pays nothing after %s", async (message, status, problem) => {
     const { calls, fetcher } = fakeSarvam();
     vi.stubGlobal("fetch", fetcher);
-    rpc.mockResolvedValue({ error: { message, code: "P0001" } });
+    rpc.mockResolvedValue(message === "function not found" ? { data: null, error: { message, code: "PGRST202" } } : { data: message, error: null });
     const response = await post("sound");
     expect([response.status, await response.json()]).toEqual([status, { ok: false, problem }]);
     expect(calls).toEqual([]);
@@ -197,5 +219,14 @@ describe("the address for visitors", () => {
   it("fits a recording of half a minute well under the limit", () => {
     // 256 kbit a second is more than any browser uses for a voice.
     expect((256_000 / 8) * 28).toBeLessThan(mostBytes);
+  });
+
+  it("refuses another website before anything is noted", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const response = await POST(new Request("https://test/api/try?language=hi-IN", { method: "POST", headers: { "content-type": "audio/webm", "sec-fetch-site": "cross-site" }, body: "sound" }));
+    expect([response.status, await response.json()]).toEqual([400, { ok: false, problem: "refused" }]);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

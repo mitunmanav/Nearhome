@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 import { POST } from "@/app/api/try/voice/route";
 import { signStory } from "@/features/sample/signed";
 import { mostSoundBytes } from "@/features/sample/visitor-story";
@@ -49,7 +51,7 @@ function fakeClone(answer: (text: string) => Response | Promise<Response> = (tex
 describe("speaking a visitor's English lines", () => {
   beforeEach(() => {
     vi.stubEnv("SARVAM_API_KEY", "test-key");
-    rpc.mockReset().mockResolvedValue({ error: null });
+    rpc.mockReset().mockResolvedValue({ data: "ok", error: null });
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
@@ -71,7 +73,7 @@ describe("speaking a visitor's English lines", () => {
         { position: 2, mp3: b64("two") },
       ],
     });
-    expect(rpc.mock.calls).toEqual([["reserve_visitor_voice"]]);
+    expect(rpc.mock.calls).toEqual([["reserve_visit", { product: "voice", visitor: null, gate: null }]]);
     expect(fake.calls).toHaveLength(2);
     for (const call of fake.calls) {
       expect(call.headers).toMatchObject({ "api-subscription-key": "test-key" });
@@ -110,12 +112,12 @@ describe("speaking a visitor's English lines", () => {
     expect(fake.calls).toHaveLength(1);
   });
 
-  it.each(["limit_visitors", "limit_app"])("answers full after %s, and never calls Sarvam", async (message) => {
+  it.each([["limit_visitors", "full"], ["limit_app", "full"], ["limit_budget", "full"], ["limit_pause", "slow"]])("answers %s after %s, and never calls Sarvam", async (message, problem) => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
-    rpc.mockResolvedValue({ error: { message, code: "P0001" } });
+    rpc.mockResolvedValue({ data: message, error: null });
     const response = await post(formFor(story()));
-    expect([response.status, await response.json()]).toEqual([429, { ok: false, problem: "full" }]);
+    expect([response.status, await response.json()]).toEqual([429, { ok: false, problem }]);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -198,5 +200,15 @@ describe("speaking a visitor's English lines", () => {
 
     vi.stubEnv("SARVAM_API_KEY", "");
     expect((await post(formFor(story()))).status).toBe(503);
+  });
+
+  it("refuses another website before anything is noted", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const form = formFor(story());
+    const response = await POST(new Request("https://test/api/try/voice", { method: "POST", headers: { "sec-fetch-site": "cross-site" }, body: form }));
+    expect([response.status, await response.json()]).toEqual([400, { ok: false, problem: "refused" }]);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

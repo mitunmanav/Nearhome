@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 import { POST } from "@/app/api/try/questions/route";
 import { signStory } from "@/features/sample/signed";
 
@@ -75,7 +77,7 @@ describe("questions for a visitor's story", () => {
   beforeEach(() => {
     vi.stubEnv("SARVAM_API_KEY", "test-key");
     vi.stubEnv("SARVAM_PLANNER_AGENT", "agent-1");
-    rpc.mockReset().mockResolvedValue({ error: null });
+    rpc.mockReset().mockResolvedValue({ data: "ok", error: null });
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
@@ -89,7 +91,7 @@ describe("questions for a visitor's story", () => {
     const events: string[] = [];
     rpc.mockImplementation(async (name: string) => {
       events.push(`rpc:${name}`);
-      return { error: null };
+      return { data: "ok", error: null };
     });
     const fake = fakeAgent();
     vi.stubGlobal("fetch", (async (input: unknown, init?: RequestInit) => {
@@ -100,7 +102,7 @@ describe("questions for a visitor's story", () => {
     const response = await post({ story: story() });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true, ...goodAnswer });
-    expect(events[0]).toBe("rpc:reserve_visitor_questions");
+    expect(events[0]).toBe("rpc:reserve_visit");
     expect(events[1]).toBe("fetch:/v1/conversations");
 
     expect(fake.calls[0]).toMatchObject({ method: "POST", path: "/v1/conversations", body: { agentId: "agent-1" } });
@@ -127,12 +129,12 @@ describe("questions for a visitor's story", () => {
     expect((await post(story())).status).toBe(200);
   });
 
-  it.each(["limit_visitors", "limit_app"])("answers full after %s, and sends nothing to Sarvam", async (message) => {
+  it.each([["limit_visitors", "full"], ["limit_app", "full"], ["limit_budget", "full"], ["limit_pause", "slow"]])("answers %s after %s, and sends nothing to Sarvam", async (message, problem) => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
-    rpc.mockResolvedValue({ error: { message, code: "P0001" } });
+    rpc.mockResolvedValue({ data: message, error: null });
     const response = await post({ story: story() });
-    expect([response.status, await response.json()]).toEqual([429, { ok: false, problem: "full" }]);
+    expect([response.status, await response.json()]).toEqual([429, { ok: false, problem }]);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -211,6 +213,15 @@ describe("questions for a visitor's story", () => {
     vi.stubGlobal("fetch", fetchSpy);
     const response = await post({ story: story(), padding: "x".repeat(60_000) });
     expect([response.status, await response.json()]).toEqual([413, { ok: false, problem: "too_big" }]);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("refuses another website before anything is noted", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const response = await POST(new Request("https://test/api/try/questions", { method: "POST", headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" }, body: JSON.stringify({ story: story() }) }));
+    expect([response.status, await response.json()]).toEqual([400, { ok: false, problem: "refused" }]);
     expect(rpc).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
   });

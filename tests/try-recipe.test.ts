@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 import { POST } from "@/app/api/try/recipe/route";
 import { tryRecipe } from "@/features/recipe/try";
 import { mostPhotoBytes } from "@/features/recipe/try-limits";
@@ -68,7 +70,7 @@ describe("the address for a visitor's recipe", () => {
   const post = (body: BodyInit, type = "image/jpeg", language = "hi-IN") => POST(new Request(`https://test/api/try/recipe?language=${language}`, { method: "POST", headers: { "content-type": type }, body }));
   beforeEach(() => {
     vi.stubEnv("SARVAM_API_KEY", "test-key");
-    rpc.mockReset().mockResolvedValue({ error: null });
+    rpc.mockReset().mockResolvedValue({ data: "ok", error: null });
     quiet.forEach((spy) => spy.mockClear());
   });
   afterEach(() => {
@@ -80,7 +82,7 @@ describe("the address for a visitor's recipe", () => {
     vi.stubGlobal("fetch", fakeSarvam().fetcher);
     const response = await post("photo");
     expect([response.status, response.headers.get("cache-control")]).toEqual([200, "no-store"]);
-    expect(rpc.mock.calls).toEqual([["reserve_visitor_recipe"]]);
+    expect(rpc.mock.calls).toEqual([["reserve_visit", { product: "recipe", visitor: null, gate: null }]]);
   });
 
   it("refuses a wrong type or language, nothing and too much, before the database is asked", async () => {
@@ -99,5 +101,23 @@ describe("the address for a visitor's recipe", () => {
     vi.stubEnv("SARVAM_API_KEY", "");
     expect((await post("photo")).status).toBe(503);
     expect(calls).toEqual([]);
+  });
+
+  it.each([["limit_visitors", "full"], ["limit_app", "full"], ["limit_budget", "full"], ["limit_pause", "slow"]])("answers %s after %s, before Sarvam", async (message, problem) => {
+    const { calls, fetcher } = fakeSarvam();
+    vi.stubGlobal("fetch", fetcher);
+    rpc.mockResolvedValue({ data: message, error: null });
+    const response = await post("photo");
+    expect([response.status, await response.json()]).toEqual([429, { ok: false, problem }]);
+    expect(calls).toEqual([]);
+  });
+
+  it("refuses another website before anything is noted", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const response = await POST(new Request("https://test/api/try/recipe?language=hi-IN", { method: "POST", headers: { "content-type": "image/jpeg", "sec-fetch-site": "cross-site" }, body: "photo" }));
+    expect([response.status, await response.json()]).toEqual([400, { ok: false, problem: "refused" }]);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

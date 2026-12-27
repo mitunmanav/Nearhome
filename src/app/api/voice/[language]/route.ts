@@ -1,5 +1,6 @@
 import { spokenQuestion } from "@/features/ask/question";
 import { questionVoice } from "@/features/ask/voice";
+import { SarvamError } from "@/lib/sarvam/client";
 
 const none = (error: string, status: number) => Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
 
@@ -17,7 +18,7 @@ export async function GET(_request: Request, context: { params: Promise<{ langua
     if (!sound) return none("not_found", 404);
     return new Response(new Uint8Array(sound), { headers: { "content-type": "audio/mpeg", "cache-control": "private, max-age=604800" } });
   } catch (error) {
-    console.error(JSON.stringify({ event: "voice_failed", language, reason: String(error).slice(0, 200) }));
+    console.error(JSON.stringify({ event: "voice_failed", language, reason: error instanceof SarvamError ? error.code : error instanceof Error ? error.name : "unknown" }));
     return none("no_voice", 503);
   }
 }

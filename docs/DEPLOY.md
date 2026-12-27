@@ -8,12 +8,15 @@ First-time setup is in the [main README](../README.md#set-up-your-own). This pag
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | No, browsers see it |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | No, browsers see it |
+| `NEARHOME_SECRET` | Yes for the demo's database guard. 32 or more random characters | Yes. Never give it a name that starts with `NEXT_PUBLIC_` |
 | `SARVAM_API_KEY` | For cards | Yes. Never give it a name that starts with `NEXT_PUBLIC_` |
 | `SARVAM_VOICE_MODEL` | No. Empty means `bulbul:v4-flash` | No |
 | `METERED_DOMAIN` | No, but advised for calls. Looks like `yourapp.metered.live` | No |
 | `METERED_SECRET_KEY` | No, but advised for calls | Yes. Never give it a name that starts with `NEXT_PUBLIC_` |
 
 New settings go into `.env.example` too, with a line that explains them and no value. On Vercel, a changed setting works only after a new deploy.
+
+To make `NEARHOME_SECRET` on Windows, run `npm run secret`. It copies the secret to the clipboard without printing it, and prints the safe `Gate hash` line. Paste it into Vercel as `NEARHOME_SECRET`, for Production. The database compares the hash in `private.limits.gate_hash` with the sha256 of the server's gate key.
 
 ## Releases
 

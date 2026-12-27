@@ -1,4 +1,4 @@
-import { PotEmpty, thrifty } from "@/features/sample/try";
+import { PotEmpty, TooSoon, thrifty } from "@/features/sample/try";
 import { SarvamError, type SarvamRequest } from "@/lib/sarvam/client";
 import { readPageJob, startPageJob } from "@/lib/sarvam/document";
 
@@ -43,6 +43,7 @@ export async function tryRecipe({ photo, language, reserve, sarvam, budgetMs = 1
     return { ok: true, ...made };
   } catch (error) {
     if (error instanceof PotEmpty) return problem("full");
+    if (error instanceof TooSoon) return problem("slow");
     if (error instanceof SarvamError) {
       noteProblem(error.code);
       return problem(reasons[error.code]);

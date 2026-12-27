@@ -71,6 +71,17 @@ function fakeSarvam({
     if (path === "/v2/chat/completions") {
       const code = chatCodes.shift();
       if (code) return new Response("{}", { status: code });
+      const asked = body as { response_format?: { json_schema?: { name?: string } }; messages?: { content: string }[] } | undefined;
+      if (asked?.response_format?.json_schema?.name === "story_english") {
+        const cards = (asked.messages?.[1]?.content ?? "")
+          .split("\n\n")
+          .flatMap((part) => {
+            const [head, ...rest] = part.split("\n");
+            const number = head.match(/^Card (\d+)$/)?.[1];
+            return number ? [{ card: Number(number), english: `EN(${rest.join(" ")})` }] : [];
+          });
+        return Response.json({ choices: [{ message: { content: JSON.stringify({ cards }) } }] });
+      }
       return Response.json({ choices: [{ message: { content: answers[Math.min(answered++, answers.length - 1)] } }] });
     }
     if (path === "/translate") return Response.json({ translated_text: `EN(${body.input})`, source_language_code: "hi-IN" });
@@ -82,6 +93,12 @@ function fakeSarvam({
 
 afterEach(() => vi.unstubAllGlobals());
 const sleep = async () => {};
+const planCalls = (calls: { path: string; body: Record<string, unknown> | undefined }[]) =>
+  calls.filter(
+    (call) =>
+      call.path === "/v2/chat/completions" &&
+      (call.body as { response_format?: { json_schema?: { name?: string } } } | undefined)?.response_format?.json_schema?.name === "story_plan",
+  );
 
 describe("work on a story", () => {
   it("goes from recording to cards and holds back the ending", async () => {
@@ -196,7 +213,7 @@ describe("work on a story", () => {
     const weak = { ...plan, title: "First try", cards: [{ from: 0, to: 0, key: 0 }] };
     const { sarvam, calls } = fakeSarvam({ answer: [JSON.stringify(weak), JSON.stringify(plan)] });
     await workOnStory({ store, sarvam, sleep });
-    expect(calls.filter((c) => c.path === "/v2/chat/completions")).toHaveLength(2);
+    expect(planCalls(calls)).toHaveLength(2);
     expect(saved.cards?.title).toBe("The thirsty crow");
     expect(warn.mock.calls.flat()).toEqual([JSON.stringify({ event: "cards_planned_twice" })]);
     warn.mockRestore();
@@ -211,7 +228,7 @@ describe("work on a story", () => {
     const weak = { ...plan, title: "Kept title", cards };
     const { sarvam, calls } = fakeSarvam({ answer: JSON.stringify(weak) });
     await workOnStory({ store, sarvam, sleep });
-    expect(calls.filter((c) => c.path === "/v2/chat/completions")).toHaveLength(2);
+    expect(planCalls(calls)).toHaveLength(2);
     expect(saved.cards?.title).toBe("Kept title");
     expect(saved.cards?.stopAt).toBe(7.8);
     expect(saved.cards?.cards.map((c) => c.text_original)).toEqual(["एक कौआ था।", "उसे बहुत प्यास लगी थी।"]);
@@ -229,7 +246,7 @@ describe("work on a story", () => {
     const weak = { ...plan, title: "First plan", cards: [{ from: 0, to: 0, key: 0 }] };
     const { sarvam, calls } = fakeSarvam({ answer: JSON.stringify(weak), chatStatus: [0, 402] });
     await workOnStory({ store, sarvam, sleep });
-    expect(calls.filter((c) => c.path === "/v2/chat/completions")).toHaveLength(2);
+    expect(planCalls(calls)).toHaveLength(2);
     expect(saved.cards?.title).toBe("First plan");
     expect(saved.cards?.stopAt).toBe(7.8);
     expect(warn.mock.calls.flat()).toEqual([

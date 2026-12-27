@@ -27,6 +27,7 @@ export const practiceMessages = {
   microphone: "The microphone is off. Allow it for this page, then try again.",
   start: "The practice call couldn't start. Check the internet, then try again.",
   full: "Visitors have used up today's tries. Come back tomorrow, or call on a second phone.",
+  slow: "That was a lot in a short time. Take a break of half an hour, then go on. The sample family always works.",
 } as const;
 
 /** The language's Voice Agents name, from our one table, or null when practice isn't offered. */
@@ -114,6 +115,7 @@ export function practiceRateLimited(error: unknown): boolean {
 export type PracticeEndReason =
   | "mic_denied"
   | "rate_limited"
+  | "slow"
   | "failed"
   | "service_end"
   | "timeout"
@@ -126,6 +128,7 @@ export type PracticeOutcome = { stage: "intro"; problem: string } | { stage: "do
 /** Which screen and message follow a call that ends, before or after it connected. */
 export function practiceEndOn(reason: PracticeEndReason, connected: boolean): PracticeOutcome {
   if (reason === "mic_denied") return { stage: "intro", problem: practiceMessages.microphone };
+  if (reason === "slow") return { stage: "intro", problem: practiceMessages.slow };
   if (reason === "rate_limited") return { stage: "intro", problem: practiceMessages.full };
   if (reason === "timeout") return { stage: "intro", problem: practiceMessages.start };
   if (reason === "hang_up" || reason === "time_up" || reason === "left") return connected ? { stage: "done" } : { stage: "closed" };

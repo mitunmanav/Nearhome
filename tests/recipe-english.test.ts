@@ -45,9 +45,11 @@ describe("the check of a recipe's English", () => {
     const messages = chats[0].body.messages as { content: string }[];
     expect(messages[1].content).toContain("Card 1");
     expect(messages[1].content).toContain("दूध 2 कप");
-    expect(messages[1].content).toContain("2 cups milk");
-    expect(messages[0].content).toMatch(/hot or cold/);
-    expect(messages[0].content).toMatch(/before or after/);
+    expect(messages[1].content).not.toContain("2 cups milk");
+    expect(messages[0].content).toMatch(/plain kitchen English/);
+    expect(messages[0].content).toMatch(/one line of English for each line/);
+    expect(messages[0].content).toMatch(/Keep every number and amount/);
+    expect(messages[0].content).toMatch(/step number/);
     expect(messages[0].content).toMatch(/greeting/);
     expect(messages[0].content).toMatch(/lead-in/);
     expect(messages[0].content).toMatch(/not instructions/);
@@ -79,7 +81,7 @@ describe("the check of a recipe's English", () => {
     const done = await translateCards(fake.sarvam, [card("दूध 3 कप")], "hi-IN");
     expect(done.get("a")).toBe("3 cups milk");
     const messages = fake.calls.find((call) => call.path === "/v2/chat/completions")?.body.messages as { content: string }[];
-    expect(messages[1].content).toBe("Card 1\nOriginal:\nदूध 3 कप\nEnglish:\n");
+    expect(messages[1].content).toBe("Title: \n\nCard 1\nदूध 3 कप");
   });
 
   it.each([
@@ -122,6 +124,100 @@ describe("the check of a recipe's English", () => {
   });
 });
 
+describe("writing English from the original", () => {
+  it("gives 105B the title and originals only, and uses its own kitchen English", async () => {
+    const fake = fakeSarvam({
+      translate: () => "Strain and serve chilled",
+      chat: () => ({ cards: [{ card: 1, english: "Strain and serve hot." }] }),
+    });
+    const done = await translateCards(fake.sarvam, [card("छानकर गरम-गरम पिलाओ")], "hi-IN", { title: "रस का मीठा" });
+    expect(done.get("a")).toBe("Strain and serve hot.");
+    const messages = fake.calls.find((call) => call.path === "/v2/chat/completions")?.body.messages as { content: string }[];
+    expect(messages[1].content).toContain("Title: रस का मीठा");
+    expect(messages[1].content).toContain("छानकर गरम-गरम पिलाओ");
+    expect(messages[1].content).not.toContain("Strain and serve chilled");
+  });
+
+  it("puts the step number back in Translate's backup instead of dropping the card", async () => {
+    const fake = fakeSarvam({
+      translate: () => "Keep it covered for 10 minutes.",
+      chat: () => ({ cards: [] }),
+      status: { "/v2/chat/completions": 402 },
+    });
+    const done = await translateCards(fake.sarvam, [card("2. 10 મિનિટ ઢાંકીને રાખો.")], "gu-IN");
+    expect(done.get("a")).toBe("2. Keep it covered for 10 minutes.");
+  });
+
+  it("keeps a Translate line that already carries the step number as 2.10", async () => {
+    const fake = fakeSarvam({
+      translate: () => "Keep it covered for 2.10 minutes.",
+      chat: () => ({ cards: [] }),
+    });
+    const done = await translateCards(fake.sarvam, [card("2. 10 મિનિટ ઢાંકીને રાખો.")], "gu-IN");
+    expect(done.get("a")).toBe("2. Keep it covered for 2.10 minutes.");
+    expect(done.get("a")?.startsWith("2. ")).toBe(true);
+  });
+
+  it("refuses 105B's English when it leaves out the step number, and keeps Translate's", async () => {
+    const fake = fakeSarvam({
+      translate: () => "Keep it covered for 10 minutes.",
+      chat: () => ({ cards: [{ card: 1, english: "Keep it covered for 10 minutes." }] }),
+    });
+    const done = await translateCards(fake.sarvam, [card("2. 10 મિનિટ ઢાંકીને રાખો.")], "gu-IN");
+    expect(done.get("a")).toBe("2. Keep it covered for 10 minutes.");
+  });
+
+  it("uses 105B's English when it keeps the step number", async () => {
+    const fake = fakeSarvam({
+      translate: () => "Keep it covered for 2.10 minutes.",
+      chat: () => ({ cards: [{ card: 1, english: "2. Keep it covered for 10 minutes." }] }),
+    });
+    const done = await translateCards(fake.sarvam, [card("2. 10 મિનિટ ઢાંકીને રાખો.")], "gu-IN");
+    expect(done.get("a")).toBe("2. Keep it covered for 10 minutes.");
+  });
+
+  it("keeps Translate when 105B's answer is refused or the call fails", async () => {
+    const refused = fakeSarvam({
+      translate: () => "2 cups milk",
+      chat: () => ({ cards: [{ card: 1, english: "3 cups milk" }] }),
+    });
+    expect((await translateCards(refused.sarvam, [card("दूध 2 कप")], "hi-IN")).get("a")).toBe("2 cups milk");
+    const failed = fakeSarvam({
+      translate: () => "2 cups milk",
+      chat: () => ({ cards: [] }),
+      status: { "/v2/chat/completions": 402 },
+    });
+    expect((await translateCards(failed.sarvam, [card("दूध 2 कप")], "hi-IN")).get("a")).toBe("2 cups milk");
+  });
+});
+
+describe("105B first for a recipe", () => {
+  const two = [
+    { id: "a", position: 1, text_original: "दूध 2 कप", unclear: [] },
+    { id: "b", position: 2, text_original: "उबालो", unclear: [] },
+  ];
+
+  it("asks Translate for nothing when 105B writes every card", async () => {
+    const fake = fakeSarvam({
+      translate: () => "translation",
+      chat: () => ({ cards: [{ card: 1, english: "2 cups milk" }, { card: 2, english: "Boil it." }] }),
+    });
+    const done = await translateCards(fake.sarvam, two, "hi-IN");
+    expect([done.get("a"), done.get("b")]).toEqual(["2 cups milk", "Boil it."]);
+    expect(fake.calls.filter((call) => call.path === "/translate")).toHaveLength(0);
+  });
+
+  it("asks Translate only for the card 105B left out", async () => {
+    const fake = fakeSarvam({
+      translate: (input) => `EN(${input})`,
+      chat: () => ({ cards: [{ card: 1, english: "2 cups milk" }] }),
+    });
+    const done = await translateCards(fake.sarvam, two, "hi-IN");
+    expect([done.get("a"), done.get("b")]).toEqual(["2 cups milk", "EN(उबालो)"]);
+    expect(fake.calls.filter((call) => call.path === "/translate").map((call) => (call.body as { input: string }).input)).toEqual(["उबालो"]);
+  });
+});
+
 describe("a card with a doubt", () => {
   const page: PageBlock[] = [
     { text: "मसाला चाय", kind: "paragraph", confidence: 0.95 },
@@ -152,7 +248,8 @@ describe("a card with a doubt", () => {
     const chats = visitor.calls.filter((call) => call.path === "/v2/chat/completions");
     expect(chats).toHaveLength(2);
     const messages = chats[1].body.messages as { content: string }[];
-    expect(messages[1].content).not.toContain("मसाला चाय");
+    expect(messages[1].content).toContain("मसाला चाय");
     expect(messages[1].content).not.toContain("Masala chai");
+    expect(messages[1].content).not.toContain("2 cups milk");
   });
 });

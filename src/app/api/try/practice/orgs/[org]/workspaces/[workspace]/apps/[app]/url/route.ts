@@ -1,12 +1,12 @@
-import { PotEmpty } from "@/features/sample/try";
+import { reserveVisit } from "@/features/sample/reserve";
+import { PotEmpty, TooSoon } from "@/features/sample/try";
 import type { TryProblem } from "@/features/sample/try-limits";
 import { SarvamError } from "@/lib/sarvam/client";
-import { serverClient } from "@/lib/supabase/server";
 import { z } from "zod";
 
 export const maxDuration = 30;
 
-const statuses: Record<TryProblem, number> = { closed: 503, full: 429, busy: 503, quiet: 422, refused: 400, too_big: 413 };
+const statuses: Record<TryProblem, number> = { closed: 503, full: 429, slow: 429, busy: 503, quiet: 422, refused: 400, too_big: 413 };
 const headers = { "cache-control": "no-store" };
 const answer = (reply: { ok: true; url: string; reference_id: string } | { ok: false; problem: TryProblem }) =>
   Response.json(reply, { status: reply.ok ? 200 : statuses[reply.problem], headers });
@@ -38,11 +38,12 @@ export async function GET(request: Request) {
   if (!key || !org || !workspace || !app) return no("closed");
 
   try {
-    await reserve();
+    await reserveVisit("practice", request);
     const link = await practiceUrl({ key, org, workspace, app });
     return Response.json(link, { status: 200, headers });
   } catch (error) {
     if (error instanceof PotEmpty) return no("full");
+    if (error instanceof TooSoon) return no("slow");
     if (error instanceof SarvamError) {
       console.warn(JSON.stringify({ event: "visitor_practice_sarvam", code: error.code }));
       return no(reasons[error.code]);
@@ -50,16 +51,6 @@ export async function GET(request: Request) {
     console.error(JSON.stringify({ event: "visitor_practice_failed", reason: error instanceof Error ? error.name : "unknown" }));
     return no("closed");
   }
-}
-
-async function reserve() {
-  const db = await serverClient();
-  const { error } = await db.rpc("reserve_visitor_practice");
-  if (!error) return;
-  if (error.message === "limit_visitors" || error.message === "limit_app") throw new PotEmpty(error.message);
-  // For example when the database change isn't applied yet.
-  console.error(JSON.stringify({ event: "visitor_practice_not_reserved", code: error.code }));
-  throw new Error("not reserved");
 }
 
 async function practiceUrl({ key, org, workspace, app }: { key: string; org: string; workspace: string; app: string }) {

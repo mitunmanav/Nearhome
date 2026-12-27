@@ -41,6 +41,7 @@ export type QuestionsProblem = (typeof tryProblems)[number] | "offline" | "bad";
 export const questionSays: Record<QuestionsProblem, string> = {
   closed: "Asking for questions isn't open right now. The sample story still works.",
   full: "Visitors have used up today's tries. Come back tomorrow, or walk through the sample story.",
+  slow: "That was a lot in a short time. Take a break of half an hour, then go on. The sample family always works.",
   busy: "The questions didn't come this time. Try again in a minute.",
   quiet: "The questions didn't come this time. Try again in a minute.",
   refused: "This story couldn't be read for questions. Try again, or walk through the sample story.",

@@ -7,11 +7,11 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 ## Who can see what
 
 - Only family members can open a family's stories. The database checks this on each request. See [Database](DATABASE.md#who-may-do-what).
-- Every grandparent in a family can open its full recordings, as far as the database goes. The app shows a recording only to the one who told it.
+- A grandparent can open the full recording only of the stories they told. The database refuses the other grandparents in the family.
 - The parent hears each story first. It shows in the child's room only after a yes.
 - The child's phone gets a separate copy of the recording that stops before the ending. It can't open the full recording, the written story, or cards from after that point.
 - Drawings are seen by the family only. A photo of a paper drawing is painted anew on the phone, so the place and the camera's details never leave it. A drawing goes to Sarvam only if a parent agreed, see below.
-- **A question in the child's own voice** is heard by the grandparent who told the story, by parents, and by the child's own phone. The other grandparents' screens don't offer it, but the database lets every grandparent of the family open it.
+- **A question in the child's own voice** is heard by the grandparent who told the story, by parents, and by the child's own phone. The database refuses the other grandparents in the family. A grandparent can also open the recipe photos of the family.
 - A computer's guess about a story is seen by parents only. It holds two yes or no answers and no words of the story.
 - A recipe and its photo show in the child's room only after a parent's yes. The photo is painted anew on the phone, like a drawing: camera details are stripped and it is reduced to a JPEG of at most 2 MB before it leaves the phone. A story can also be chosen from a sound file already on the phone (MP3, M4A, WAV, WebM or Ogg, up to 10 minutes and 8 MB); it is kept and treated like a recording.
 - **For grown-ups:** a short message from a grandparent to the parents is heard by parents and by the grandparent who recorded it. Never by children, and here the database refuses the other grandparents too. Its sound goes to no other company. A planned call, and the parts of the day when a grandparent is free, with their time zone, are seen by parents and that grandparent only.
@@ -58,7 +58,7 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 - **A visitor's English, questions and practice call:** the clip and the story's English lines go to Sarvam only after a grown-up ticks the box on the card; the story's text and signature go only after tapping "What can I ask?"; and after Start on "Practise the call", voice, the story's title, teller's name, three questions and language go to Sarvam's Voice Agents. Sarvam may keep a recording of the practice call. The practice is with a computer called Asha, never with a real grandparent.
 - **A visitor's recipe:** the photo goes the same way as a visitor's story, and nothing of it is kept either.
 - **A visitor's call:** goes straight from one phone to the other, as in a family. The two phones find each other on a line with a random name, which stands after the `#` of the link and so never reaches a web server. Supabase carries that line. Nobody's name is asked.
-- **What stays:** one note in the database that somebody tried, with the time and cost. The browser keeps no count of tries. The only limit is the shared visitors' pot in the database, and the note does not say who it was or what was said.
+- **What stays:** one note in the database that somebody tried, with the time and cost. The browser keeps no count of tries. To stop misuse, Nearhome also keeps for two days how often one internet address used the demo, only as a scrambled code that changes every day, never the address. The daily guard is the shared visitors' pot, the app's day and the lasting budget in the database, and the note does not say who it was or what was said.
 
 ## Calls
 
@@ -93,7 +93,7 @@ A recording is also deleted with its story. A story holds at most 10 of them, an
 
 - A parent can remove any story, and a grandparent their own. The recording, the child's copy, drawings, their descriptions and questions about it, spoken ones too, go with it. The same goes for a recipe, its photo and its cards.
 - A parent can remove a single drawing for everyone. Its description and its sound go too.
-- Notes of what was spent stay, even if the family is deleted, so that daily limits can't be reset. They hold the parent's sign-in number, a story number, length, cost, tries and date. No names, and nothing that was said.
+- Notes of what was spent stay, even if the family is deleted, so that daily limits can't be reset. They hold the parent's sign-in number, a story number, length, cost, tries and date. No names, and nothing that was said. For two days, Nearhome keeps how often one internet address used the demo, only as a scrambled code that changes every day, never the address.
 - The parent who set up a family can delete all of it, under "People and settings". First every file goes, then every name, story, card, question, link and yes. What stays: the notes of what was spent, the sign-in records without any family (one made with an email before December 27, 2026 keeps that email address; one made since holds only a number for the browser), and what is still on people's own phones. To remove a sign-in record too, whoever runs the site deletes it in Supabase. Copies in Supabase's backups, if the plan has them, and at Sarvam go by their own rules.
 - One person can't be removed alone yet. Their phone can be signed out.
 
