@@ -18,7 +18,7 @@ import { PlayMark } from "@/ui/play-mark";
 
 import { OneMicrophone } from "./call-room";
 import { findStory, keepStory } from "./my-story";
-import { longestTrySeconds, mostBytes, tryReply, type TryProblem } from "./try-limits";
+import { longestTrySeconds, mostBytes, tryReply, whyNot, type TryProblem } from "./try-limits";
 import { SampleWayOn } from "./way-on";
 
 export const says: Record<TryProblem | "no_cards" | "offline" | "sample" | "short" | "empty" | "type" | "big" | "unreadable" | "long" | "file_short", string> = {
@@ -144,7 +144,7 @@ export function TryStory() {
       await keepStory({ ...reply.story, teller: name.trim() || usualName, language }, take.sound, { signature: reply.signature, sampleVoice: from === "sample" });
       router.push("/demo/mine/story");
     } catch (error) {
-      setProblem(error instanceof Error && error.name === "TimeoutError" ? "busy" : "offline");
+      setProblem(whyNot(error));
       setBusy(false);
     }
   };

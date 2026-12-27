@@ -45,7 +45,9 @@ export async function startSpeechJob(
   request: SarvamRequest,
   audio: { data: Blob; fileName: string; type: string; language: string; names: string[] },
 ): Promise<string> {
+  // Only the start costs money. An empty job that nobody starts doesn't.
   const { job_id } = await request("/speech-to-text/job/v1", started, {
+    free: true,
     body: {
       job_parameters: {
         model: "saaras:v4",
@@ -58,6 +60,7 @@ export async function startSpeechJob(
   });
 
   const { upload_urls } = await request("/speech-to-text/job/v1/upload-files", z.object({ upload_urls: files }), {
+    free: true,
     body: { job_id, files: [audio.fileName] },
   });
   const target = upload_urls[audio.fileName]?.file_url;
@@ -71,8 +74,24 @@ export async function startSpeechJob(
   });
   if (!sent.ok) throw new SarvamError("busy", "upload");
 
-  await request(`/speech-to-text/job/v1/${encodeURIComponent(job_id)}/start`, z.unknown());
+  await startOnce(request, job_id);
   return job_id;
+}
+
+/**
+ * Starts a job. When the answer gets lost, the job itself says whether the start arrived, so it is
+ * neither paid twice nor given up while it runs.
+ */
+async function startOnce(request: SarvamRequest, jobId: string) {
+  const job = `/speech-to-text/job/v1/${encodeURIComponent(jobId)}`;
+  const start = () => request(`${job}/start`, z.unknown(), { tries: 1 });
+  try {
+    await start();
+  } catch (error) {
+    if (!(error instanceof SarvamError) || (error.code !== "timeout" && error.code !== "busy")) throw error;
+    const { job_state } = await request(`${job}/status`, status, { method: "GET" });
+    if (job_state.toLowerCase() === "accepted") await start();
+  }
 }
 
 export async function readSpeechJob(request: SarvamRequest, jobId: string): Promise<SpeechJob> {
@@ -85,6 +104,7 @@ export async function readSpeechJob(request: SarvamRequest, jobId: string): Prom
   if (!output) return { state: "failed" };
 
   const { download_urls } = await request("/speech-to-text/job/v1/download-files", z.object({ download_urls: files }), {
+    free: true,
     body: { job_id: jobId, files: [output] },
   });
   const link = download_urls[output]?.file_url;

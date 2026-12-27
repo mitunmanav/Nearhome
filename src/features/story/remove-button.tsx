@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/ui/button";
@@ -15,7 +16,14 @@ export function RemoveButton({ storyId, label, sure, goTo }: Props) {
 
   const remove = () => {
     if (!window.confirm(sure)) return;
-    start(async () => setProblem((await removeStory(storyId, goTo)) ?? ""));
+    start(async () => {
+      const failed = await removeStory(storyId, goTo).catch((error: unknown) => {
+        // Going to the next page arrives as an error too.
+        unstable_rethrow(error);
+        return "That didn't go through. Check the internet, then try again.";
+      });
+      setProblem(failed ?? "");
+    });
   };
 
   return (

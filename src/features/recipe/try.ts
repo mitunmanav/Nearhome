@@ -1,4 +1,5 @@
 import { PotEmpty, TooSoon, thrifty } from "@/features/sample/try";
+import { isJpeg } from "@/lib/first-bytes";
 import { SarvamError, type SarvamRequest } from "@/lib/sarvam/client";
 import { readPageJob, startPageJob } from "@/lib/sarvam/document";
 
@@ -25,6 +26,8 @@ const askAgainMs = 2_000;
 export async function tryRecipe({ photo, language, reserve, sarvam, budgetMs = 120_000, now = Date.now, sleep = wait }: Try): Promise<RecipeReply> {
   const request = thrifty(sarvam);
   try {
+    // Checked first, so that another kind of file uses up no try.
+    if (!(await isJpeg(photo))) return problem("refused");
     await reserve();
     const finishBy = now() + budgetMs;
     const jobId = await startPageJob(request, { data: photo, fileName: "recipe.jpg", language });

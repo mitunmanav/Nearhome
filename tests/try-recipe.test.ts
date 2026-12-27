@@ -8,6 +8,8 @@ import { mostPhotoBytes } from "@/features/recipe/try-limits";
 import { PotEmpty } from "@/features/sample/try";
 import { sarvamClient } from "@/lib/sarvam/client";
 
+import { jpeg, otherAsJpeg } from "./files";
+
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ serverClient: async () => ({ rpc }) }));
 vi.mock("@/lib/env", () => ({ supabaseIsSet: true }));
@@ -35,7 +37,7 @@ function fakeSarvam({ states = ["completed"], text = "नींबू चाव�
 
 const quiet = ["warn", "error"].map((kind) => vi.spyOn(console, kind as "warn").mockImplementation(() => undefined));
 const visit = (sarvam: ReturnType<typeof sarvamClient>, change: Partial<Parameters<typeof tryRecipe>[0]> = {}) =>
-  tryRecipe({ photo: new Blob(["photo"], { type: "image/jpeg" }), language: "hi-IN", reserve: async () => {}, sarvam, sleep: async () => {}, ...change });
+  tryRecipe({ photo: jpeg(), language: "hi-IN", reserve: async () => {}, sarvam, sleep: async () => {}, ...change });
 
 describe("a visitor's recipe", () => {
   it("goes from photo to cards, keeps every line and says what was hard to read", async () => {
@@ -50,6 +52,14 @@ describe("a visitor's recipe", () => {
     const { sarvam, calls } = fakeSarvam();
     expect(await visit(sarvam, { reserve: async () => { throw new PotEmpty("limit_visitors"); } })).toEqual({ ok: false, problem: "full" });
     await expect(visit(sarvam, { reserve: async () => { throw new Error("not reserved"); } })).rejects.toThrow();
+    expect(calls).toEqual([]);
+  });
+
+  it("uses up no try for a file that is no JPEG inside", async () => {
+    const { sarvam, calls } = fakeSarvam();
+    const reserve = vi.fn(async () => undefined);
+    expect(await visit(sarvam, { photo: otherAsJpeg(), reserve })).toEqual({ ok: false, problem: "refused" });
+    expect(reserve).not.toHaveBeenCalled();
     expect(calls).toEqual([]);
   });
 
@@ -80,7 +90,7 @@ describe("the address for a visitor's recipe", () => {
 
   it("asks the database for a recipe, and answers with cards that nobody may keep", async () => {
     vi.stubGlobal("fetch", fakeSarvam().fetcher);
-    const response = await post("photo");
+    const response = await post(jpeg());
     expect([response.status, response.headers.get("cache-control")]).toEqual([200, "no-store"]);
     expect(rpc.mock.calls).toEqual([["reserve_visit", { product: "recipe", visitor: null, gate: null }]]);
   });
@@ -97,9 +107,9 @@ describe("the address for a visitor's recipe", () => {
     const { calls, fetcher } = fakeSarvam();
     vi.stubGlobal("fetch", fetcher);
     rpc.mockResolvedValue({ error: { message: "function not found", code: "PGRST202" } });
-    expect(await (await post("photo")).json()).toEqual({ ok: false, problem: "closed" });
+    expect(await (await post(jpeg())).json()).toEqual({ ok: false, problem: "closed" });
     vi.stubEnv("SARVAM_API_KEY", "");
-    expect((await post("photo")).status).toBe(503);
+    expect((await post(jpeg())).status).toBe(503);
     expect(calls).toEqual([]);
   });
 
@@ -107,7 +117,7 @@ describe("the address for a visitor's recipe", () => {
     const { calls, fetcher } = fakeSarvam();
     vi.stubGlobal("fetch", fetcher);
     rpc.mockResolvedValue({ data: message, error: null });
-    const response = await post("photo");
+    const response = await post(jpeg());
     expect([response.status, await response.json()]).toEqual([429, { ok: false, problem }]);
     expect(calls).toEqual([]);
   });

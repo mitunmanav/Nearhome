@@ -37,7 +37,7 @@ export async function startPageJob(request: SarvamRequest, photo: { data: Blob; 
   form.set("content_type", "handwritten");
   form.set("output_format", "json");
   // If the first answer gets lost, the same key brings back the same job and not a second bill.
-  const { job_id } = await request("/doc-ai/v1/job/parse", started, { body: form, timeoutMs: 60_000, headers: { "Idempotency-Key": crypto.randomUUID() } });
+  const { job_id } = await request("/doc-ai/v1/job/parse", started, { body: form, timeoutMs: 60_000, headers: { "Idempotency-Key": crypto.randomUUID() }, free: true });
   return job_id;
 }
 

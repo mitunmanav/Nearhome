@@ -141,6 +141,30 @@ describe("a Managed Agent question", () => {
     expect(console.warn).toHaveBeenCalledWith(JSON.stringify({ event: "managed_agent_delete_failed", code: "network" }));
   });
 
+  it("reads a paid answer again when Sarvam is busy or the line drops, and asks the question only once", async () => {
+    const fake = fakeAgent({ statuses: ["in_progress", "completed"] });
+    const seen = new Map<string, number>();
+    // The first time that each thing is read, it goes wrong.
+    const shaky = (async (input: unknown, init?: RequestInit) => {
+      const time = (seen.get(String(input)) ?? 0) + 1;
+      if (init?.method === "GET") seen.set(String(input), time);
+      if (init?.method === "GET" && time === 1) {
+        if (String(input).endsWith("/status")) throw new TypeError("fetch failed");
+        return new Response("{}", { status: 503 });
+      }
+      return fake.fetcher(input as string, init);
+    }) as typeof fetch;
+    expect(await askAgent("agent-1", "q", { key: "test-key", fetcher: shaky, sleep: async () => undefined })).toBe("the answer");
+    expect(fake.calls.filter((call) => call.method === "POST")).toHaveLength(2);
+  });
+
+  it("gives up when reading keeps failing, after three times", async () => {
+    const fake = fakeAgent({ failPath: "/v1/conversations/ses-1/responses/turn-1/status", failStatus: 503 });
+    await expect(askAgent("agent-1", "q", { key: "test-key", fetcher: fake.fetcher, sleep: async () => undefined })).rejects.toMatchObject({ code: "busy" });
+    expect(fake.calls.filter((call) => call.method === "GET")).toHaveLength(3);
+    expect(fake.calls.at(-1)?.method).toBe("DELETE");
+  });
+
   it("refuses a failed turn and a missing key", async () => {
     const failed = fakeAgent({ statuses: ["failed"] });
     await expect(askAgent("agent-1", "question", { key: "test-key", fetcher: failed.fetcher })).rejects.toMatchObject({ code: "bad_reply" });

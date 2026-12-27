@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { languages } from "@/lib/languages";
@@ -26,7 +27,14 @@ export const entryProblem = (code: string) => entryProblems[code] ?? "It didn't 
 /** Enters as a guest first, then makes the family. A failed entry leaves every field as it is. */
 export async function startFamily(enter: () => Promise<string | null>, save: (before: string, form: FormData) => Promise<string>, before: string, form: FormData) {
   const code = await enter();
-  return code ? entryProblem(code) : save(before, form);
+  if (code) return entryProblem(code);
+  try {
+    return await save(before, form);
+  } catch (error) {
+    // Going to the new family arrives as an error too.
+    unstable_rethrow(error);
+    return entryProblem("network");
+  }
 }
 
 /** Three people to begin with: the parent, one child and one grandparent. */

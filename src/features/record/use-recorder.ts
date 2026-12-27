@@ -23,6 +23,7 @@ export function useRecorder({ onSave, onDone, longest = longestSeconds }: Option
   const [seconds, setSeconds] = useState(0);
   const [sound, setSound] = useState<AnalyserNode | null>(null);
   const stopNow = useRef<(() => void) | null>(null);
+  const gone = useRef(false);
 
   const start = useCallback(async () => {
     setState("asking");
@@ -35,16 +36,34 @@ export function useRecorder({ onSave, onDone, longest = longestSeconds }: Option
       return setState("blocked");
     }
 
-    const recorder = new MediaRecorder(microphone, {
-      mimeType: pickFormat((type) => MediaRecorder.isTypeSupported(type)),
-      audioBitsPerSecond: 48_000,
-    });
-    const context = new AudioContext();
-    const meter = context.createAnalyser();
-    meter.fftSize = 512;
-    context.createMediaStreamSource(microphone).connect(meter);
+    const giveBack = () => microphone.getTracks().forEach((track) => track.stop());
+    // The page was left while the phone was still asking.
+    if (gone.current) return giveBack();
+
+    let recorder: MediaRecorder;
+    let context: AudioContext;
+    let meter: AnalyserNode;
+    try {
+      recorder = new MediaRecorder(microphone, {
+        mimeType: pickFormat((type) => MediaRecorder.isTypeSupported(type)),
+        audioBitsPerSecond: 48_000,
+      });
+      context = new AudioContext();
+      meter = context.createAnalyser();
+      meter.fftSize = 512;
+      context.createMediaStreamSource(microphone).connect(meter);
+    } catch {
+      // An old browser that can't record. The microphone must not stay on for nothing.
+      giveBack();
+      return setState("blocked");
+    }
     // Without this the screen sleeps in the middle of a story.
     const awake = await navigator.wakeLock?.request("screen").catch(() => null);
+    if (gone.current) {
+      void context.close();
+      void awake?.release();
+      return giveBack();
+    }
 
     const parts: Blob[] = [];
     const type = plainType(recorder.mimeType);
@@ -68,7 +87,7 @@ export function useRecorder({ onSave, onDone, longest = longestSeconds }: Option
     };
     recorder.onstop = () => {
       clearInterval(ticker);
-      microphone.getTracks().forEach((track) => track.stop());
+      giveBack();
       void context.close();
       void awake?.release();
       stopNow.current = null;
@@ -86,7 +105,13 @@ export function useRecorder({ onSave, onDone, longest = longestSeconds }: Option
   }, [onSave, onDone, longest]);
 
   const stop = useCallback(() => stopNow.current?.(), []);
-  useEffect(() => () => stopNow.current?.(), []);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      stopNow.current?.();
+    };
+  }, []);
 
   return { state, seconds, sound, start, stop };
 }

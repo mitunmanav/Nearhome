@@ -24,6 +24,13 @@ export function shelf<Item extends { id: string }>(database: string, name: strin
   }
 
   return {
+    /** Changes an item in one step, so nothing can take it away in between. An item that is gone stays gone. */
+    change: (id: string, to: (item: Item) => Item) =>
+      run("readwrite", (store) => {
+        const found: IDBRequest<Item | undefined> = store.get(id);
+        found.onsuccess = () => found.result && store.put(to(found.result));
+        return found;
+      }),
     put: (item: Item) => run("readwrite", (store) => store.put(item)),
     remove: (id: string) => run("readwrite", (store) => store.delete(id)),
     get: (id: string): Promise<Item | undefined> => run("readonly", (store) => store.get(id)),

@@ -1,7 +1,8 @@
 import { reserveVisit } from "@/features/sample/reserve";
 import { PotEmpty, TooSoon } from "@/features/sample/try";
 import type { TryProblem } from "@/features/sample/try-limits";
-import { SarvamError } from "@/lib/sarvam/client";
+import { fromOurPage } from "@/lib/from-our-page";
+import { failed, SarvamError } from "@/lib/sarvam/client";
 import { z } from "zod";
 
 export const maxDuration = 30;
@@ -28,9 +29,7 @@ const reasons: Record<SarvamError["code"], TryProblem> = {
  * reference are passed on, and the address is never logged.
  */
 export async function GET(request: Request) {
-  // Another website must not be able to spend the day's pot on this GET. No header (an older browser) is let through.
-  const site = request.headers.get("sec-fetch-site");
-  if (site !== null && site !== "same-origin") return no("refused");
+  if (!fromOurPage(request)) return no("refused");
   const key = process.env.SARVAM_AGENTS_KEY;
   const org = process.env.SARVAM_AGENTS_ORG;
   const workspace = process.env.SARVAM_AGENTS_WORKSPACE;
@@ -63,11 +62,7 @@ async function practiceUrl({ key, org, workspace, app }: { key: string; org: str
   } catch (error) {
     throw new SarvamError(error instanceof Error && error.name === "TimeoutError" ? "timeout" : "busy");
   }
-  if (!response.ok) {
-    if (response.status === 402) throw new SarvamError("no_credit");
-    if ([429, 500, 502, 503].includes(response.status)) throw new SarvamError("busy", String(response.status));
-    throw new SarvamError("refused", `app-runtime ${response.status}`);
-  }
+  if (!response.ok) throw failed(response.status, "app-runtime");
   const parsed = replySchema.safeParse(await response.json().catch(() => undefined));
   if (!parsed.success || !safeAddress(parsed.data.url)) throw new SarvamError("bad_reply", "practice");
   return { url: parsed.data.url, reference_id: parsed.data.reference_id };

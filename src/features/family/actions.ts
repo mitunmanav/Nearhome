@@ -7,12 +7,13 @@ import { z } from "zod";
 import { bucket } from "@/features/story/files";
 import { emptyFolder } from "@/features/story/folder";
 import { isLanguage } from "@/lib/languages";
+import { oneLine } from "@/lib/one-line";
 import { serverClient } from "@/lib/supabase/server";
 
 import { plainName } from "./names";
 import { myFamily } from "./queries";
 
-const name = z.string().trim().min(1).max(40);
+const name = oneLine(40);
 const language = z.string().refine(isLanguage);
 const familyInput = z.object({
   parent: name,
@@ -100,7 +101,7 @@ export async function changePerson(memberId: string, input: { name: string; call
 }
 
 export async function renameFamily(newName: string): Result {
-  const wanted = z.string().trim().min(1).max(60).safeParse(newName);
+  const wanted = oneLine(60).safeParse(newName);
   const family = await myFamily();
   if (!wanted.success || !family) return "Give the family a name.";
   const db = await serverClient();

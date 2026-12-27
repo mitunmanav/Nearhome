@@ -12,6 +12,8 @@ import type { Story } from "@/lib/supabase/types";
 import { unzipText } from "@/lib/unzip";
 import { LimitReached } from "@/lib/usage";
 
+import { jpeg, otherAsJpeg } from "./files";
+
 /** A small ZIP, made by hand, so that the test needs no tool. The sums that nobody reads are left at zero. */
 function zip(files: Record<string, string>, packed = true) {
   const parts: Buffer[] = [];
@@ -131,7 +133,7 @@ function setUp({ row = recipe() as Story | null, change = {} as Partial<RecipeSt
   const store: RecipeStore = {
     claim: async () => row,
     release: async () => void log.push("release"),
-    readPhoto: async () => new Blob(["photo"], { type: "image/jpeg" }),
+    readPhoto: async () => jpeg(),
     reserve: async () => void log.push("reserve"),
     saveJob: async (id) => void log.push(`job ${id}`),
     saveCards: async (result) => { log.push("cards"); saved.cards = result; },
@@ -161,6 +163,12 @@ function setUp({ row = recipe() as Story | null, change = {} as Partial<RecipeSt
 describe("from a photo to cards", () => {
   beforeEach(() => void vi.spyOn(console, "warn").mockImplementation(() => undefined));
   afterEach(() => vi.unstubAllGlobals());
+
+  it("notes and sends nothing when the file is no JPEG inside", async () => {
+    const all = setUp({ change: { readPhoto: async () => otherAsJpeg() } });
+    await workOnRecipe(all);
+    expect([all.log, all.saved.code, all.calls]).toEqual([["fail"], "photo_failed", []]);
+  });
 
   it("reads, sorts and translates", async () => {
     const all = setUp({ running: 2 });

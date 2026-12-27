@@ -71,22 +71,21 @@ describe("the shared reserve helper", () => {
     expect(log).toHaveBeenCalledWith(JSON.stringify({ event: "visitor_try_not_reserved", code: "P0001" }));
   });
 
-  it.each(products)("falls back to %s for %s when reserve_visit is missing", async (product, old) => {
-    rpc
-      .mockResolvedValueOnce({ data: null, error: { message: "Could not find the function public.reserve_visit", code: "PGRST202" } })
-      .mockResolvedValueOnce({ data: null, error: null });
-    await reserveVisit(product, request);
-    expect(rpc.mock.calls.map(([name]) => name)).toEqual(["reserve_visit", old]);
+  it.each(products)("notes %s only through reserve_visit, and never asks %s", async (product, old) => {
+    rpc.mockResolvedValue({ data: null, error: { message: "Could not find the function public.reserve_visit", code: "PGRST202" } });
+    await expect(reserveVisit(product, request)).rejects.toThrow("not reserved");
+    expect(rpc.mock.calls.map(([name]) => name)).toEqual(["reserve_visit"]);
+    expect(rpc.mock.calls.flat()).not.toContain(old);
   });
 
-  it("keeps the old limits working in the fallback", async () => {
-    rpc
-      .mockResolvedValueOnce({ data: null, error: { message: "function not found", code: "PGRST202" } })
-      .mockResolvedValueOnce({ data: null, error: { message: "limit_visitors", code: "P0001" } });
-    await expect(reserveVisit("voice", request)).rejects.toBeInstanceOf(PotEmpty);
+  it("lets nothing be paid when the limit can't be read", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "limit_visitors", code: "P0001" } });
+    const error = await reserveVisit("voice", request).then(() => null, (e) => e);
+    expect(error).not.toBeNull();
+    expect(error).not.toBeInstanceOf(PotEmpty);
   });
 
-  it("logs only a short code when neither function can reserve", async () => {
+  it("logs only a short code when the function can't reserve", async () => {
     rpc.mockResolvedValue({ data: null, error: { message: "function not found", code: "PGRST202" } });
     await expect(reserveVisit("questions", request)).rejects.toThrow("not reserved");
     expect(log).toHaveBeenCalledWith(JSON.stringify({ event: "visitor_questions_not_reserved", code: "PGRST202" }));

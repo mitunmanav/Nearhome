@@ -14,13 +14,38 @@ export class SarvamError extends Error {
   }
 }
 
-/** A `FormData` body goes out as a form, with its files. Anything else goes as JSON. */
-type Options = { method?: "GET" | "POST"; body?: unknown; timeoutMs?: number; tries?: number; headers?: Record<string, string> };
+/**
+ * What a bad answer means. 401 and 403 are about our key, never about what somebody sent, so the
+ * log names the problem and the visitor hears that this isn't open.
+ */
+export function failed(status: number, about: string): SarvamError {
+  if (status === 401 || status === 403) {
+    console.error(JSON.stringify({ event: "sarvam_key_refused", code: String(status) }));
+    return new SarvamError("no_key", `${about} ${status}`);
+  }
+  if (status === 402) return new SarvamError("no_credit");
+  if (status === 408 || status === 504) return new SarvamError("timeout", String(status));
+  if (status === 429 || status >= 500) return new SarvamError("busy", String(status));
+  return new SarvamError("refused", `${about} ${status}`);
+}
+
+/**
+ * A `FormData` body goes out as a form, with its files. Anything else goes as JSON.
+ * `free` says that sending the same request twice costs nothing.
+ */
+type Options = { method?: "GET" | "POST"; body?: unknown; timeoutMs?: number; tries?: number; headers?: Record<string, string>; free?: boolean };
+
+/** The connection never opened, so nothing can have arrived. */
+const neverSent = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"]);
+const neverLeft = (error: unknown) => {
+  const code = error instanceof Error && error.cause instanceof Object && "code" in error.cause ? error.cause.code : undefined;
+  return typeof code === "string" && neverSent.has(code);
+};
 
 export type SarvamRequest = <T>(path: string, reply: z.ZodType<T>, options?: Options) => Promise<T>;
 
 export function sarvamClient(key = process.env.SARVAM_API_KEY, fetcher: typeof fetch = fetch): SarvamRequest {
-  return async function request(path, reply, { method = "POST", body, timeoutMs = 20_000, tries = 3, headers = {} } = {}) {
+  return async function request(path, reply, { method = "POST", body, timeoutMs = 20_000, tries = 3, headers = {}, free = method === "GET" } = {}) {
     if (!key) throw new SarvamError("no_key");
     const isForm = body instanceof FormData;
 
@@ -35,7 +60,8 @@ export function sarvamClient(key = process.env.SARVAM_API_KEY, fetcher: typeof f
           cache: "no-store",
         });
       } catch (error) {
-        if (attempt < tries) {
+        // A lost answer doesn't mean a lost request. What may already have worked, and cost money, isn't sent again.
+        if (attempt < tries && (free || neverLeft(error))) {
           await pause(attempt);
           continue;
         }
@@ -47,13 +73,11 @@ export function sarvamClient(key = process.env.SARVAM_API_KEY, fetcher: typeof f
         if (!parsed.success) throw new SarvamError("bad_reply", path);
         return parsed.data;
       }
-      if (response.status === 402) throw new SarvamError("no_credit");
       if (retryable.has(response.status) && attempt < tries) {
         await pause(attempt, Number(response.headers.get("retry-after")));
         continue;
       }
-      if (retryable.has(response.status)) throw new SarvamError("busy", String(response.status));
-      throw new SarvamError("refused", `${path} ${response.status}`);
+      throw failed(response.status, path);
     }
   };
 }

@@ -109,6 +109,12 @@ describe("a signed address for practicing the call", () => {
     expect([response.status, await response.json()]).toEqual([400, { ok: false, problem: "refused" }]);
   });
 
+  it.each([401, 403])("is closed when Sarvam answers %i, because that is about our key", async (status) => {
+    vi.stubGlobal("fetch", fakeApps({ status }).fetcher);
+    const response = await ask();
+    expect([response.status, await response.json()]).toEqual([503, { ok: false, problem: "closed" }]);
+  });
+
   it("refuses a signed address on a wrong host, and never logs it", async () => {
     const url = "wss://call.sarvam.ai.evil.test/ws";
     const fake = fakeApps({ answer: { url, reference_id: "ref-1" } });

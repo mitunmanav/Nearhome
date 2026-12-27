@@ -41,7 +41,7 @@ export function Review({ story, cards, words, transcript, url, childName, teller
 
   const run = (action: () => Promise<string | undefined>) =>
     start(async () => {
-      const failed = await action();
+      const failed = await action().catch(() => "That didn't go through. Check the internet, then try again.");
       setProblem(failed ?? "");
       // Shows how things really are, and brings a fresh sound address if this page was open for long.
       if (failed) router.refresh();

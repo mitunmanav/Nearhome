@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 
+import { oneLine, tidyLine } from "@/lib/one-line";
 import { serverClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
 import { bucket } from "./files";
@@ -91,7 +92,7 @@ export async function takeOut(id: string): Result {
 }
 
 export async function renameStory(id: string, title: string): Result {
-  const name = z.string().trim().min(1).max(80).safeParse(title);
+  const name = oneLine(80).safeParse(title);
   if (!name.success) return "Give the story a name.";
   return change(id, { title: name.data });
 }
@@ -124,9 +125,8 @@ export async function skipCards(id: string, seconds: number): Result {
   revalidatePath("/home", "layout");
 }
 
-const lineOf = (most: number) => z.string().trim().min(1).max(most);
-const cardText = z.object({ id: z.uuid(), text: lineOf(2000), english: z.string().trim().max(2000) });
-const wordText = z.object({ id: z.uuid(), word: lineOf(60), romanised: z.string().trim().max(60), meaning: lineOf(120) });
+const cardText = z.object({ id: z.uuid(), text: z.string().trim().min(1).max(2000), english: z.string().trim().max(2000) });
+const wordText = z.object({ id: z.uuid(), word: oneLine(60), romanised: z.string().transform(tidyLine).pipe(z.string().max(60)), meaning: oneLine(120) });
 
 /** What a parent corrected on a card. It also answers the grandparent's "this sounds wrong". */
 export async function saveCardText(id: string, text: string, english: string): Result {

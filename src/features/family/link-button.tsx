@@ -21,7 +21,7 @@ export function LinkButton({ memberId, message, label, warning }: Props) {
   const make = () => {
     if (warning && !window.confirm(warning)) return;
     start(async () => {
-      const result = await makeLink(memberId);
+      const result = await makeLink(memberId).catch(() => ({ problem: "The link wasn't made. Check the internet, then try again." }));
       if ("problem" in result) return setProblem(result.problem);
       setProblem("");
       setUrl(new URL(result.path, window.location.origin).href);
@@ -29,8 +29,13 @@ export function LinkButton({ memberId, message, label, warning }: Props) {
   };
 
   const copy = async () => {
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
+    try {
+      await navigator.clipboard.writeText(url);
+      setProblem("");
+      setCopied(true);
+    } catch {
+      setProblem("This browser didn't copy it. Send it on WhatsApp instead.");
+    }
   };
 
   if (!url) {
@@ -60,6 +65,7 @@ export function LinkButton({ memberId, message, label, warning }: Props) {
         </Button>
       </div>
       <p className="mt-2 text-sm text-soft">Works for 7 days and opens on one phone only. Send it to nobody else.</p>
+      {problem && <Problem>{problem}</Problem>}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { mostPhotoBytes, recipeRequest, type RecipeProblem, type RecipeReply } f
 import { tryRecipe } from "@/features/recipe/try";
 import { reserveVisit } from "@/features/sample/reserve";
 import { supabaseIsSet } from "@/lib/env";
+import { fromOurPage } from "@/lib/from-our-page";
 import { readUpTo } from "@/lib/read-up-to";
 import { sarvamClient } from "@/lib/sarvam/client";
 
@@ -13,9 +14,7 @@ const no = (problem: RecipeProblem) => answer({ ok: false, problem });
 
 /** A visitor's photo of a recipe to cards, without an account. The photo is the body. Nothing is kept. */
 export async function POST(request: Request) {
-  // Another website must not be able to spend the visitors' pot. No header (an older browser) is let through.
-  const site = request.headers.get("sec-fetch-site");
-  if (site !== null && site !== "same-origin") return no("refused");
+  if (!fromOurPage(request)) return no("refused");
   // Checked first, so that a missing key doesn't use up the visitors' pot.
   if (!process.env.SARVAM_API_KEY || !supabaseIsSet) return no("closed");
   const asked = recipeRequest.safeParse({ language: new URL(request.url).searchParams.get("language"), type: request.headers.get("content-type") });

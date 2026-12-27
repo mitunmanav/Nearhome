@@ -13,6 +13,7 @@ import { inCall } from "@/features/call/steps";
 import { fetchServers } from "@/features/call/relay-list";
 import { useRoom } from "@/features/call/use-room";
 import { Hoop } from "@/ui/art/hoop";
+import { Place } from "@/ui/art/places";
 import { NaniPicture } from "@/ui/art/scenes";
 import { Button } from "@/ui/button";
 import { Qr } from "@/ui/qr";
@@ -21,7 +22,16 @@ import { child as meeraName, sampleQuestions, sampleStory, storyId, teller as na
 import { findMoreStory } from "./stories";
 
 /** Whose call it is. Both phones know it from the address, so both show the same two names. */
-type Family = { teller: string; child: string; story: { id: string; title: string }; drawAt: string; asks: string; search: string };
+type Family = {
+  teller: string;
+  child: string;
+  /** True when nobody's name is known here, so `teller` and `child` only say who does what. */
+  unnamed?: boolean;
+  story: { id: string; title: string };
+  drawAt: string;
+  asks: string;
+  search: string;
+};
 
 const crowFamily: Family = {
   teller: naniName,
@@ -32,7 +42,10 @@ const crowFamily: Family = {
   search: "",
 };
 
-/** `?story=` names another sample story, and `?mine` the visitor's own, which only its own browser knows. */
+/**
+ * `?story=` names another sample story, and `?mine` the visitor's own. Only the browser that keeps
+ * that story knows who told it, and the name goes nowhere else. So both phones do without names.
+ */
 export function familyOf(search: string): Family {
   const asked = new URLSearchParams(search);
   const more = findMoreStory(asked.get("story") ?? "");
@@ -46,8 +59,14 @@ export function familyOf(search: string): Family {
       search: `?story=${more.id}`,
     };
   }
-  return asked.has("mine") ? { ...crowFamily, drawAt: "/demo/mine/draw", asks: "" } : crowFamily;
+  if (!asked.has("mine")) return crowFamily;
+  return { teller: "the storyteller", child: "the child", unnamed: true, story: { id: "mine", title: "Your own story" }, drawAt: "/demo/mine/draw", asks: "", search: "?mine" };
 }
+
+const atStart = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
+/** For a third phone on the same line. It goes away by itself once the line is free. */
+const twoAlready = "Two phones are already on this call, and only two can talk. To make a call of your own, open Nearhome's front page and tell a story.";
 
 /** Made-up members, the same on every phone. */
 const meera = "00000000-0000-4000-8000-00000000c11d";
@@ -114,7 +133,9 @@ export function Phone({ room, side, openLine = tryLine, search = "" }: { room: s
       language: "en-IN",
       name: side === "family" ? teller : child,
       names: { [meera]: child, [nani]: teller },
-      invitation: `Open this and you are ${teller}, a grandmother in a sample story. Then I call you: ${address}`,
+      invitation: family.unnamed
+        ? `Open this on your phone. Then I call you, and you tell me how your story ends: ${address}`
+        : `Open this and you are ${teller}, a grandmother in a sample story. Then I call you: ${address}`,
       endings: [family.story],
       drawAt: family.drawAt,
     }),
@@ -139,18 +160,20 @@ export function Phone({ room, side, openLine = tryLine, search = "" }: { room: s
   return (
     <>
       <Incoming {...line} call={call} />
-      {side === "family" ? <Caller family={family} address={address} invitation={call.invitation ?? ""} here={here} onCall={line.room.call} /> : <Answerer family={family} />}
+      {side === "family" ? <Caller family={family} address={address} invitation={call.invitation ?? ""} here={here} taken={line.view.busyAt !== null} onCall={line.room.call} /> : <Answerer family={family} taken={line.view.busyAt !== null} />}
     </>
   );
 }
 
-function Caller({ family: { teller, child, drawAt }, address, invitation, here, onCall }: { family: Family; address: string; invitation: string; here: boolean; onCall: () => void }) {
+type CallerProps = { family: Family; address: string; invitation: string; here: boolean; taken: boolean; onCall: () => void };
+
+export function Caller({ family: { teller, child, unnamed, drawAt }, address, invitation, here, taken, onCall }: CallerProps) {
   const [copied, setCopied] = useState(false);
   const copy = () => void navigator.clipboard.writeText(address).then(() => setCopied(true), () => undefined);
   return (
     <div className="grid flex-1 content-start items-center gap-x-12 gap-y-6 md:grid-cols-2 md:pt-6">
       <div>
-        <h1 className="text-[2.3rem] leading-[1.05] md:text-5xl lg:text-6xl short:text-4xl">Call {teller} for real</h1>
+        <h1 className="text-[2.3rem] leading-[1.05] md:text-5xl lg:text-6xl short:text-4xl">{unnamed ? "Call for the ending" : `Call ${teller} for real`}</h1>
         <p className="mt-3 max-w-[44ch] text-lg text-soft">
           You need a second phone or computer. This one is {child}&apos;s, and the other one is {teller}&apos;s. Give it to somebody in another room, then call.
         </p>
@@ -159,14 +182,14 @@ function Caller({ family: { teller, child, drawAt }, address, invitation, here, 
             Call {teller}
           </Button>
           <p role="status" className="font-semibold">
-            {here ? `${teller}'s phone is ready.` : `Waiting for ${teller}'s phone. Open the code on it first.`}
+            {taken ? twoAlready : here ? `${atStart(teller)}'s phone is ready.` : `Waiting for ${teller}'s phone. Open the code on it first.`}
           </p>
         </div>
         <p className="mt-5 max-w-[52ch] text-sm text-soft">
           Your voices go from one phone straight to the other. Nobody else listens, and nothing is recorded. To connect, the two phones learn each other&apos;s internet address, so call only somebody you know.
         </p>
       </div>
-      <Panel title={`${teller}'s phone`} text="Scan this with its camera, or send the link.">
+      <Panel title={`${atStart(teller)}'s phone`} text="Scan this with its camera, or send the link.">
         <Qr text={address} label={`Code that opens ${teller}'s side of the call`} className="mx-auto w-[min(100%,17rem)] short:w-48" />
         <div className="flex flex-wrap items-center justify-center gap-2">
           <a
@@ -198,16 +221,16 @@ function Caller({ family: { teller, child, drawAt }, address, invitation, here, 
   );
 }
 
-function Answerer({ family: { teller, child, asks } }: { family: Family }) {
+export function Answerer({ family: { teller, child, unnamed, asks }, taken }: { family: Family; taken: boolean }) {
   // Browsers let a page make a sound only after a tap, so without one the phone can't ring.
   const [ready, setReady] = useState(false);
   return (
     <div className="grid flex-1 content-start items-center gap-x-12 gap-y-6 md:grid-cols-2 md:pt-6">
-      <Hoop className="mx-auto w-[min(60vw,30dvh)] md:order-2 md:w-[min(24rem,46dvh)] short:w-[min(16rem,60dvh)]"><NaniPicture /></Hoop>
+      <Hoop className="mx-auto w-[min(60vw,30dvh)] md:order-2 md:w-[min(24rem,46dvh)] short:w-[min(16rem,60dvh)]">{unnamed ? <Place name="roofs" /> : <NaniPicture />}</Hoop>
       <div>
         <h1 className="text-[2.3rem] leading-[1.05] md:text-5xl lg:text-6xl short:text-4xl">You are {teller} now</h1>
         <p className="mt-3 max-w-[44ch] text-lg text-soft">
-          {child} heard your story, but not the ending. Tell it on the phone, in your own words.{asks && ` No story in mind? ${asks}`}
+          {atStart(child)} heard your story, but not the ending. Tell it on the phone, in your own words.{asks && ` No story in mind? ${asks}`}
         </p>
         <div className="mt-6 flex flex-col items-start gap-3">
           {!ready && (
@@ -216,7 +239,7 @@ function Answerer({ family: { teller, child, asks } }: { family: Family }) {
             </Button>
           )}
           <p role="status" className="font-semibold">
-            {ready ? `Keep this page open. ${child} is about to call.` : "Tap this, so that the phone may make a sound."}
+            {taken ? twoAlready : ready ? `Keep this page open. ${atStart(child)} is about to call.` : "Tap this, so that the phone may make a sound."}
           </p>
         </div>
       </div>
