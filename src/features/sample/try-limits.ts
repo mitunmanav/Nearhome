@@ -9,6 +9,7 @@ import { isLanguage } from "@/lib/languages";
 
 /** Sarvam's direct call takes 30 seconds at most. Recorders stop a little late, so we stop early. */
 export const longestTrySeconds = 28;
+export const mostTrySeconds = 30;
 /** Room for a browser that records at a high quality, and far under the 4.5 MB that Vercel lets in. */
 export const mostBytes = 1_500_000;
 /** Half a minute of speech is about 400 letters. More would cost more to translate than was noted. */

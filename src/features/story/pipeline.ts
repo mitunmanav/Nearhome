@@ -4,6 +4,7 @@ import { englishByCard, sharedEnglish, type EnglishCard } from "@/lib/sarvam/eng
 import { readSpeechJob, startSpeechJob, type Transcript } from "@/lib/sarvam/speech";
 import { translate } from "@/lib/sarvam/translate";
 import type { Story } from "@/lib/supabase/types";
+import { soundSeconds } from "@/lib/sound/length";
 import { LimitReached } from "@/lib/usage";
 import { checkEnglish, usableEnglish } from "./english";
 import { ownWords } from "./own-words";
@@ -15,12 +16,17 @@ import { comparePlans, coversEnough, hasLatinLetter, isGoodPlan, joined, plainPl
  * Each step saves its result, so work can stop anywhere and carry on later.
  */
 
+/** Recorders stop at 10 minutes, but a phone that is busy with something else may stop up to a minute late. */
+export const mostStorySeconds = 660;
+
 export type StoryStore = {
   /** Returns nothing if another phone is already working on this story. */
   claim(): Promise<Story | null>;
   release(): Promise<void>;
   names(story: Story): Promise<string[]>;
   readAudio(story: Story): Promise<Blob>;
+  /** The measured length, so that the database notes the cost of what is really sent. */
+  saveLength(seconds: number): Promise<void>;
   /** Asked before every paid run. The database works out the cost and counts the tries. */
   reserve(story: Story): Promise<void>;
   saveJob(jobId: string): Promise<void>;
@@ -54,10 +60,16 @@ export async function workOnStory({ store, sarvam, budgetMs = 240_000, now = Dat
     let reserved = false;
 
     if (story.status === "uploaded") {
+      const sound = await store.readAudio(story);
+      const seconds = await soundSeconds(sound);
+      if (seconds === null) return await store.fail("length_unknown");
+      if (seconds > mostStorySeconds) return await store.fail("recording_too_long");
+      // Always written, also when it seems the same: the row may have changed since it was read.
+      await store.saveLength(seconds);
       await store.reserve(story);
       reserved = true;
       jobId = await startSpeechJob(sarvam, {
-        data: await store.readAudio(story),
+        data: sound,
         fileName: story.audio_path?.split("/").pop() ?? "recording",
         type: story.audio_type ?? "audio/webm",
         language: story.language,

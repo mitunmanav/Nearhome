@@ -8,6 +8,8 @@ import { mostBytes, tryReply, tryRequest } from "@/features/sample/try-limits";
 import { readUpTo } from "@/lib/read-up-to";
 import { sarvamClient } from "@/lib/sarvam/client";
 
+import { webm } from "./sounds";
+
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ serverClient: async () => ({ rpc }) }));
 vi.mock("@/lib/env", () => ({ supabaseIsSet: true }));
@@ -54,7 +56,7 @@ function fakeSarvam({ heard = { transcript: "…", language_code: "hi-IN", words
 }
 
 const visit = (sarvam: ReturnType<typeof sarvamClient>, change: Partial<Parameters<typeof tryStory>[0]> = {}) =>
-  tryStory({ sound: new Blob(["sound"], { type: "audio/webm" }), type: "audio/webm", language: "hi-IN", reserve: async () => {}, sarvam, ...change });
+  tryStory({ sound: webm(20), type: "audio/webm", language: "hi-IN", reserve: async () => {}, sarvam, ...change });
 
 describe("a visitor's story", () => {
   it("goes from recording to cards in one speech call, and holds back the ending", async () => {
@@ -207,7 +209,7 @@ describe("the address for visitors", () => {
 
   it("answers with cards after asking the database, and writes nothing down", async () => {
     vi.stubGlobal("fetch", fakeSarvam().fetcher);
-    const response = await post("sound");
+    const response = await post(webm(20));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ ok: true });
     expect(rpc.mock.calls).toEqual([["reserve_visit", { product: "try", visitor: null, gate: null }]]);
@@ -218,7 +220,7 @@ describe("the address for visitors", () => {
     const { calls, fetcher } = fakeSarvam();
     vi.stubGlobal("fetch", fetcher);
     rpc.mockResolvedValue(message === "function not found" ? { data: null, error: { message, code: "PGRST202" } } : { data: message, error: null });
-    const response = await post("sound");
+    const response = await post(webm(20));
     expect([response.status, await response.json()]).toEqual([status, { ok: false, problem }]);
     expect(calls).toEqual([]);
   });
@@ -232,7 +234,7 @@ describe("the address for visitors", () => {
 
   it("is closed without a key, and lets nobody keep the answer", async () => {
     vi.stubEnv("SARVAM_API_KEY", "");
-    const response = await post("sound");
+    const response = await post(webm(20));
     expect(rpc).not.toHaveBeenCalled();
     expect([response.status, response.headers.get("cache-control")]).toEqual([503, "no-store"]);
     expect(await response.json()).toEqual({ ok: false, problem: "closed" });
@@ -241,7 +243,7 @@ describe("the address for visitors", () => {
   it("answers 503 when the recording was heard and the cards were refused", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.stubGlobal("fetch", fakeSarvam({ status: { "/v2/chat/completions": 400 } }).fetcher);
-    const response = await post("sound");
+    const response = await post(webm(20));
     expect([response.status, await response.json()]).toEqual([503, { ok: false, problem: "no_cards" }]);
   });
 

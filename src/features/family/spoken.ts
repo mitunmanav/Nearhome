@@ -6,6 +6,8 @@ import { isLanguage, languages } from "@/lib/languages";
 
 /** Dictate takes 30 seconds at most, and recorders stop a little late. private.setup_cost_paise counts on it. */
 export const longestSetupSeconds = 25;
+/** What Dictate takes, and what is noted for each recording. */
+export const mostSetupSeconds = 30;
 /** Room for a browser that records at a high quality. */
 export const mostSetupBytes = 1_500_000;
 
@@ -19,7 +21,7 @@ export type SpokenNames = z.infer<typeof spokenNames>;
 
 export const setupReply = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true), names: spokenNames }),
-  z.object({ ok: z.literal(false), problem: z.enum(["closed", "enough", "unclear"]) }),
+  z.object({ ok: z.literal(false), problem: z.enum(["closed", "enough", "unclear", "length"]) }),
 ]);
 export type SetupReply = z.infer<typeof setupReply>;
 

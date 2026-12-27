@@ -9,6 +9,8 @@ import { sarvamClient } from "@/lib/sarvam/client";
 import { isCopyOf, nearlySame, sharedEnglish } from "@/lib/sarvam/english";
 import type { Transcript } from "@/lib/sarvam/speech";
 
+import { webm } from "./sounds";
+
 type Card = { card: number; original: string };
 
 const cardsOf = (content: string): Card[] =>
@@ -415,7 +417,7 @@ describe("a visitor's time limit for 105B's English", () => {
 
   const visit = (sarvam: ReturnType<typeof sarvamClient>, now: number) =>
     tryStory({
-      sound: new Blob(["sound"], { type: "audio/webm" }),
+      sound: webm(20),
       type: "audio/webm",
       language: "hi-IN",
       reserve: async () => {},

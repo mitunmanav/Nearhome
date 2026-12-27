@@ -17,6 +17,8 @@ const reasons: Record<string, string> = {
   speech_failed: "Sarvam couldn't read this recording.",
   speech_refused: "Sarvam couldn't read this recording.",
   nothing_heard: "No words were heard in this recording.",
+  length_unknown: "The length of this recording couldn't be read, so no cards were made. The story can be told again in Nearhome, and then the cards come.",
+  recording_too_long: "This recording is longer than 10 minutes, so no cards were made. Tell a long story in two parts, and each part gets its cards.",
 };
 
 /** The same for a recipe. */

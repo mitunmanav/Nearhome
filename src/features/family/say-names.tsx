@@ -15,6 +15,7 @@ const says = {
   closed: "Saying the names isn't possible right now. Type them below.",
   enough: "Saying the names has reached its limit for today. Type them below.",
   unclear: "The names weren't clear. Say them again, or type them below.",
+  length: "That recording couldn't be used. Say the names again in less than 25 seconds, or type them below.",
   blocked: "The microphone is off. Type the names below, or allow the microphone beside the web address.",
 };
 

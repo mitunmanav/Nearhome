@@ -30,6 +30,8 @@ export function supabaseStore(db: Db, storyId: string): StoryStore {
       if (error) throw error;
       return data;
     },
+    // The column holds 620 at most, and no zero.
+    saveLength: (seconds) => update({ duration_seconds: Math.min(Math.max(Math.round(seconds * 100) / 100, 0.01), 620) }),
     reserve: (story) => reserveUsage(db, story.id, "story"),
     saveJob: (jobId) => update({ speech_job_id: jobId, status: "transcribing", error_code: null }),
     async readTranscript(story) {

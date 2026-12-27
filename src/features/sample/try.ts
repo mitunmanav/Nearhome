@@ -2,8 +2,9 @@ import { extensionFor } from "@/features/record/format";
 import { makeCards, visitorWaitMs } from "@/features/story/pipeline";
 import { SarvamError, type SarvamRequest } from "@/lib/sarvam/client";
 import { hearShort, type SpokenWord } from "@/lib/sarvam/speech";
+import { soundSeconds } from "@/lib/sound/length";
 
-import { mostLetters, type StoryProblem, type TryReply } from "./try-limits";
+import { mostLetters, mostTrySeconds, type StoryProblem, type TryReply } from "./try-limits";
 
 /** The day's money for visitors, or for everyone, is used up. */
 export class PotEmpty extends Error {}
@@ -32,6 +33,10 @@ export async function tryStory({ sound, type, language, reserve, sarvam, started
   // Once the words are heard, a refusal says nothing about the recording.
   let wasHeard = false;
   try {
+    // The same price is noted for each try, so a longer recording, or one of unknown length, goes nowhere.
+    const seconds = await soundSeconds(sound);
+    if (seconds === null) return problem("refused");
+    if (seconds > mostTrySeconds) return problem("too_big");
     await reserve();
     const heardAt = now();
     const heard = await hearShort(sarvam, { data: sound, fileName: `story.${extensionFor(type)}`, language });

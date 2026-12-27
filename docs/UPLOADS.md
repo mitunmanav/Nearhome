@@ -28,6 +28,24 @@ The chosen file is stored as-is under `<family>/stories/<story>/recording.<ext>`
 canonical MIME type. It is not re-encoded on the phone. Limits are shown before the file picker
 opens. An invalid choice never replaces an existing valid draft or its story id.
 
+### How long a recording is
+
+Before a recording goes to Sarvam, the server measures it in the sound itself. `src/lib/sound`
+recognises the file by its first bytes and adds up what a player would play:
+
+| File | What is counted |
+| --- | --- |
+| WebM and Ogg (Opus, Vorbis) | Every packet. A recording made in Chrome names no length at all |
+| MP4 and M4A (AAC, Apple Lossless) | Every frame, in one piece or in fragments, and the times in the file |
+| MP3 | Every frame |
+| WAV | The bytes of sound that are there |
+
+A family's story of up to 10 minutes (and one more for a phone that stops late), and 30 seconds of a
+visitor's story or of names said aloud, go on. The measured length of a family's story is saved
+before its cost is noted. A longer sound, or one whose length can't be told, goes nowhere, and the
+person reads what to do. A message for grown-ups never goes to Sarvam, so there the length is only
+shown.
+
 ### Story or recipe saved on the phone after tapping Send
 
 A draft that was tapped to send stays in browser storage with its id. If the send fails because
@@ -53,7 +71,8 @@ A visitor can record, choose a file, or use Nani's sample recording (`public/sam
 Server safeguards in `POST /api/try`: non-empty body, `readUpTo` stops at 1,500,000 bytes,
 type and language allow-lists, the database reserves one visitor try inside the existing daily
 visitor and app spend pots before Sarvam is called, and Sarvam receives a single short-call
-request. The duration limit is checked in the browser; the server does not decode audio itself.
+request. The browser checks the duration limit. The server measures the length again in the sound
+itself (`src/lib/sound`), and sends nothing longer than 30 seconds or of unknown length.
 
 ### Recipe photo (`/recipes/new` and `/demo/recipe`)
 
@@ -182,12 +201,11 @@ revalidated.
   count as existing objects against a family's story/recipe quota once present.
 - **Imported audio is checked by MIME/extension, size and browser decode, not server-side content
   sniffing.** A crafted client could store arbitrary bytes under an allowed audio type/path up
-  to 8 MiB; Sarvam would later fail to transcribe them. It stays within the family's own quota.
+  to 8 MiB. It stays within the family's own quota, and nothing goes to Sarvam: the server first
+  measures the length, as the next section says.
 - **The demo duration window (5–28 s) is enforced in the browser.** The visitor route enforces
-  type, language, non-empty body, 1.5 MB cap and spend caps server-side, and Sarvam limits a
-  direct call to 30 seconds, but the route does not decode audio to reject a 1-second or 29-second
-  file. A shorter or slightly longer visitor file cannot exceed the reserved visitor cost or store
-  anything.
+  type, language, non-empty body, 1.5 MB cap, spend caps and at most 30 measured seconds. A
+  shorter file cannot exceed the reserved visitor cost or store anything.
 - **HEIC/HEIF decoding depends on the browser.** The phone must be able to decode the chosen
   image; if not, the screen asks for another photo. Very dense or noisy pages can hit the 2 MiB
   floor and be refused rather than destroying the writing.

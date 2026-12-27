@@ -6,6 +6,8 @@ import { sarvamClient } from "@/lib/sarvam/client";
 import type { Story } from "@/lib/supabase/types";
 import { isLimit, LimitReached } from "@/lib/usage";
 
+import { wav } from "./sounds";
+
 const words = "एक कौआ था। उसे बहुत प्यास लगी थी। फिर पानी ऊपर आ गया।".split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 }));
 const plan = {
   title: "The thirsty crow",
@@ -28,7 +30,8 @@ function fakeStore(row: Story | null, change: Partial<StoryStore> = {}) {
     claim: async () => row,
     release: async () => void log.push("release"),
     names: async () => ["Meera", "Nani"],
-    readAudio: async () => new Blob(["audio"]),
+    readAudio: async () => wav(60),
+    saveLength: async () => undefined,
     reserve: async () => void log.push("reserve"),
     saveJob: async (id) => void log.push(`job ${id}`),
     readTranscript: async () => ({ text: "…", words }),

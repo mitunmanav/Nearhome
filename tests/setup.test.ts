@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/setup/names/route";
 import { mostSetupBytes, readNames, spokenRules } from "@/features/family/spoken";
 
+import { webm } from "./sounds";
+
 const { rpc, user } = vi.hoisted(() => ({ rpc: vi.fn(), user: { now: null as { id: string; isGuest: boolean } | null } }));
 vi.mock("@/lib/supabase/server", () => ({ serverClient: async () => ({ rpc }), currentUser: async () => user.now }));
 vi.mock("@/lib/env", () => ({ supabaseIsSet: true }));
@@ -27,7 +29,7 @@ describe("names said aloud", () => {
 describe("the request", () => {
   const sent: FormData[] = [];
   let reply = () => Response.json({ output: { text: '{"child":"Meera"}' } });
-  const ask = (body: BodyInit = "sound", type = "audio/webm;codecs=opus") => POST(new Request("https://x.test", { method: "POST", headers: { "content-type": type }, body }));
+  const ask = (body: BodyInit = webm(8), type = "audio/webm;codecs=opus") => POST(new Request("https://x.test", { method: "POST", headers: { "content-type": type }, body }));
 
   beforeEach(() => {
     sent.length = 0;

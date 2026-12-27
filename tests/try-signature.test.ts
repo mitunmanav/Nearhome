@@ -7,6 +7,8 @@ import { checkStory } from "@/features/sample/signed";
 import { tryReply } from "@/features/sample/try-limits";
 import { sarvamClient } from "@/lib/sarvam/client";
 
+import { webm } from "./sounds";
+
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ serverClient: async () => ({ rpc }) }));
 vi.mock("@/lib/env", () => ({ supabaseIsSet: true }));
@@ -42,7 +44,7 @@ describe("the signature on a visitor's story", () => {
 
   it("is added next to the story by the visitor's address", async () => {
     vi.stubGlobal("fetch", fakeSarvam().fetcher);
-    const response = await POST(new Request("https://test/api/try?language=hi-IN", { method: "POST", headers: { "content-type": "audio/webm" }, body: "sound" }));
+    const response = await POST(new Request("https://test/api/try?language=hi-IN", { method: "POST", headers: { "content-type": "audio/webm" }, body: webm(20) }));
     expect(response.status).toBe(200);
     const reply = tryReply.parse(await response.json());
     expect(reply.ok).toBe(true);
