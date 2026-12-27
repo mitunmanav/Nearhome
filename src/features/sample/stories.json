@@ -36,7 +36,7 @@
     "cards": [
       { "original": "একটা পুকুরে এক কচ্ছপ থাকত। সে খুব কথা বলত।", "english": "A tortoise lived in a pond. He talked all the time." },
       { "original": "দুটো রাজহাঁস ছিল কচ্ছপের বন্ধু।", "english": "Two swans were the tortoise's friends." },
-      { "original": "গরমে পুকুরের জল শুকিয়ে গেল।", "english": "In the hot summer, the water in the pond dried up." },
+      { "original": "গরমে পুকুরের জল শুকিয়ে গেল।", "english": "In the heat, the water in the pond dried up." },
       { "original": "রাজহাঁসেরা একটা লাঠি এনে বলল, “মাঝখানটা কামড়ে ধরো, মুখ খুলো না!”", "english": "The swans brought a stick and said, “Bite the middle, and don't open your mouth!”" },
       { "original": "কচ্ছপকে নিয়ে রাজহাঁসেরা উড়ে চলল। নিচে লোকেরা চিৎকার করে উঠল।", "english": "The swans flew off with the tortoise. Down below, people began to shout." }
     ],
@@ -89,7 +89,7 @@
       { "original": "ఒక పాత ఊరిలో ఎలుకలు హాయిగా ఉండేవి.", "english": "Some mice lived happily in an old village." },
       { "original": "ఒక రోజు ఏనుగులు నీళ్ళ కోసం ఆ దారిలో వచ్చాయి.", "english": "One day elephants came that way, looking for water." },
       { "original": "చిన్న ఎలుక ఏనుగులను అడిగింది, “దయచేసి వేరే దారిలో వెళ్తారా?”", "english": "A little mouse asked the elephants, “Please, could you take another path?”" },
-      { "original": "పెద్ద ఏనుగు ఒప్పుకుంది. ఎలుక అంది, “ఒక రోజు మేమూ మీకు సాయం చేస్తాం!”", "english": "The biggest elephant agreed. The mouse said, “One day we will help you too!”" },
+      { "original": "పెద్ద ఏనుగు ఒప్పుకుంది. ఎలుక అంది, “ఒక రోజు మేమూ మీకు సాయం చేస్తాం!”", "english": "The big elephant agreed. The mouse said, “One day we will help you too!”" },
       { "original": "కొన్నాళ్ళకు ఏనుగులు పెద్ద వలల్లో చిక్కుకున్నాయి.", "english": "Some time later, the elephants were caught in big nets." }
     ],
     "words": [
@@ -113,10 +113,10 @@
     "english": "The tiger, the traveller and the jackal",
     "cards": [
       { "original": "એક વાઘ પાંજરામાં પુરાયેલો હતો.", "english": "A tiger was locked in a cage." },
-      { "original": "વાઘે એક મુસાફરને કહ્યું, “મને બહાર કાઢો ને!”", "english": "The tiger said to a man walking by, “Please let me out!”" },
-      { "original": "મુસાફરને વાઘની દયા આવી. તેણે પાંજરું ખોલ્યું.", "english": "The man felt sorry for the tiger. He opened the cage." },
-      { "original": "વાઘ કૂદીને બહાર આવ્યો ને મુસાફરને બોલ્યો, “હવે હું તને ખાઈશ!”", "english": "The tiger jumped out and said to the man, “Now I will eat you!”" },
-      { "original": "ત્યાં એક શિયાળ આવ્યું. તેણે વાઘને પૂછ્યું, “તમે આવડા મોટા, આ પાંજરામાં કેવી રીતે માયા?”", "english": "Then a jackal came by. He asked the tiger, “You are so big. How did you fit in that cage?”" }
+      { "original": "વાઘે એક મુસાફરને કહ્યું, “મને બહાર કાઢો ને!”", "english": "The tiger said to a traveller, “Please let me out!”" },
+      { "original": "મુસાફરને વાઘની દયા આવી. તેણે પાંજરું ખોલ્યું.", "english": "The traveller felt sorry for the tiger. He opened the cage." },
+      { "original": "વાઘ કૂદીને બહાર આવ્યો ને મુસાફરને બોલ્યો, “હવે હું તને ખાઈશ!”", "english": "The tiger jumped out and said to the traveller, “Now I will eat you!”" },
+      { "original": "ત્યાં એક શિયાળ આવ્યું. તેણે વાઘને પૂછ્યું, “તમે આવડા મોટા, આ પાંજરામાં કેવી રીતે માયા?”", "english": "Then a jackal came by. He asked the tiger, “You are so big. How did you fit in this cage?”" }
     ],
     "words": [
       { "word": "વાઘ", "romanised": "vaagh", "meaning": "tiger" },

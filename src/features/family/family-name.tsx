@@ -68,7 +68,7 @@ export function DeleteFamily({ name, guest = false, remove = deleteFamily }: { n
       {open && (
         <form onSubmit={submit} className="animate-arrive mt-2 flex max-w-xl flex-col gap-4 rounded-3xl border-2 border-alarm p-5">
           <p>
-            Every recording, drawing, recipe, question and name in this family is deleted, for everyone, and every phone is out. It can&apos;t be brought back, and nobody keeps a copy of the voices.
+            Every recording, drawing, recipe, question and name in this family is deleted, for everyone, and every phone is out. It can&apos;t be brought back. Nearhome keeps no copy of the voices. What Sarvam still holds goes by its own rules.
           </p>
           <p className="text-soft">
             {guest

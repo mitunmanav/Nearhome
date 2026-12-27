@@ -147,7 +147,7 @@ Code: `src/features/sample`. Its pages show the real screens with sample data, s
 **A visitor's own story**, at `/demo/try`:
 
 1. The page says what happens to the recording. The microphone starts only after "I'm a grown-up and I agree". It stops by itself after 28 seconds.
-2. "Make my cards" sends the sound as the body of one `POST /api/try`. The server takes three sound types and at most 1.5 MB, and stops reading after that.
+2. "Make my cards" sends the sound as the body of one `POST /api/try`. The server takes five sound types (WebM, MP4, Ogg, MP3 and WAV) and at most 1.5 MB, and stops reading after that.
 3. The server asks `reserve_visitor_try`. Only after a yes does it call Sarvam: direct speech to text, then the same `makeCards` as for families.
 4. The cards come back in the answer. Nothing is written to the database, to files or to logs. The story, its recording and its drawing stay in the browser, under `nearhome-my-story` and `nearhome-sample`. The visitor's own path carries them through `/demo/mine/story`, `bedtime`, `call` and `draw`, and into `/demo/book`, where the story comes first and "Take my story out" removes the story, its sound and its drawing. "Use Nani's sample recording" loads `public/sample/try-nani.mp3`, which ends before the ending. A story made from it is marked with `sampleVoice`, and then the book leaves out the sample crow, because it is the same story.
 
@@ -174,7 +174,7 @@ Pages call features, features call lib. Never the other way.
 | --- | --- | --- |
 | `/` | Anyone | Front page |
 | `/demo`, and `bedtime`, `story`, `call`, `draw`, `book` under it | Anyone | The sample family, step by step |
-| `/demo/mine`, and `bedtime`, `story`, `call`, `draw` under it | Anyone with a story in this browser | The visitor's own story, step by step, with the family book at `/demo/book` |
+| `/demo/mine/bedtime`, `/story`, `/call`, `/draw` | Anyone with a story in this browser | The visitor's own story, step by step, with the family book at `/demo/book` |
 | `/demo/try` | Anyone | Turn half a minute of your own story into cards and keep the story in this browser |
 | `/demo/grown-ups` | Anyone | The sample of "For grown-ups". Linked from the front page and `/demo` |
 | `/demo/recipe/<id>` | Anyone | One of six sample recipes as cooking cards |

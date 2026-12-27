@@ -101,7 +101,7 @@ To run it on your computer, copy `.env.example` to `.env.local`, fill it in, and
 
 `NEARHOME_SECRET` is server only: 32 or more random characters. It guards the demo's visitor limits so a copied public database key can't empty the pot. On Windows, run `npm run secret` to make one; it copies it to the clipboard without printing it and prints only the safe `Gate hash` line. Paste it into Vercel as `NEARHOME_SECRET`, for Production, and into `.env.local` for local runs. Never give it a `NEXT_PUBLIC_` name.
 
-### Settings for the English voice, the questions and the practice call
+### Settings for the questions and the practice call
 
 These five are optional. When one is missing, its button is hidden and the rest of the app works. Add them in Vercel, and in `.env.local` for local runs. Never give any a `NEXT_PUBLIC_` name.
 

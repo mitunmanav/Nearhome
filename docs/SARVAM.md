@@ -2,7 +2,7 @@
 
 Only the server calls Sarvam. Code is in `src/lib/sarvam`, one file for each product, with plain web requests. Every answer is checked with Zod before use.
 
-Facts below come from Sarvam's docs, read on Dec 25, 2026. The direct speech call and Bulbul have answered real requests since then. The first real story, 33 seconds of Tamil on the same day, went through the batch job, 105B's plan, Translate and the check by Prism. Document AI has run for real on a visitor's recipe. Gemma and Dictate haven't run for real. Their shapes come from the docs alone.
+Facts below come from Sarvam's docs, read on Dec 25, 2026. The direct speech call and Bulbul have answered real requests since then. The first real story, 33 seconds of Tamil on the same day, went through the batch job, 105B's plan, Translate and the check by Prism. On Dec 27, 2026, the story check (Prism), the described drawing (Token Factory) and recipes (Document AI) answered for real on the live site. Only names said aloud (Dictate) and real handwriting haven't: the shape of Dictate's answer comes from the docs alone.
 
 ## In the app now
 
@@ -53,7 +53,7 @@ The prompt for 105B is in `src/features/story/plan.ts`, for a story's English in
 
 For a story, 105B is asked for the fields in the system prompt as well as in the JSON shape: the title, `ending_starts_at`, 3 to 5 cards that cover every event, and 3 useful everyday words. The shape has no `minItems` or `maxItems`, and a story plan is limited to 2,048 tokens. When the first plan has no usable cards or words, or the reply is `bad_reply`, 105B is asked once more and the better plan is used.
 
-On Dec 26, 2026, a test of 45 real calls tried three ways of asking across 3 stories and 3 runs:
+On Dec 26, 2026, a test with real calls compared three ways of asking. The table shows 9 answers for each way. How many calls were made in all isn't certain.
 
 | Way of asking | At least one usable card | 3 usable words |
 | --- | --- | --- |

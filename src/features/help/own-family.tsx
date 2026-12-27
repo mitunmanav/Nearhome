@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-/** The ten steps for a family, closed at first, and opened by an address that points inside. */
+/** The nine steps for a family, closed at first, and opened by an address that points inside. */
 export function OwnFamily({ count, children }: { count: number; children: ReactNode }) {
   const box = useRef<HTMLDetailsElement>(null);
 

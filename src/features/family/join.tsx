@@ -8,8 +8,8 @@ import { Button } from "@/ui/button";
 import { Problem } from "@/ui/layout";
 import { enterAsGuest } from "./guest";
 
-const problems: Record<string, string> = {
-  link_not_valid: "This link was replaced by a newer one. Ask your family for the new link.",
+export const joinProblems: Record<string, string> = {
+  link_not_valid: "This link doesn't work any more. It may have been replaced or switched off. Ask your family for a new link.",
   link_already_used: "This link already opened on another phone. Ask your family for a new link.",
   link_expired: "This link is older than 7 days. Ask your family for a new link.",
   already_in_family: "This phone already belongs to someone in this family. Open the link on the other person's phone.",
@@ -40,7 +40,7 @@ export function Join({ token, label, busyLabel }: { token: string; label: string
     })();
     if (!code) return;
     setBusy(false);
-    setProblem(problems[code] ?? "It didn't open. Check your internet, then try again.");
+    setProblem(joinProblems[code] ?? "It didn't open. Check your internet, then try again.");
   }
 
   return (

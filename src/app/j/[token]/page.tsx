@@ -34,7 +34,7 @@ export default async function OpenLink({ params }: PageProps<"/j/[token]">) {
     return (
       <Page place="pond">
         <h1 className="text-4xl md:text-5xl">This link has stopped working</h1>
-        <p className="mt-3 text-lg text-soft">It may be older than 7 days, or a newer one was made. Ask your family to send a new link.</p>
+        <p className="mt-3 text-lg text-soft">It may be older than 7 days, replaced by a newer one, switched off, or already open on another phone. Ask your family to send a new link.</p>
       </Page>
     );
   }

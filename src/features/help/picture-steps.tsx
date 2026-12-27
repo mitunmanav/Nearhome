@@ -16,7 +16,7 @@ const pictures = [
   <BookPicture key="book" />,
 ];
 
-/** The sample story in five pictures, above the ten steps for a family of your own. */
+/** The sample story in five pictures, above the nine steps for a family of your own. */
 export function PictureSteps() {
   return (
     <ol className="flex flex-col gap-4">

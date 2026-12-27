@@ -253,14 +253,14 @@ try {
   console.log("\n2. Visitor recipe upload (/demo/recipe)");
   await page.goto("/demo/recipe");
   const recipeText = await page.eval("document.body.innerText");
-  check("recipe limits are shown before choosing a photo", /JPEG, PNG, WebP or HEIC, up to 12 MB/.test(recipeText));
+  check("recipe limits are shown before choosing a photo", /JPEG, PNG or WebP, up to 12 MB/.test(recipeText));
   check("camera and existing-photo choices both exist", await page.eval('document.querySelectorAll(\'input[type="file"]\').length === 2 && document.querySelectorAll(\'input[type="file"][capture="environment"]\').length === 1'));
   const choose = 'input[type="file"]:not([capture])';
   await page.pick(choose, files.bigJpg);
   check("too large photo is refused before decode", await page.waitFor("larger than 12 MB"));
   check("no recipe preview after a failed choice", (await page.eval('document.querySelectorAll(\'img[alt="Your recipe"]\').length')) === 0);
   await page.pick(choose, files.notes);
-  check("unsupported photo type is refused before decode", await page.waitFor("Choose a photo file: JPEG, PNG, WebP or HEIC"));
+  check("unsupported photo type is refused before decode", await page.waitFor("Choose a photo file: JPEG, PNG or WebP."));
   await page.pick(choose, files.emptyJpg);
   check("empty photo is refused", await page.waitFor("That file is empty"));
   await page.pick(choose, files.validJpg);

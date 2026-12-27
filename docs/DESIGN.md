@@ -6,7 +6,7 @@ The line draws itself, and stops before it closes. The gap is the ending. Only a
 
 ## One thread through the screens
 
-Kids mode reads as one story thread, never a menu of features: story, bedtime, "And then?", the call, the drawing, the family book. The front page shows these as five patches in that order, and only the call and the drawing get large pictures, because they are the two big moments. In the sample family, each thing a visitor can try for real sits in the step it belongs to: their own story with bedtime, a real call with the call, a recipe with the family book. In the child's room the newest story carries its one next step, from what is saved: ask the grandparent, then draw the ending, then see it in the family book. A call is not saved for a story, so it is never a step there.
+Kids mode reads as one story thread, never a menu of features: story, bedtime, "And then?", the call, the drawing, the family book. The front page shows this as four patches in that order: record a story, listen at bedtime, call for the ending, draw it together. In the sample family, each thing a visitor can try for real sits in the step it belongs to: their own story with bedtime, a real call with the call, a recipe with the family book. In the child's room the newest story carries its one next step, from what is saved: ask the grandparent, then draw the ending, then see it in the family book. A call is not saved for a story, so it is never a step there.
 
 "For grown-ups" is the second mode. It gets one line on the front page and one under the steps of the sample family, each linking to `/demo/grown-ups`, so the children's story keeps the page.
 
