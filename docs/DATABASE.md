@@ -23,7 +23,7 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | `teasers` | "For grown-ups": up to 20 seconds of a grandparent's voice for the parents. Teller, file path, length, when it was sent and when a parent heard it. No words |
 | `call_plans` | A parent's promise to call a grandparent at one moment (`timestamptz`), maybe for a teaser, and when it was cancelled |
 | `good_times` | Parts of a grandparent's day when they are usually free (`morning`, `afternoon`, `evening`), and their time zone |
-| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent. For the extras, a day and owner: 10 checks, 5 drawings, 3 recipes. For spoken setup: 5 a day for one parent, ₹6 for all of them. 8 people in a family. Recorded questions: 5 that wait in a family, 10 for one story. Teasers: 5 a day for one grandparent. The visitor gate: `gate_hash` (null until set), ₹60 a day for unproven visitors, a burst of 25 uses in 10 minutes, 80 uses in 24 hours for one visitor, and a lasting budget of ₹1,00,00,000 from `budget_from` |
+| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent. For the extras, a day and owner: 10 checks, 5 drawings, 3 recipes. For spoken setup: 5 a day for one parent, ₹6 for all of them. 8 people in a family. Recorded questions: 5 that wait in a family, 10 for one story. Teasers: 5 a day for one grandparent. The visitor gate: `gate_hash` (null until set), ₹4 a day for unproven visitors (₹60 before `20261227160000_small_rules.sql`), a burst of 25 uses in 10 minutes, 80 uses in 24 hours for one visitor, and a lasting budget of ₹1,00,00,000 from `budget_from` |
 | `private.visits` | One row for each allowed visitor use: the daily visitor key, the product and the time. No internet address. Kept for at most two days |
 | `private.pauses` | A visitor key, the time its pause ends and how many pauses it had that day. Kept for at most two days |
 | `private.unproven_uses` | Which `public.usage_events` rows came from a missing or wrong gate, so the small unproven pot can be counted |
@@ -116,6 +116,7 @@ A visitor who is not signed in can do three things: look up a private link with 
 Work that needs more rights lives in the `private` schema, which the API does not expose. Thin functions in `public` call it.
 
 - `create_family`, `create_invite`, `peek_invite`, `accept_invite`
+  - `peek_invite` shows the names of a link until it is opened, and after that only to the phone that opened it
 - `add_person`: a child or a grandparent, never a parent. Two phones take turns, so the cap holds
 - `cancel_invite(target_member)`: switches off a link that nobody opened
 - `sign_out_phone(target_member)`: takes the phone and all links away. Not for a parent
@@ -133,12 +134,12 @@ Work that needs more rights lives in the `private` schema, which the API does no
 - `set_drawing_consent(kid, agreed)`, and `may_describe(drawing)` to ask it
 - `reserve_visit(product, visitor, gate)`: call it before any visitor's paid use. `product` is `try`, `recipe`, `voice`, `questions` or `practice`, with the same cost and units as before (₹2, ₹4.71, ₹1.42, ₹3, ₹8.26). `visitor` is the server's 32-hex daily key and `gate` is the server's gate key; the address itself is never sent or stored. It answers `ok`, `limit_visitors`, `limit_app`, `limit_budget` or `limit_pause`, and raises `unknown_product` for anything else. It writes a usage row and a visit only for `ok`
   - With the right gate and a 32-hex visitor, a running pause answers `limit_pause`. 25 uses in 10 minutes write a 30 minute pause, doubling for each further pause that day, up to 6 hours. 80 uses in 24 hours write a pause until the next midnight in India
-  - With a missing or wrong gate, the use is unproven. All unproven uses together share ₹60 a day inside the visitors' pot, then `limit_visitors`, and they can never write a pause
+  - With a missing or wrong gate, the use is unproven. All unproven uses together share ₹4 a day (₹60 before `20261227160000_small_rules.sql`) once `gate_hash` is set, inside the visitors' pot, then `limit_visitors`, and they can never write a pause
   - Then the visitors' pot (₹20 a day), the app's day (₹60) and the lasting budget (₹1,00,00,000 from `budget_from`) are checked
   - Each call deletes at most 200 visits and 200 pauses older than two days. `private.limits.gate_hash` is the sha256 hex of the server's gate key, made from `NEARHOME_SECRET`; `private.gate_ok(text)` checks it without saying why not
 - The five old functions `reserve_visitor_try`, `reserve_visitor_recipe`, `reserve_visitor_voice`, `reserve_visitor_questions` and `reserve_visitor_practice` (public and private) are closed by `20261227140100_guard_close.sql`, which is applied only after the new site is live.
 
-**A copied public key can't empty the pot.** Without the server's `NEARHOME_SECRET`, a caller can only use the small unproven pot (₹60 a day by default). It costs no money without our server, because only our server can call Sarvam, and the sample family keeps working. With the gate, one visitor's burst gets a pause and another visitor can still go on.
+**A copied public key can't empty the pot.** Without the server's `NEARHOME_SECRET`, a caller can only use the small unproven pot (₹4 of the visitors' ₹20 a day, once `20261227160000_small_rules.sql` is applied). It costs no money without our server, because only our server can call Sarvam, and the sample family keeps working. With the gate, one visitor's burst gets a pause and another visitor can still go on.
 
 **The caller never says what something costs.** Any signed-in person can call these functions by hand, so `reserve_usage` finds the item, checks who is asking and works out the cost itself. For a new paid product, add a branch to its `case`, and the product's name to `types.ts`.
 

@@ -1521,6 +1521,59 @@ select t.check(not t.can_open(t.get('questionG')), 'another grandparent cannot o
 select t.check(t.can_open(t.get('famG') || '/stories/aaaaaaaa-2222-2222-2222-222222222222/recipe.jpg'), 'another grandparent opens the family recipe photo');
 select t.check(t.can_open(t.get('cutG')), 'another grandparent opens the approved bedtime copy');
 
+-- 9. A private link shows names until it is opened, and then only to the phone that opened it
+reset role;
+insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000e8'), ('00000000-0000-0000-0000-0000000000e9');
+set role authenticated;
+select t.login('b1');
+select t.keep('gp3', t.add('grandparent', 'Leela', 'Nani', 'hi-IN', 'famG')::text);
+select t.keep('linkGp3', public.create_invite(t.get('gp3')::uuid));
+select t.login('e9', true);
+select t.check(public.peek_invite(t.get('linkGp3')) ->> 'name' = 'Leela', 'an unopened link shows its names');
+select t.login('e8', true);
+select public.accept_invite(t.get('linkGp3'));
+select t.check(public.peek_invite(t.get('linkGp3')) ->> 'name' = 'Leela', 'the phone that opened a link still sees its names');
+select t.login('e9', true);
+select t.check(public.peek_invite(t.get('linkGp3')) is null, 'an opened link shows nothing to another phone');
+set role anon;
+select set_config('request.jwt.claims', '', false);
+select t.check(public.peek_invite(t.get('linkGp3')) is null, 'an opened link shows nothing without a session');
+
+-- 10. A recording comes from the teller of the story or from a parent
+set role authenticated;
+select t.login('a2', true);
+select t.story('aaaaaaaa-3333-3333-3333-333333333333', 'famG', 'gp1');
+select t.story('aaaaaaaa-4444-4444-4444-444444444444', 'famG', 'gp1');
+select t.login('a4', true);
+select t.refused($$select t.send(t.get('famG') || '/stories/aaaaaaaa-3333-3333-3333-333333333333/recording.webm')$$, 'recording for another grandparent''s story', 'row-level security');
+select t.login('a2', true);
+select t.send(t.get('famG') || '/stories/aaaaaaaa-3333-3333-3333-333333333333/recording.webm');
+select t.login('b1');
+select t.send(t.get('famG') || '/stories/aaaaaaaa-4444-4444-4444-444444444444/recording.webm');
+select t.check((select count(*) from storage.objects where name like '%/recording.webm' and name like '%aaaaaaaa-3333%' or name like '%aaaaaaaa-4444%') = 2, 'teller and parent add recordings');
+
+-- 11. With the gate set, uses without it leave the visitors' pot nearly whole. Without a gate the pot alone counts.
+reset role;
+select t.clear_guard();
+update private.limits set gate_hash = t.gate('test-gate-key'), unproven_paise_per_day = default, visitor_paise_per_day = 2000,
+  app_paise_per_day = 6000, budget_paise = 1000000000, burst_uses = 25, uses_per_visitor_per_day = 80;
+set role anon;
+do $$ begin
+  for i in 1..30 loop perform public.reserve_visit('try', null, null); end loop;
+end $$;
+reset role;
+select t.check((select sum(cost_paise) from public.usage_events where product = 'visitor') = 400, 'uses without the gate share four rupees');
+set role anon;
+select t.check(public.reserve_visit('practice', repeat('9', 32), 'test-gate-key') = 'ok', 'a visitor still goes on');
+reset role;
+select t.clear_guard();
+update private.limits set gate_hash = null;
+set role anon;
+do $$ begin
+  for i in 1..10 loop perform t.check(public.reserve_visit('try', null, null) = 'ok', 'a copy without a gate uses the whole pot'); end loop;
+end $$;
+select t.check(public.reserve_visit('try', null, null) = 'limit_visitors', 'a copy without a gate stops at the pot');
+
 reset role;
 update private.limits set family_storage_bytes = 100000000, app_storage_bytes = 800000000;
 drop schema t cascade;
