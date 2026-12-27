@@ -56,6 +56,10 @@ New families need no email and no mail service. They use Supabase's anonymous si
 - Supabase needs your own mail service before it lets you change mail text on a free plan.
 - Supabase sends one mail a minute to a person, and has an hourly limit that you can raise once your mail service is connected.
 
+## Known warnings
+
+`npm audit` names `speaker`, which comes with `@sarvam/voice-agents-sdk` as an optional package. It plays sound in Node. We load only the package's `browser` part, and only in the visitor's browser when a practice call starts. That part never asks for `speaker`, and neither the browser files nor the server files of a build hold it. `tests/voice-package.test.ts` checks the first half. So keep the version: the practice call depends on it.
+
 ## When something is wrong
 
 | You see | Look at |
@@ -70,4 +74,5 @@ New families need no email and no mail service. They use Supabase's anonymous si
 | "Trying your own story isn't open" on `/demo/try` | `SARVAM_API_KEY`, credit at Sarvam, and the newest database change. In Vercel's logs, look for `visitor_try_not_reserved` or `visitor_try_failed` |
 | "Trying a recipe isn't open" on `/demo/recipe` | The same. Look for `visitor_recipe_not_reserved` or `visitor_recipe_failed` |
 | "Visitors have used up today's tries" | Nothing is wrong. The pot is `visitor_paise_per_day` in `private.limits` |
+| "isn't open right now", "Cards will be made once Sarvam is connected", though the key is set | Sarvam refused the key. Look for `sarvam_key_refused` in Vercel's logs, then make a new key |
 | Cards never finish | Vercel's logs. Look for `story_work_failed` |
