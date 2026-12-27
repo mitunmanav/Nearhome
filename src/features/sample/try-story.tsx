@@ -238,7 +238,7 @@ export function TryStory() {
                 {(!problem || worthAnother.includes(problem)) && (
                   <>
                     <Button onClick={send} disabled={checking} className="min-h-16 text-xl">
-                      {problem && problem !== "sample" ? "Try again" : makeCardsLabel}
+                      {problem ? "Try again" : makeCardsLabel}
                     </Button>
                     {offersSample.includes(problem) && (
                       <Button look="plain" onClick={() => void takeSample()} disabled={checking}>
@@ -248,8 +248,8 @@ export function TryStory() {
                   </>
                 )}
                 {problem && <SampleWayOn />}
-                {/* The microphone goes on again only for somebody who has agreed to it. */}
-                {from === "voice" ? (
+                {/* The microphone goes on again only for somebody who has agreed to it. Where the sample is offered too, one way back to all choices is enough. */}
+                {from === "voice" && !offersSample.includes(problem) ? (
                   <Button look="quiet" onClick={begin}>
                     {text.again}
                   </Button>

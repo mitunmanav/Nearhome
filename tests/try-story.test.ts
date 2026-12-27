@@ -40,7 +40,14 @@ describe("the visitor's recording after a problem", () => {
   });
 
   it("can still be sent when the sample didn't load", () => {
-    expect(buttons(show("sample"))).toEqual(expect.arrayContaining(["Make my cards", "Use Nani's sample recording"]));
+    expect(buttons(show("sample"))).toEqual(expect.arrayContaining(["Try again", "Use Nani's sample recording"]));
+  });
+
+  it.each(["no_cards", "sample"] as const)("shows each way once after %s, and one way on to the sample story", (problem) => {
+    const html = show(problem);
+    const ways = ["Try again", "Use Nani's sample recording", "Choose another way"];
+    expect(buttons(html).filter((name) => !/^(Play|Pause|Listen)/.test(name) && name)).toEqual(ways);
+    expect(html.match(/href="\/demo\/bedtime"/g)).toHaveLength(1);
   });
 
   it("offers no second sending when the recording itself couldn't be read", () => {
