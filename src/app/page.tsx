@@ -14,6 +14,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: [] };
 
 export default function Welcome() {
-  preload("/nearhome/scene.webp", { as: "image", fetchPriority: "high" });
+  // The big picture first, and only the file that this screen shows. The same split is in landing.css.
+  preload("/nearhome/scene-phone.webp", { as: "image", fetchPriority: "high", media: "(max-width:639px) and (orientation:portrait)" });
+  preload("/nearhome/scene.webp", { as: "image", fetchPriority: "high", media: "(min-width:640px), (orientation:landscape)" });
   return <Landing />;
 }

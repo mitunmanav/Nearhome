@@ -23,25 +23,36 @@ export const tries: Try[] = [
   { title: "Cook from a recipe", text: "Open one of six samples, or take a photo of your own page.", href: "/demo/recipe", object: "food" },
 ];
 
-export type SarvamUse = { does: string; product: string; see: string; href: string };
+export type SarvamUse = { product: string; does: string; see: string; href: string };
 
 const tell = { see: "Tell half a story", href: "/demo/try" };
 const recipe = { see: "Cook from a recipe", href: "/demo/recipe" };
 /** These three need a family of one's own. */
-const family = { see: "In your own family", href: "/start" };
+const family = { see: "Start your family", href: "/start" };
 
-export const sarvamUses: SarvamUse[] = [
-  { does: "Turns a story into text, with a time for each word", product: "Saaras", ...tell },
-  { does: "Plans the cards and the three words, and writes the English", product: "105B", ...tell },
-  { does: "Puts cards and recipes into English where 105B doesn’t", product: "Translate", ...recipe },
-  { does: "Says a story’s English lines in the teller’s own voice, after a grown-up agrees", product: "Content Studio", see: "Story cards", href: "/demo/story" },
-  { does: "Reads your story and suggests three questions for the call", product: "Cowork", ...tell },
-  { does: "Runs the practice call with Asha, for up to two minutes", product: "Voice Agents", see: "The call", href: "/demo/call" },
-  { does: "Reads a photo of a handwritten recipe", product: "Document AI", ...recipe },
-  { does: "Asks “And then?” aloud in the grandparent’s language", product: "Bulbul", see: "The last story card", href: "/demo/story" },
-  { does: "Warns a parent if the ending may have slipped out, or if a story may not suit a young child", product: "Prism", ...family },
-  { does: "Describes a child’s drawing, so that a grandparent can hear what is in it", product: "Token Factory", ...family },
-  { does: "Lets a parent say the family’s names in place of typing them", product: "Dictate", ...family },
+/** One row for each product, in the order a story meets them. One short line, so that a row is one line on a laptop. */
+export const sarvamUses: { group: string; uses: SarvamUse[] }[] = [
+  {
+    group: "In the demo",
+    uses: [
+      { product: "Saaras", does: "Writes down the story, with a time for each word", ...tell },
+      { product: "105B", does: "Plans the cards and 3 words, and writes the English", ...tell },
+      { product: "Translate", does: "Steps in where 105B gives no English", ...recipe },
+      { product: "Content Studio", does: "Says the English in the teller’s own voice", see: "Story cards", href: "/demo/story" },
+      { product: "Bulbul", does: "Asks “And then?” in the grandparent’s language", see: "The last story card", href: "/demo/story" },
+      { product: "Cowork", does: "Suggests three questions for the call", ...tell },
+      { product: "Voice Agents", does: "Runs the practice call with Asha", see: "The call", href: "/demo/call" },
+      { product: "Document AI", does: "Reads a photo of a handwritten recipe", ...recipe },
+    ],
+  },
+  {
+    group: "In your own family",
+    uses: [
+      { product: "Prism", does: "Warns if the ending may have slipped out", ...family },
+      { product: "Token Factory", does: "Describes a drawing, so a grandparent can hear it", ...family },
+      { product: "Dictate", does: "Takes the family’s names by voice", ...family },
+    ],
+  },
 ];
 
 export const questions: { question: string; answer: string }[] = [

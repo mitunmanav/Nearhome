@@ -1,4 +1,4 @@
-import { CrowPicture } from "@/features/sample/pictures";
+import { SmallCrow } from "@/features/sample/pictures";
 
 export type ObjectName = "headphones" | "cards" | "phone" | "pencil" | "book" | "microphone" | "food";
 
@@ -18,7 +18,7 @@ export function RoundObject({ name, className = "" }: { name: ObjectName; classN
       <span aria-hidden="true" className={`obj ${className}`}>
         <span className="obj-card obj-card-back" />
         <span className="obj-card">
-          <CrowPicture card={1} className="size-full rounded-[inherit]" />
+          <SmallCrow card={1} className="size-full rounded-[inherit]" />
         </span>
       </span>
     );

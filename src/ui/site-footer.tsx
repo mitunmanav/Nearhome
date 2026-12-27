@@ -12,11 +12,11 @@ export const sitePages = [
 
 const look = "inline-flex min-h-11 items-center text-current underline underline-offset-4 hover:no-underline";
 
-/** The way to the help pages, the same on the front page and at the end of the other screens. */
+/** The way to the help pages, the same on the front page and at the end of the other screens. Two rows of two on a phone, then one row. */
 export function SiteLinks({ className = "" }: { className?: string }) {
   return (
     <nav aria-label="Help">
-      <ul className={`flex flex-wrap gap-x-7 ${className}`}>
+      <ul className={`grid grid-cols-[auto_auto] gap-x-7 sm:flex sm:flex-wrap ${className}`}>
         {sitePages.map(({ name, href }) => (
           <li key={href}>
             {href.startsWith("/") ? (

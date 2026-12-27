@@ -228,11 +228,11 @@ describe("the shelf and the family book with a pretend voice", () => {
   it("renders the shelf with the crow first, own titles, tellers and languages", () => {
     const html = renderToStaticMarkup(createElement(LanguageShelf, { stories: more }));
     expect([...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual(["/demo/bedtime", ...more.map((story) => story.steps[0].href)]);
-    expect(html).toContain("Nani, Hindi");
+    expect(html).toMatch(/>Hindi<.*>The thirsty crow<.*>Nani tells it</i);
     expect(html).toContain("The monkey and the crocodile");
     expect(html).toContain(monkey.story.title);
     expect(html).toContain('lang="ta"');
-    expect(html).toContain(`${monkey.teller}, Tamil`);
+    expect(html).toMatch(new RegExp(`>Tamil<.*>${monkey.english}<.*>${monkey.story.title}<.*>${monkey.teller} tells it<`));
     expect(html).toContain(`href="/demo/stories/${monkey.id}/bedtime"`);
     expect(html).toContain("Voice by Sarvam. The families are made up.");
     expect(html).toContain("grid-cols-2");

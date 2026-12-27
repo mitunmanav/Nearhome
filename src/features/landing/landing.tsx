@@ -34,7 +34,7 @@ export function Landing() {
   return (
     <div className="nh">
       <Hero />
-      <main className="mx-auto flex w-full max-w-[84rem] flex-col gap-16 px-5 pt-6 pb-16 md:gap-20 md:px-10 md:pb-20 lg:gap-24 lg:px-14 lg:pt-3">
+      <main className="mx-auto flex w-full max-w-[84rem] flex-col gap-12 px-5 pt-6 pb-12 md:gap-16 md:px-10 md:pb-16 lg:gap-18 lg:px-14 lg:pt-3 lg:pb-18">
         <FiveSteps />
         <Part id="languages" title="In their own language">
           <LanguageShelf />
@@ -105,13 +105,14 @@ function Hero() {
   );
 }
 
+/** One part of the page. The rays stand beside a title only where there is room, so that a phone keeps it on one line. */
 function Part({ id, title, rays = false, children }: { id: string; title: string; rays?: boolean; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="scroll-mt-6">
-      <h2 id={id} className="mb-6 flex items-center justify-center gap-3 text-center text-[clamp(1.9rem,8vw,2.7rem)] lg:mb-9 lg:text-[3.4rem]">
-        {rays && <RaysIcon className="h-[1em] w-[0.84em] shrink-0 text-[#ad63ee]" />}
+      <h2 id={id} className="mb-5 flex items-center justify-center gap-3 text-center text-[clamp(1.75rem,8vw,2.7rem)] md:mb-6 lg:mb-7 lg:text-[3.4rem]">
+        {rays && <RaysIcon className="hidden h-[1em] w-[0.84em] shrink-0 text-[#ad63ee] md:block" />}
         <span>{title}</span>
-        {rays && <RaysIcon className="h-[1em] w-[0.84em] shrink-0 -scale-x-100 text-[#ad63ee]" />}
+        {rays && <RaysIcon className="hidden h-[1em] w-[0.84em] shrink-0 -scale-x-100 text-[#ad63ee] md:block" />}
       </h2>
       {children}
     </section>
@@ -167,57 +168,88 @@ function NowYou() {
       <Link
         href="/start"
         prefetch={false}
-        className="group mt-4 flex items-center justify-between gap-5 rounded-3xl bg-sheet p-6 text-ink no-underline shadow-[inset_0_0_0_2px_var(--color-line)] transition-[transform,box-shadow] duration-200 ease-settle hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_2px_var(--color-leaf)] active:scale-[0.99] md:p-7 lg:mt-6 lg:px-9"
+        className="group mt-4 flex items-center justify-between gap-4 rounded-3xl bg-sheet py-3 pr-3 pl-5 text-ink no-underline shadow-[inset_0_0_0_2px_var(--color-line)] transition-[transform,box-shadow] duration-200 ease-settle hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_2px_var(--color-leaf)] active:scale-[0.99] md:pr-4 md:pl-7 lg:mt-6 lg:pl-9"
       >
-        <span className="min-w-0">
-          <span className="block font-heading text-2xl leading-tight font-bold lg:text-3xl">Start your family.</span>
-          <span className="mt-1.5 block text-soft lg:text-lg">No email and no password.</span>
+        <span className="min-w-0 md:flex md:items-baseline md:gap-4">
+          <span className="block font-heading text-xl leading-tight font-bold md:text-2xl">Start your family.</span>
+          <span className="block text-soft lg:text-lg">No email and no password.</span>
         </span>
-        <span className="grid size-13 shrink-0 place-items-center rounded-full bg-lilac text-leaf transition-transform duration-200 ease-settle group-hover:translate-x-1">
-          <ArrowIcon className="size-6" />
+        <span className="start-pill">
+          Start
+          <ArrowIcon className="size-5 transition-transform duration-200 ease-settle group-hover:translate-x-0.5" />
         </span>
       </Link>
     </Part>
   );
 }
 
-/** The second mode of the app. Old links to /#grown-ups land here. */
+/** The second mode of the app. Old links to /#grown-ups land here. Picture and words are one group in the middle; on a phone the words go on below the picture. */
 function GrownUps() {
   return (
-    <section id="grown-ups" aria-labelledby="grown-ups-title" className="scroll-mt-6 rounded-[2rem] bg-mint p-6 md:p-9 lg:p-11">
-      <div className="mx-auto flex max-w-4xl items-center gap-5 md:gap-9">
-        <PriyaPicture className="size-24 shrink-0 rounded-full md:size-36 lg:size-44" />
-        <div className="min-w-0">
-          <h2 id="grown-ups-title" className="text-[1.7rem] md:text-4xl lg:text-5xl">
-            Grown-ups get a story too.
-          </h2>
-          <p className="mt-2 max-w-[44ch] md:text-lg">Nani leaves her busy daughter Priya a few seconds, and the rest comes on a call.</p>
-          <Link href="/demo/grown-ups" className={`${quietLink} md:text-lg`}>
-            Hear Nani&apos;s note
-          </Link>
-        </div>
+    <section id="grown-ups" aria-labelledby="grown-ups-title" className="scroll-mt-6 rounded-[2rem] bg-mint p-5 md:px-9 md:py-7">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 md:grid-cols-[auto_minmax(0,auto)] md:justify-center md:gap-x-10 md:gap-y-0">
+        <PriyaPicture className="size-20 rounded-full md:row-span-3 md:size-40" />
+        <h2 id="grown-ups-title" className="text-[1.6rem] md:self-end md:text-4xl lg:text-[2.6rem]">
+          Grown-ups get a story too.
+        </h2>
+        <p className="col-span-2 max-w-[44ch] md:col-span-1 md:col-start-2 md:mt-2 md:text-lg">Nani leaves her busy daughter Priya a few seconds, and the rest comes on a call.</p>
+        <ButtonLink href="/demo/grown-ups" look="plain" className="col-span-2 justify-self-start md:col-span-1 md:col-start-2 md:mt-3 md:self-start">
+          Hear Nani&apos;s note
+        </ButtonLink>
       </div>
     </section>
   );
 }
 
-/** For whoever wants to know what Sarvam does here. The same eleven products as in README.md. */
+/**
+ * For whoever wants to know what Sarvam does here. The same eleven products as in README.md.
+ * A phone shows the link under the text, in two columns. That takes the table's own layout away, so
+ * each part names its role, and a screen reader still finds a table.
+ */
 function WhereSarvamWorks() {
   return (
     <Part id="sarvam" title="Where Sarvam works">
-      <ul className="mx-auto grid max-w-6xl border-t border-line md:grid-cols-2 md:gap-x-12 lg:gap-x-16">
-        {sarvamUses.map(({ does, product, see, href }) => (
-          <li key={product} className="flex flex-col border-b border-line py-3">
-            <span className="leading-snug">{does}</span>
-            <span className="flex flex-wrap items-center justify-between gap-x-4 text-[0.95rem]">
-              <span className="text-soft">{product}</span>
-              <Link href={href} prefetch={href === "/start" ? false : undefined} className={quietLink}>
-                {see}
-              </Link>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <p className="mb-4 text-center text-lg text-soft md:mb-5">Eleven Sarvam products, each doing one job.</p>
+      <div className="uses-card">
+        <table role="table" className="uses">
+          <caption className="sr-only">What each Sarvam product does in Nearhome, and where to try it</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">
+                Product
+              </th>
+              <th role="columnheader" scope="col">
+                What it does
+              </th>
+              <th role="columnheader" scope="col" className="uses-try">
+                Try it
+              </th>
+            </tr>
+          </thead>
+          {sarvamUses.map(({ group, uses }) => (
+            <tbody key={group} role="rowgroup">
+              <tr role="row" className="uses-group">
+                <th role="rowheader" scope="rowgroup" colSpan={3}>
+                  {group}
+                </th>
+              </tr>
+              {uses.map(({ product, does, see, href }) => (
+                <tr key={product} role="row">
+                  <th role="rowheader" scope="row">
+                    {product}
+                  </th>
+                  <td role="cell">{does}</td>
+                  <td role="cell">
+                    <Link href={href} prefetch={href === "/start" ? false : undefined} className={quietLink}>
+                      {see}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
       <p className="mt-4 text-center">
         <a href={codeAddress} className={quietLink}>
           See the code on GitHub

@@ -1,6 +1,7 @@
 Nearhome artwork, sample material and embedded font licenses
 
-The images in this folder (scene.webp, icons.webp, pages.webp, faces.webp),
+The images in this folder (scene.webp, icons.webp, pages.webp, faces.webp, and three cut from them:
+scene-phone.webp from scene.webp, crow-cover.webp and crow-card.webp from pages.webp),
 the script font subsets in fonts/, and the sample note voice in public/sample/note.mp3 (extracted
 from the V4 reference's embedded sample note) come from the Nearhome V4 design reference.
 Fredoka and the Noto script fonts are licensed under the SIL Open Font License 1.1.
