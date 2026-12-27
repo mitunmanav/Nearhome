@@ -7,7 +7,7 @@
 | | |
 | --- | --- |
 | **Live app** | https://nearhome.oddlybuilt.in |
-| **Try it, no account** | https://nearhome.oddlybuilt.in/demo |
+| **Try it, no account** | https://nearhome.oddlybuilt.in/ |
 | **Demo video** | https://youtu.be/RDDknfcQDFI |
 | **Made for** | Sarvam Year-End Hackathon, track **Call Family More** |
 | **Sarvam products** | [11, each with its code](#sarvam-products) |
@@ -23,14 +23,15 @@ Many children cannot speak their grandparents' language well, and calls get shor
 
 ## Try it in three minutes
 
-No account is needed for any of this.
+No account is needed for any of this. The [front page](https://nearhome.oddlybuilt.in/) shows the whole walk, and on each screen one big button leads on.
 
-1. **[Hear a bedtime story](https://nearhome.oddlybuilt.in/demo/bedtime).** Nani tells it in Hindi, and it stops just before the ending.
+1. **[Hear a bedtime story](https://nearhome.oddlybuilt.in/demo/bedtime).** Nani tells it in Hindi, and it stops just before the ending. Five more, each in its own language, are on the front page.
 2. **[Open the story cards](https://nearhome.oddlybuilt.in/demo/story).** Read it in Hindi and English, hear the lines in English, and learn three words.
-3. **[Practise the call](https://nearhome.oddlybuilt.in/demo/call).** Talk to Asha, a computer helper, who practises your questions with you. It needs a microphone.
-4. **[Tell half a story yourself](https://nearhome.oddlybuilt.in/demo/try).** Up to 28 seconds become your own cards. No microphone? Tap "Use Nani's sample recording".
+3. **[Call Nani](https://nearhome.oddlybuilt.in/demo/call).** With a second phone it is a real call. On your own you can practise your questions with Asha, a computer helper. Both need a microphone.
+4. **[Draw the ending](https://nearhome.oddlybuilt.in/demo/draw)** and find it in the [family book](https://nearhome.oddlybuilt.in/demo/book). The drawing stays in your browser.
+5. **[Tell half a story yourself](https://nearhome.oddlybuilt.in/demo/try).** Up to 28 seconds become your own cards. No microphone? Tap "Use Nani's sample recording".
 
-More to try: [a real call between two phones](https://nearhome.oddlybuilt.in/demo/ring), [six sample recipes, or a photo of your own](https://nearhome.oddlybuilt.in/demo/recipe) and [a note for a busy grown-up](https://nearhome.oddlybuilt.in/demo/grown-ups).
+More to try: [six sample recipes, or a photo of your own](https://nearhome.oddlybuilt.in/demo/recipe) and [a note for a busy grown-up](https://nearhome.oddlybuilt.in/demo/grown-ups).
 
 ## How a family uses it
 
@@ -54,7 +55,7 @@ Only the server holds the keys. Every answer is checked before it is used.
 | **Translate** | Puts cards and recipes into English | [Demo](https://nearhome.oddlybuilt.in/demo/try) and family | [translate.ts](src/lib/sarvam/translate.ts) |
 | **Content Studio** (Voices, voice cloning) | Says a story's English lines in the teller's own voice, after a grown-up agrees | [Demo](https://nearhome.oddlybuilt.in/demo/story) | [clone.ts](src/lib/sarvam/clone.ts) |
 | **Cowork** (Managed Agents) | Reads a visitor's story and suggests three questions to ask on the call | [Demo](https://nearhome.oddlybuilt.in/demo/try), at the call step of your own story | [agent.ts](src/lib/sarvam/agent.ts) |
-| **Voice Agents** | Runs "Practise the call" with Asha, for up to two minutes | [Demo](https://nearhome.oddlybuilt.in/demo/call) | [practice.tsx](src/features/sample/practice.tsx) |
+| **Voice Agents** | Runs the practice call with Asha, for up to two minutes | [Demo](https://nearhome.oddlybuilt.in/demo/call) | [practice.tsx](src/features/sample/practice.tsx) |
 | **Document AI** | Reads a photo of a handwritten recipe | [Demo](https://nearhome.oddlybuilt.in/demo/recipe) and family | [document.ts](src/lib/sarvam/document.ts) |
 | **Bulbul** | Asks "And then?" aloud in the grandparent's language | Demo, at "Ask Nani", and family | [voice.ts](src/lib/sarvam/voice.ts) |
 | **Prism** | Warns a parent if the ending may have slipped out, or if a story may not suit a young child | Family: on a parent's story page | [check.ts](src/features/story/check.ts), [decide.ts](src/lib/sarvam/decide.ts) |

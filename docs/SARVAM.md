@@ -95,7 +95,7 @@ It asks for the Sarvam key and never shows, saves or prints it. Sarvam's latest 
 
 ## The other sample stories
 
-Run `npm run voices`, or `npm run voices -- monkey lion`, to make the voices of the five made-up stories in `src/features/sample/stories.json`. It asks for the Sarvam key once and uses Bulbul v4 Flash (`bulbul:v4-flash`) with one speaker for each language. It keeps each story's sound in `public/sample/stories/<id>.wav` and its times in `src/features/sample/story-voices.json`. A story shows only once it has a voice. Listen to each one on `/demo` before you commit.
+Run `npm run voices`, or `npm run voices -- monkey lion`, to make the voices of the five made-up stories in `src/features/sample/stories.json`. It asks for the Sarvam key once and uses Bulbul v4 Flash (`bulbul:v4-flash`) with one speaker for each language. It keeps each story's sound in `public/sample/stories/<id>.wav` and its times in `src/features/sample/story-voices.json`. A story shows only once it has a voice. Listen to each one on the front page before you commit.
 
 ## Languages
 

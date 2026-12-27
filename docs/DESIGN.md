@@ -6,9 +6,9 @@ The line draws itself, and stops before it closes. The gap is the ending. Only a
 
 ## One thread through the screens
 
-Kids mode reads as one story thread, never a menu of features: story, bedtime, "And then?", the call, the drawing, the family book. The front page shows this as four patches in that order: record a story, listen at bedtime, call for the ending, draw it together. In the sample family, each thing a visitor can try for real sits in the step it belongs to: their own story with bedtime, a real call with the call, a recipe with the family book. In the child's room the newest story carries its one next step, from what is saved: ask the grandparent, then draw the ending, then see it in the family book. A call is not saved for a story, so it is never a step there.
+Kids mode reads as one story thread, never a menu of features: story, bedtime, "And then?", the call, the drawing, the family book. The front page is the demo. It shows the five steps of the walk with the same names and numbers as the walk's own screens, each a link to its screen: bedtime, story cards, the call, draw the ending, family book. On every screen of the walk one main button leads to the next, and after the book to a story of one's own. What a visitor can do for real stands together under "Now you": tell half a story, call a second phone, cook from a recipe. In the child's room the newest story carries its one next step, from what is saved: ask the grandparent, then draw the ending, then see it in the family book. A call is not saved for a story, so it is never a step there.
 
-"For grown-ups" is the second mode. It gets one line on the front page and one under the steps of the sample family, each linking to `/demo/grown-ups`, so the children's story keeps the page.
+"For grown-ups" is the second mode. It gets one short part on the front page, linking to `/demo/grown-ups`, so the children's story keeps the page.
 
 You see the line today in the logo, on the front page, in the voice line while recording, around the picture of every story, and in the family book. There a story with a drawing has a closed line. The piece that closes it is lamp yellow, because the ending was the missing piece.
 
@@ -52,7 +52,7 @@ Set once in `src/app/globals.css`. Light is the default, and `html[data-theme="d
 | `lamp-deep` | `#E39F2A` | `#E0A63A` | The lower edge of the lamp button |
 | `alarm` | `#B61B41` | `#FF9BB3` | Problems, removing |
 | `berry` | `#7E0BD1` | `#E1B4FF` | The main button's glow and other strong accents |
-| `indigo` | `#3D2A7A` | `#33235F` | Cloth. Also the front page and the side of short pages |
+| `indigo` | `#3D2A7A` | `#33235F` | Cloth. Also the side of short pages |
 | `peacock` | `#24557A` | `#1F4A66` | Cloth |
 | `jamun` | `#5B2A86` | `#47206B` | Cloth |
 | `kokum` | `#8A3468` | `#6B284F` | Cloth |
@@ -76,8 +76,9 @@ Until a font has loaded, a system font stands in at nearly the same width, so li
 
 | Screen | Phone | Tablet | Laptop |
 | --- | --- | --- | --- |
-| Front page | Words, the hoop with both of them in it, two buttons. Below, the five steps as patches, one under the other | One tall evening picture, words below it. Three small steps in a row, then the call and the drawing side by side | One wide evening: her house on the left, the child's window on the right, the line between them. Steps as on a tablet |
-| Sample family | Steps on top, a list to start from | Steps on top with names, five patches | Steps beside the content |
+| Front page | Words, two buttons, then the evening picture with both of them. The five steps one under the other, stories two by two | The same, larger. Steps three and two, stories three by three | Words left, picture right. Steps in one row, six stories in one row on a wide screen |
+| Walk of the sample family | Numbers on top | Numbers with names on top | Numbers with names on top |
+| The call of the walk | Face and heading, two equal choices side by side, the way on, then one question at a time | The same, larger | Choices left, questions right |
 | Story room | Newest story as a tall patch with its next step, the others as rows | Newest across the page with its next step, two columns below | Newest is large with its next step, the others beside it |
 | Story cards | Picture above the words | A large picture above the words | Picture on the left, words on the right |
 | Bedtime | Hoop in the middle | The same, larger | Hoop left, words right |
@@ -89,7 +90,8 @@ Until a font has loaded, a system font stands in at nearly the same width, so li
 
 - **Story cards have a fixed height.** A long text scrolls inside its page, so Back, Hear and Next are always in sight. `--above` says how much room the frame takes.
 - **A phone on its side** is wide but low. The `short` variant in `src/app/globals.css` is for it. The picture, the microphone or the stop button stands beside the words, and the buttons stay in sight. `low` is for very small phones held upright.
-- **Links to the help pages** (`SiteFooter`) stand at the end of the front page, the start page, the family page, its settings, the sample family and the help pages. Not on story cards, bedtime, recording, calls or drawing, which fill the screen exactly.
+- **The footer** has the same four links everywhere (`src/ui/site-footer.tsx`): For your own family, Questions, Privacy, Code. It stands at the end of the front page, the start page, the family page, its settings and the help pages. Not on story cards, bedtime, recording, calls or drawing, which fill the screen exactly.
+- Nothing floats over text. The header of the front page scrolls away with it.
 - One main button on each screen. The grandparent's is very large.
 - Loading shapes hold the real place, so nothing jumps.
 - An empty screen says what will appear, and how to get it.

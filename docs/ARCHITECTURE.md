@@ -128,7 +128,7 @@ The same trick for the parent, who is the grandparent's own busy son or daughter
 4. `/tell` shows "Priya will call: Tomorrow, 8:00 PM" in the time of the grandparent's own phone, and three buttons for good times. Each tap saves them with that phone's time zone.
 5. Calls off: no teaser button, no good times, no plan and no call buttons. A teaser from before still plays for the parent.
 
-The sample is `/demo/grown-ups`. It sends nothing, and "Call now" leads to `/demo/ring`, the call between a visitor's own two phones. It plays Nani's 8-second sample note from `public/sample/note.mp3`, with a readable transcript. Linked from the front page's grown-ups mode and `/demo`.
+The sample is `/demo/grown-ups`. It sends nothing, and "Call now" leads to `/demo/ring`, the call between a visitor's own two phones. It plays Nani's 8-second sample note from `public/sample/note.mp3`, with a readable transcript. Linked from the grown-ups part of the front page (`/#grown-ups`).
 
 ## Spoken setup
 
@@ -140,18 +140,21 @@ Code: `src/features/sample`. Its pages show the real screens with sample data, s
 
 - **No key, no database, no sign-in.** Text is in `story.json`. The address of the voice and all times are in `voice.json`. While its `file` is `null`, nothing asks for a sound and no play button shows.
 - **One sound file holds the story and then the 3 words.** Bedtime and the book get `until`, the second at which the story ends, so they never reach the words. A real story has no `until`: its bedtime copy simply ends there.
-- **Asking and calling are pretend.** `pretend` on `Ask` leaves WhatsApp out and says that nothing is sent. With `aloud`, it shows the fixed "And then?" sentence in the story's language and plays Bulbul's sound on the tap. The call page only explains.
-- **Another story each time.** "Hear a sample" on the front page, "Start with bedtime" on `/demo` and "Another story" at the end of a sample story open the next one that this browser hasn't heard, and start again after all six. The browser keeps the list under `nearhome-heard-stories`, and a story counts once its voice is started. Each link has a plain address too, so it works without JavaScript. Code: `next-story.ts` in `src/features/sample`.
+- **Asking and calling are pretend.** `pretend` on `Ask` leaves WhatsApp out and says that nothing is sent. With `aloud`, it shows the fixed "And then?" sentence in the story's language and plays Bulbul's sound on the tap. The call page rings nobody by itself. It leads to `/demo/ring` with a second phone, or to the practice with Asha.
+- **One main button leads on.** Bedtime, story cards, call, drawing, family book, then "Now tell your own". The link carries `data-next` on every screen of the walk, and `tests/walk.test.ts` follows it through all six stories and checks every link on the way.
+- **Another story each time.** "Hear Nani's story" on the front page and "Another story" at the end of a sample story open the next one that this browser hasn't heard, and start again after all six. The browser keeps the list under `nearhome-heard-stories`, and a story counts once its voice is started. Each link has a plain address too, so it works without JavaScript. Code: `next-story.ts` in `src/features/sample`.
 - **A visitor's drawing** goes into the browser's own storage, not to a server. A drawing of the sample story shows with it in the sample book; a drawing of the visitor's own story stays with that story in `/demo/book`. Both can be taken out there.
 
 **A visitor's own story**, at `/demo/try`:
 
-1. The page says what happens to the recording. The microphone starts only after "I'm a grown-up and I agree". It stops by itself after 28 seconds.
+1. Two equal choices: "Use my voice" and "Use Nani's sample recording". A file is a quiet third. With "Use my voice" the page says what happens to the recording, and the microphone starts only after "I'm a grown-up and I agree". It stops by itself after 28 seconds.
 2. "Make my cards" sends the sound as the body of one `POST /api/try`. The server takes five sound types (WebM, MP4, Ogg, MP3 and WAV) and at most 1.5 MB, and stops reading after that.
 3. The server asks `reserve_visitor_try`. Only after a yes does it call Sarvam: direct speech to text, then the same `makeCards` as for families.
 4. The cards come back in the answer. Nothing is written to the database, to files or to logs. The story, its recording and its drawing stay in the browser, under `nearhome-my-story` and `nearhome-sample`. The visitor's own path carries them through `/demo/mine/story`, `bedtime`, `call` and `draw`, and into `/demo/book`, where the story comes first and "Take my story out" removes the story, its sound and its drawing. "Use Nani's sample recording" loads `public/sample/try-nani.mp3`, which ends before the ending. A story made from it is marked with `sampleVoice`, and then the book leaves out the sample crow, because it is the same story.
 
 A visitor's browser keeps no count of tries. The only limit is the shared visitors' pot in the [database](DATABASE.md#functions); when it is empty, the visitor is told “Visitors have used up today's tries”.
+
+**No dead end.** When the day's tries are used up, Sarvam is slow, the microphone is refused or there is no second phone, the screen says so and links to the sample story (`way-on.tsx`), which needs only saved files.
 
 **Pictures for a visitor's story.** `picturesFor` in `src/features/story/pictures.ts` chooses one place and up to two pictures per card from the English words of those cards only; `StoryPicture` in `src/features/sample/story-picture.tsx` puts them on the place.
 
@@ -172,14 +175,16 @@ Pages call features, features call lib. Never the other way.
 
 | Address | For | What it does |
 | --- | --- | --- |
-| `/` | Anyone | Front page |
-| `/demo`, and `bedtime`, `story`, `call`, `draw`, `book` under it | Anyone | The sample family, step by step |
+| `/` | Anyone | Front page and demo in one: the five steps, six stories, three things to try, where Sarvam works |
+| `/demo` | Anyone | Leads to `/` with a temporary redirect (`next.config.ts`), because older posts link to it |
+| `/demo/bedtime`, `/story`, `/call`, `/draw`, `/book` | Anyone | The sample family, step by step |
 | `/demo/mine/bedtime`, `/story`, `/call`, `/draw` | Anyone with a story in this browser | The visitor's own story, step by step, with the family book at `/demo/book` |
 | `/demo/try` | Anyone | Turn half a minute of your own story into cards and keep the story in this browser |
-| `/demo/grown-ups` | Anyone | The sample of "For grown-ups". Linked from the front page and `/demo` |
+| `/demo/ring` | Anyone | A real call between a visitor's own two phones. `?story=<id>` keeps the names of another sample story, `?mine` those of the visitor's own |
+| `/demo/grown-ups` | Anyone | The sample of "For grown-ups". Linked from the front page |
 | `/demo/recipe/<id>` | Anyone | One of six sample recipes as cooking cards |
 | `/demo/stories/<id>/bedtime`, `/story`, `/call`, `/draw` | Anyone | One of the other sample stories, step by step |
-| `/how-it-works`, `/faq`, `/privacy` | Anyone | Help for families. The words are in `src/features/help` |
+| `/how-it-works`, `/faq`, `/privacy` | Anyone | How to set up your own family, questions, privacy. The words are in `src/features/help` |
 | `/start` | Parent | Start a family, without an email or password. `?have=account` shows sign-in for accounts made before December 27, 2026 |
 | `/start/forgot`, `/confirm`, `/password` | Parent | Mail links and password for accounts made before December 27, 2026 |
 | `/open` | Everyone | Sends each person to their own screen |
