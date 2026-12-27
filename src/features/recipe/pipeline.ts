@@ -1,6 +1,7 @@
 import { hasLatinLetter } from "@/features/story/shape";
 import { findLanguage } from "@/lib/languages";
 import { SarvamError, type SarvamRequest } from "@/lib/sarvam/client";
+import { englishByCard } from "@/lib/sarvam/english";
 import { readPageJob, startPageJob, type PageBlock } from "@/lib/sarvam/document";
 import { translate, withoutLeadIn } from "@/lib/sarvam/translate";
 import type { Card, Story } from "@/lib/supabase/types";
@@ -128,8 +129,7 @@ export async function translateCards(
     let answers: Map<number, string> | null = null;
     try {
       const asked: EnglishCard[] = eligible.map(({ number, text_original }) => ({ card: number, original: text_original }));
-      const checked = await checkEnglish(sarvam, asked, title);
-      answers = new Map(checked.cards.map((item) => [item.card, item.english]));
+      answers = englishByCard(asked, await checkEnglish(sarvam, asked, title));
     } catch (error) {
       if (!(error instanceof SarvamError)) throw error;
       console.warn(JSON.stringify({ event: "recipe_english_unchecked", code: error.code }));

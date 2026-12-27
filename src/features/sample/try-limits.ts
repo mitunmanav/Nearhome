@@ -22,6 +22,9 @@ export const tryRequest = z.object({
 
 export const tryProblems = ["closed", "full", "slow", "busy", "quiet", "refused", "too_big"] as const;
 export type TryProblem = (typeof tryProblems)[number];
+/** Only a story can be heard and then get no cards. */
+export const storyProblems = [...tryProblems, "no_cards"] as const;
+export type StoryProblem = (typeof storyProblems)[number];
 
 const span = { start_seconds: z.number(), end_seconds: z.number() };
 export const tryReply = z.discriminatedUnion("ok", [
@@ -45,6 +48,6 @@ export const tryReply = z.discriminatedUnion("ok", [
     /** Missing on stories kept before signatures were added. */
     signature: z.string().optional(),
   }),
-  z.object({ ok: z.literal(false), problem: z.enum(tryProblems) }),
+  z.object({ ok: z.literal(false), problem: z.enum(storyProblems) }),
 ]);
 export type TryReply = z.infer<typeof tryReply>;

@@ -1,5 +1,6 @@
 import { findLanguage } from "@/lib/languages";
 import { SarvamError, type SarvamRequest } from "@/lib/sarvam/client";
+import { englishByCard, sharedEnglish, type EnglishCard } from "@/lib/sarvam/english";
 import { readSpeechJob, startSpeechJob, type Transcript } from "@/lib/sarvam/speech";
 import { translate } from "@/lib/sarvam/translate";
 import type { Story } from "@/lib/supabase/types";
@@ -167,7 +168,8 @@ export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, l
 
 /**
  * English for all cards of a story in a language 105B knows: 105B first, then Translate only
- * for cards that still have none. A failed 105B call falls back to Translate for all of them.
+ * for cards that still have none. English counts only where 105B copied the card's own text, and
+ * where no other card got nearly the same. A failed 105B call falls back to Translate for all of them.
  */
 async function storyEnglish(
   sarvam: SarvamRequest,
@@ -180,19 +182,15 @@ async function storyEnglish(
   const done = new Map<number, string>();
   if (deadlineAt === undefined || deadlineAt - now() >= englishNeedsMs) {
     try {
-      const answer = await checkEnglish(
-        sarvam,
-        cards.map((card) => ({ card: card.position, original: card.text_original })),
-        title,
-        languageName,
-      );
-      const answers = new Map(answer.cards.map((item) => [item.card, item.english]));
+      const asked: EnglishCard[] = cards.map((card) => ({ card: card.position, original: card.text_original }));
+      const answers = englishByCard(asked, await checkEnglish(sarvam, asked, title, languageName));
       for (const card of cards) {
         const raw = answers.get(card.position);
         if (raw === undefined) continue;
         const english = usableEnglish(card.text_original, raw);
         if (english !== null) done.set(card.position, english);
       }
+      for (const card of sharedEnglish(asked, done)) done.delete(card);
     } catch (error) {
       if (!(error instanceof SarvamError)) throw error;
       console.warn(JSON.stringify({ event: "story_english_translated", code: error.code }));

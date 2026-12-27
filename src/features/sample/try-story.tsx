@@ -21,13 +21,14 @@ import { findStory, keepStory } from "./my-story";
 import { longestTrySeconds, mostBytes, tryReply, type TryProblem } from "./try-limits";
 import { SampleWayOn } from "./way-on";
 
-export const says: Record<TryProblem | "offline" | "sample" | "short" | "empty" | "type" | "big" | "unreadable" | "long" | "file_short", string> = {
+export const says: Record<TryProblem | "no_cards" | "offline" | "sample" | "short" | "empty" | "type" | "big" | "unreadable" | "long" | "file_short", string> = {
   closed: "Trying your own story isn't open right now. The sample story still works.",
   full: "Visitors have used up today's tries. Come back tomorrow, or walk through the sample story.",
   slow: "That was a lot in a short time. Take a break of half an hour, then go on. The sample family always works.",
   busy: "The cards didn't come this time. Your recording is still on this page. Try again in a minute.",
   quiet: "No words were heard. Tell it again, a little closer to the microphone.",
   refused: "This recording couldn't be read. Tell it again, or use another browser.",
+  no_cards: "Sarvam didn't make the cards this time. Try again, or use Nani's sample recording.",
   too_big: "This recording is too large. Tell a shorter one.",
   offline: "It didn't get through. Your recording is still on this page. Check the internet, then try again.",
   sample: "The sample recording didn't load. Check the internet, then try again, or choose your own.",
@@ -41,7 +42,9 @@ export const says: Record<TryProblem | "offline" | "sample" | "short" | "empty" 
 };
 const fileProblems: Record<AudioFileProblem, keyof typeof says> = { empty: "empty", type: "type", big: "big", unreadable: "unreadable", short: "file_short", long: "long" };
 /** After these, sending the same recording again makes sense. */
-const worthAnother: (keyof typeof says)[] = ["busy", "offline"];
+const worthAnother: (keyof typeof says)[] = ["busy", "offline", "no_cards", "sample"];
+/** These speak of the sample, so its button stands beside the recording too. */
+const offersSample: (keyof typeof says | null)[] = ["no_cards", "sample"];
 
 const shortestSeconds = 5;
 const usualName = "Nani";
@@ -107,12 +110,13 @@ export function TryStory() {
   const takeSample = async () => {
     setProblem(null);
     setChecking(true);
-    setLanguage("hi-IN");
     try {
       const response = await fetch("/sample/try-nani.mp3");
       if (!response.ok) throw new Error("sample");
       const file = new File([await response.blob()], "try-nani.mp3", { type: "audio/mpeg" });
       const result = await checkAudioFile(file, { mostBytes, shortestSeconds, longestSeconds: longestTrySeconds }, soundLength);
+      // Only now, so that the visitor's own recording keeps its language when the sample doesn't load.
+      if (result.ok) setLanguage("hi-IN");
       if (!result.ok) return setProblem(fileProblems[result.problem]);
       setFrom("sample");
       setTake(result.take);
@@ -232,9 +236,16 @@ export function TryStory() {
             ) : (
               <>
                 {(!problem || worthAnother.includes(problem)) && (
-                  <Button onClick={send} className="min-h-16 text-xl">
-                    {problem ? "Try again" : makeCardsLabel}
-                  </Button>
+                  <>
+                    <Button onClick={send} disabled={checking} className="min-h-16 text-xl">
+                      {problem && problem !== "sample" ? "Try again" : makeCardsLabel}
+                    </Button>
+                    {offersSample.includes(problem) && (
+                      <Button look="plain" onClick={() => void takeSample()} disabled={checking}>
+                        Use Nani&apos;s sample recording
+                      </Button>
+                    )}
+                  </>
                 )}
                 {problem && <SampleWayOn />}
                 {/* The microphone goes on again only for somebody who has agreed to it. */}
