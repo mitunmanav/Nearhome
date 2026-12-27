@@ -68,8 +68,8 @@ function titleForSteps(plan: RecipePlan, lines: Line[], unclear: string[][], fir
   const canBeTitle = (at: number) => at >= 0 && at < lines.length && lines.length > 1 && lines[at].text.length <= longestTitle && !unclear[at].length;
   const wanted = plan.title_line;
   if (wanted !== null && wanted >= 0 && wanted < firstStep) return canBeTitle(wanted) ? wanted : null;
-  // At least one line must stand between the first line and the first number for it to be a title.
-  if (firstStep < 2) return null;
+  // The first line can be the title also right before step 1, because not every paper lists what goes in.
+  if (firstStep < 1) return null;
   return !/\p{Nd}/u.test(lines[0].text) && canBeTitle(0) ? 0 : null;
 }
 

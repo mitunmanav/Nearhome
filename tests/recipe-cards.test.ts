@@ -34,6 +34,15 @@ describe("numbered steps on the paper", () => {
     }
   });
 
+  it("takes the first line as the title also when step 1 comes right after it", () => {
+    const lines = [line("नींबू चावल"), line("1. चावल पकाओ"), line("2. नींबू डालो")];
+    const { title, cards } = toRecipeCards({ title_line: null, cards: [], unclear: [] }, lines);
+    expect(title).toBe("नींबू चावल");
+    expect(cards.map(({ part, text_original }) => [part, text_original])).toEqual([["step", "1. चावल पकाओ"], ["step", "2. नींबू डालो"]]);
+    // Without a line before step 1 there is no title to take.
+    expect(toRecipeCards({ title_line: null, cards: [], unclear: [] }, lines.slice(1)).title).toBeNull();
+  });
+
   it("reads numbers in Devanagari digits", () => {
     const digits = ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९"];
     const lines = page("masala-chai", (i) => `${digits[i + 1]}. `);
