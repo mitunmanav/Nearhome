@@ -1,4 +1,5 @@
 import { hasLatinLetter } from "@/features/story/shape";
+import { isJpeg } from "@/lib/first-bytes";
 import { findLanguage } from "@/lib/languages";
 import { SarvamError, type SarvamRequest } from "@/lib/sarvam/client";
 import { englishByCard } from "@/lib/sarvam/english";
@@ -42,9 +43,11 @@ export async function workOnRecipe({ store, sarvam, budgetMs = 200_000, now = Da
     let jobId = recipe.speech_job_id;
     let reserved = false;
     if (recipe.status === "uploaded") {
+      const photo = await store.readPhoto(recipe);
+      if (!(await isJpeg(photo))) return await store.fail("photo_failed");
       await store.reserve();
       reserved = true;
-      jobId = await startPageJob(sarvam, { data: await store.readPhoto(recipe), fileName: "recipe.jpg", language: recipe.language });
+      jobId = await startPageJob(sarvam, { data: photo, fileName: "recipe.jpg", language: recipe.language });
       await store.saveJob(jobId);
     } else if (recipe.status !== "transcribing") {
       return await store.release();
