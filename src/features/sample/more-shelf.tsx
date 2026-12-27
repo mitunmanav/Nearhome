@@ -41,7 +41,7 @@ export function MoreStoriesShelf({ stories = moreStories }: { stories?: readonly
           );
         })}
       </ul>
-      <p className="text-sm text-soft">These families are made up, and a computer made the voices.</p>
+      <p className="text-sm text-soft">The families are made up. Voice by Sarvam.</p>
     </section>
   );
 }

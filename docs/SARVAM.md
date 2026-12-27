@@ -91,7 +91,7 @@ It asks for the Sarvam key and never shows, saves or prints it. Sarvam's latest 
 - It can miss a feeling or a word, so listen to the whole story before you commit. Run the script again for another try.
 - Only the sample uses it. The app keeps the model in `SARVAM_VOICE_MODEL`.
 
-**To use a real person's recording instead:** put the sound file into `public/sample`. In `voice.json`, set `file` to its address, such as `/sample/nani.m4a`, and `by` to `person`, so that the pages stop saying that a computer made the voice. Then write the start and end of each card and word in seconds. The words may lie inside the story. `stopAt` is where the story ends, before the ending is told. `npm test` checks that the file is there and no time is missing. Cut the ending out of the file, because anyone can open it.
+**To use a real person's recording instead:** put the sound file into `public/sample`. In `voice.json`, set `file` to its address, such as `/sample/nani.m4a`, and `by` to `person`, so that the pages stop saying that the voice is by Sarvam. Then write the start and end of each card and word in seconds. The words may lie inside the story. `stopAt` is where the story ends, before the ending is told. `npm test` checks that the file is there and no time is missing. Cut the ending out of the file, because anyone can open it.
 
 ## The other sample stories
 

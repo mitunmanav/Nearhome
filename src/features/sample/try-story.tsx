@@ -228,7 +228,7 @@ export function TryStory() {
             <Button look="plain" onClick={() => void takeSample()} disabled={checking || recorder.state === "asking"}>
               Use Nani&apos;s sample recording
             </Button>
-            <p className="text-sm text-soft">No microphone? This is a computer&apos;s voice, telling a story in Hindi.</p>
+            <p className="text-sm text-soft">No microphone? This one tells a story in Hindi. Voice by Sarvam.</p>
             <p className="text-sm text-soft">Or choose a recording you already have: MP3, M4A, WAV, WebM or Ogg, 5–28 seconds, up to 1.5 MB.</p>
             <label className="flex min-h-13 cursor-pointer items-center justify-center rounded-full border-2 border-ink px-6 text-center font-semibold transition-colors hover:bg-ink/5 focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-leaf has-disabled:pointer-events-none has-disabled:opacity-50">
               {checking ? "Checking the recording" : "Choose an audio file"}

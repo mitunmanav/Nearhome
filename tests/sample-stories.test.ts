@@ -32,7 +32,7 @@ vi.mock("@/features/book/actions", () => ({
   removeDrawing: async () => false,
 }));
 
-const computerNote = "This is a sample, and a computer made the voice. In your family, it is your real grandparent.";
+const computerNote = "This is a sample. Voice by Sarvam. In your family, it is your real grandparent.";
 
 function pretendVoice(row: (typeof storyRows)[number], offset = 0) {
   const cards = row.cards.map((_, i) => ({ start: offset + i * 2, end: offset + i * 2 + 1 }));
@@ -233,7 +233,7 @@ describe("the shelf and the family book with a pretend voice", () => {
     expect(html).toContain('lang="ta"');
     expect(html).toContain(`${monkey.teller}, Tamil`);
     expect(html).toContain(`href="/demo/stories/${monkey.id}/bedtime"`);
-    expect(html).toContain("These families are made up, and a computer made the voices.");
+    expect(html).toContain("The families are made up. Voice by Sarvam.");
     expect(html).toContain("grid-cols-2");
     expect(html).toContain("md:grid-cols-3");
     expect(html).toContain("lg:grid-cols-5");
@@ -299,10 +299,10 @@ describe("the shelf and the family book with a pretend voice", () => {
 
   it("says the plural line in the book note when more stories are shown", () => {
     const note = renderToStaticMarkup(createElement(SampleBookNote, { more: [monkey] }));
-    expect(note).toContain("The sample stories are made up, and a computer made their voices.");
+    expect(note).toContain("The sample stories are made up. Voice by Sarvam.");
     expect(note).not.toContain("The crow story is a sample");
     const old = renderToStaticMarkup(createElement(SampleBookNote, { more: [] }));
-    expect(old).toContain("The crow story is a sample, and a computer made its voice.");
+    expect(old).toContain("The crow story is a sample. Voice by Sarvam.");
   });
 });
 

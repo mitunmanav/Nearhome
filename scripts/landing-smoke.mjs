@@ -208,7 +208,7 @@ try {
   check("Plan a call opens /demo/grown-ups", (await page.eval("location.pathname")) === "/demo/grown-ups");
   const audioStart = await page.eval(`(() => { const a = document.querySelector('audio'); return a ? { src: a.getAttribute('src'), seconds: a.duration, preload: a.getAttribute('preload'), label: document.querySelector('button[aria-label="Hear Nani"]')?.getAttribute('aria-label') } : null; })()`);
   check("sample note MP3 is wired with an 8 second duration", audioStart && audioStart.src === "/sample/note.mp3" && Math.abs(audioStart.seconds - 8) < 0.05 && audioStart.label === "Hear Nani", JSON.stringify(audioStart));
-  check("sample card shows 0:08 and says the voice is computer-made", await page.eval("/0:08/.test(document.body.innerText) && /computer made the voice/i.test(document.body.innerText)"));
+  check("sample card shows 0:08 and names Sarvam for the voice", await page.eval("/0:08/.test(document.body.innerText) && /Voice by Sarvam/i.test(document.body.innerText)"));
   await page.click('button[aria-label="Hear Nani"]');
   await sleep(1300);
   const playing = await page.eval(`(() => { const a = document.querySelector('audio'); return { time: a.currentTime, paused: a.paused, label: document.querySelector('button[aria-label="Pause"]')?.getAttribute('aria-label') }; })()`);

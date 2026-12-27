@@ -21,8 +21,8 @@ export function SampleGrownUps() {
   const zone = useZone();
   const s = sampleTeaser;
   const say = s.file
-    ? `This is a sample, and a computer made the voice. In your family, it is your real grandparent. Nothing is called or sent here.`
-    : `This sample has no voice yet, so there is nothing to play. Here ${teller} says: “${s.english}” In your family, you hear the real voice. Nothing is called or sent here.`;
+    ? `This is a sample. Voice by Sarvam. In your family, it is your real grandparent. Nothing is sent from here. “Call now” is a real call between two phones of yours.`
+    : `This sample has no voice yet, so there is nothing to play. Here ${teller} says: “${s.english}” In your family, you hear the real voice. Nothing is sent from here. “Call now” is a real call between two phones of yours.`;
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-10">
@@ -33,7 +33,7 @@ export function SampleGrownUps() {
           teaser={{ id: "sample-teaser", url: s.file, seconds: s.seconds, sentAt, heard: false }}
           times={{ parts: s.parts, zone: indiaZone }}
           plan={null}
-          callHref="/demo/call"
+          callHref="/demo/ring"
           pretend={{ say, onPlan: setCallAt }}
         />
         <details className="mt-4 rounded-3xl bg-sheet px-5 py-4">

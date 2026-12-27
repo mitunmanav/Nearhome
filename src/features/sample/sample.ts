@@ -24,11 +24,14 @@ export const sampleVoice = voice.file ? { url: voice.file, until: voice.stopAt }
 /** The sample's five English lines exist only when the script wrote both them and `english: true`. */
 export const sampleEnglish = voice.english === true;
 
-/** Said under the sample's cards, and wherever the visitor's English can be played. */
+/** Said where the visitor's own English can be played. It is their own voice that is copied, so this says plainly how. */
 export const englishNote = "The English voice is made by a computer from the teller's voice.";
 
+/** Said under the sample's cards. */
+export const sampleEnglishNote = "English voice by Sarvam.";
+
 /** Said when a computer made the sample voice. */
-export const computerVoiceNote = "This is a sample, and a computer made the voice. In your family, it is your real grandparent.";
+export const computerVoiceNote = "This is a sample. Voice by Sarvam. In your family, it is your real grandparent.";
 
 /** Said wherever the voice can be heard, or is missing. */
 export const voiceNote = !voice.file
