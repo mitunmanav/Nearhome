@@ -161,6 +161,11 @@ describe("what the front page loads", () => {
     for (const file of ["priya", "dish"]) expect(statSync(resolve(process.cwd(), `public/nearhome/${file}.webp`)).size).toBeLessThan(20_000);
   });
 
+  it("gives every row of the table the same space above and below from the tablet on, and balances the line over it", () => {
+    expect(css).toMatch(/@media\(min-width:768px\)\{[^@]*\.uses tbody tr:not\(\.uses-group\) :is\(th,td:nth-child\(2\)\)\{padding-block:\.625rem\}/);
+    expect(html).toMatch(/<p class="[^"]*text-balance[^"]*">Eleven Sarvam products/);
+  });
+
   it("asks for one evening picture, the phone's or the large one, first of all", () => {
     const files = [...css.matchAll(/url\("(\/nearhome\/scene[^"]*)"\)/g)].map((match) => match[1]);
     expect(files).toEqual(["/nearhome/scene.webp", "/nearhome/scene-phone.webp"]);

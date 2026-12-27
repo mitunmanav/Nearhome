@@ -209,7 +209,7 @@ function GrownUps() {
 function WhereSarvamWorks() {
   return (
     <Part id="sarvam" title="Where Sarvam works">
-      <p className="mb-4 text-center text-lg text-soft md:mb-5">Eleven Sarvam products, each doing one job.</p>
+      <p className="mb-4 text-center text-lg text-balance text-soft md:mb-5">Eleven Sarvam products, each doing one job.</p>
       <div className="uses-card">
         <table role="table" className="uses">
           <caption className="sr-only">What each Sarvam product does in Nearhome, and where to try it</caption>

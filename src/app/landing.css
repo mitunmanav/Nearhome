@@ -147,6 +147,8 @@
 .nh .uses a:focus-visible{outline-offset:0}
 @media(min-width:768px){
  .nh .uses :is(th,td):first-child{padding-left:1.75rem;white-space:nowrap}
+ /* The same space above and below in every row, also where the text takes two lines. */
+ .nh .uses tbody tr:not(.uses-group) :is(th,td:nth-child(2)){padding-block:.625rem}
 }
 @media(min-width:1024px){
  .nh .uses{font-size:1.125rem}

@@ -476,13 +476,15 @@ try {
     const m = await page.eval(`(() => {
       const box = (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
       const lines = (e) => new Set([...(() => { const range = document.createRange(); range.selectNodeContents(e); return range.getClientRects(); })()].map((r) => Math.round(r.top / 8))).size;
+      const space = (row, e) => { const range = document.createRange(); range.selectNodeContents(e); const [r, t] = [row.getBoundingClientRect(), range.getBoundingClientRect()]; return [t.top - r.top, r.bottom - t.bottom].map(Math.round); };
+      const last = (e) => { const range = document.createRange(); range.selectNodeContents(e); const all = [...range.getClientRects()]; return all.at(-1).width / Math.max(...all.map((r) => r.width)); };
       const rows = [...document.querySelectorAll('.uses tbody tr:not(.uses-group)')].map((row) => {
         const [name, text, link] = [row.children[0], row.children[1], row.children[2].firstElementChild];
-        return { height: row.getBoundingClientRect().height, lines: lines(text), under: link.getBoundingClientRect().top >= text.getBoundingClientRect().bottom - 1, right: text.getBoundingClientRect().left > name.getBoundingClientRect().left + 40, tap: link.getBoundingClientRect().height };
+        return { height: row.getBoundingClientRect().height, lines: lines(text), space: space(row, text), under: link.getBoundingClientRect().top >= text.getBoundingClientRect().bottom - 1, right: text.getBoundingClientRect().left > name.getBoundingClientRect().left + 40, tap: link.getBoundingClientRect().height };
       });
       const card = document.querySelector('.uses-card');
       return {
-        rows, table: box(card), wide: card.scrollWidth - card.clientWidth, font: parseFloat(getComputedStyle(document.querySelector('.uses td')).fontSize),
+        rows, intro: last(card.previousElementSibling), table: box(card), wide: card.scrollWidth - card.clientWidth, font: parseFloat(getComputedStyle(document.querySelector('.uses td')).fontSize),
         title: lines(document.querySelector('#steps span')), rays: [...document.querySelectorAll('#steps svg')].filter((e) => e.getClientRects().length).length,
         tiles: [...document.querySelectorAll('section[aria-labelledby="languages"] li a')].map((e) => Math.round(e.getBoundingClientRect().height)),
         footer: [...document.querySelectorAll('footer li')].map((e) => Math.round(e.getBoundingClientRect().top)),
@@ -491,6 +493,8 @@ try {
     check(`${at}: the table has eleven rows, text of 17 pixels or more, and no sideways scroll`, m.rows.length === 11 && m.font >= 17 && m.wide <= 0 && m.table.width <= 1026, JSON.stringify(m));
     check(`${at}: every link in the table is at least 40 pixels high`, m.rows.every((row) => row.tap >= 39.5), JSON.stringify(m.rows));
     if (phone) check(`${at}: product left, what it does right, the link under it`, m.rows.every((row) => row.right && row.under), JSON.stringify(m.rows));
+    if (!phone) check(`${at}: the same space above and below the text in every row`, m.rows.every(({ space: [above, below] }) => above >= 9 && Math.abs(above - below) <= 2) && Math.max(...m.rows.map((row) => row.space[0])) - Math.min(...m.rows.map((row) => row.space[0])) <= 3, JSON.stringify(m.rows));
+    check(`${at}: the line over the table leaves no word alone`, m.intro > 0.5, String(m.intro));
     if (width === 1440) check(`${at}: each row of the table is one line`, m.rows.every((row) => row.lines === 1 && row.height < 56), JSON.stringify(m.rows));
     check(`${at}: "One story, five steps" is one line, with rays only from the tablet on`, m.title === 1 && m.rays === (phone ? 0 : 2), `${m.title} lines, ${m.rays} rays`);
     if (phone) check(`${at}: a story tile is about 230 pixels high`, m.tiles.length === 6 && Math.max(...m.tiles) <= 275, JSON.stringify(m.tiles));
