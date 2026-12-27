@@ -264,7 +264,7 @@ describe("from a photo to cards", () => {
     const { sarvam, calls } = setUp();
     const done = await translateCards(sarvam, [{ id: "a", text_original: "दूध", unclear: ["दूध"] }, { id: "b", text_original: "चीनी", unclear: [] }], "hi-IN");
     expect([...done.keys()]).toEqual(["b"]);
-    expect(calls).toHaveLength(1);
+    expect(calls.filter((call) => call.path === "/translate")).toHaveLength(1);
   });
 });
 

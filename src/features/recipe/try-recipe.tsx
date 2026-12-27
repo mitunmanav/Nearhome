@@ -25,9 +25,9 @@ const says: Record<RecipeProblem | "offline" | RecipePhotoProblem, string> = {
   refused: "This photo couldn't be read. Take another one.",
   too_big: "That is too much for one recipe. Take a photo of one page.",
   offline: "It didn't get through. Your photo is still on this page. Check the internet, then try again.",
-  unreadable: "This photo couldn't be opened. Choose a JPEG, PNG, WebP or HEIC photo under 12 MB.",
+  unreadable: "This photo couldn't be opened. Choose a JPEG, PNG or WebP photo under 12 MB. An iPhone photo may be HEIC. Send it to yourself as a JPEG, or take a new one here.",
   empty: "That file is empty. Choose a photo of a written recipe.",
-  type: "Choose a photo file: JPEG, PNG, WebP or HEIC.",
+  type: "Choose a photo file: JPEG, PNG or WebP.",
   big: "That photo is larger than 12 MB. Choose a smaller one.",
   reduce: "This photo couldn't be made small enough to read clearly. Try another, or a closer photo of the page.",
 };
@@ -130,7 +130,7 @@ export function TryRecipe({ samples }: { samples?: ReactNode }) {
             ))}
           </Select>
           {!photo && (
-            <p className="text-sm text-soft">Use a photo you already have, or take a new one: JPEG, PNG, WebP or HEIC, up to 12 MB. It is cleaned to a JPEG under 2 MB before sending.</p>
+            <p className="text-sm text-soft">Use a photo you already have, or take a new one: JPEG, PNG or WebP, up to 12 MB. It is cleaned to a JPEG under 2 MB before sending.</p>
           )}
           {photo && (
             // eslint-disable-next-line @next/next/no-img-element -- a photo that is still on this phone

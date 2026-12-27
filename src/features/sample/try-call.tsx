@@ -9,6 +9,7 @@ import { Incoming } from "@/features/call/incoming";
 import { tryLine, type OpenLine } from "@/features/call/line";
 import type { Side } from "@/features/call/message";
 import { inCall } from "@/features/call/steps";
+import { fetchServers } from "@/features/call/relay-list";
 import { useRoom } from "@/features/call/use-room";
 import { Hoop } from "@/ui/art/hoop";
 import { NaniPicture } from "@/ui/art/scenes";
@@ -24,6 +25,7 @@ const names = { [meera]: child, [nani]: teller };
 
 const roomKey = "nearhome-try-call";
 const never = () => () => undefined;
+const visitorServers = () => fetchServers(true);
 
 /** The first phone makes a random room and keeps it, so that a reload doesn't lose the second phone. */
 let made = "";
@@ -86,7 +88,7 @@ export function Phone({ room, side, openLine = tryLine, mine = false }: { room: 
     }),
     [room, side, address, mine],
   );
-  const line = useRoom({ elderId: room, side, me: call.me, openLine: open });
+  const line = useRoom({ elderId: room, side, me: call.me, openLine: open, servers: visitorServers });
   if (!line) return null;
 
   if (inCall(line.view) || line.view.stage === "over") {

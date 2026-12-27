@@ -129,7 +129,10 @@ export const groups: Group[] = [
       {
         id: "voice-copied",
         title: "Is a voice ever copied?",
-        blocks: ["No. Nearhome never makes a new voice from a recording. The voice that asks “And then?” is a computer's own voice, and so is the one in the sample story."],
+        blocks: [
+          "A family's voices are never copied. In the demo, a grown-up can choose to hear their own story in English in a copy of their own voice, made by Sarvam, only after they agree. Nearhome keeps neither the clip nor a saved voice.",
+          "“And then?” and the sample stories are spoken by Sarvam's voices.",
+        ],
       },
       {
         id: "child-voice",

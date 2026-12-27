@@ -76,7 +76,7 @@ function endingIndex(plan: StoryPlan, sentences: Sentence[]) {
 }
 
 export function stopPoint(plan: StoryPlan, sentences: Sentence[]): number {
-  return round(sentences[endingIndex(plan, sentences) - 1].end);
+  return roundSeconds(sentences[endingIndex(plan, sentences) - 1].end);
 }
 
 /** One card, in sentence numbers: its voice plays `from` to `to`, and its text shows `first` to `last`. */
@@ -132,12 +132,12 @@ function halves({ from, to, key }: StoryPlan["cards"][number], count: (from: num
 
 export function toCards(spans: Span[], sentences: Sentence[]): CardDraft[] {
   return spans.map(({ from, to, first, last }, i) => {
-    const start = round(sentences[from].start);
+    const start = roundSeconds(sentences[from].start);
     return {
       position: i + 1,
       text_original: joined(sentences, first, last),
       start_seconds: start,
-      end_seconds: Math.max(round(sentences[to].end), start + 0.1),
+      end_seconds: Math.max(roundSeconds(sentences[to].end), start + 0.1),
     };
   });
 }
@@ -148,11 +148,16 @@ export const joined = (sentences: { text: string }[], first: number, last: numbe
     .map((s) => s.text)
     .join(" ");
 
-const bare = (text: string) => text.toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+export const bare = (text: string) => text.toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+
+/** The words said before the ending, with their places in the recording. */
+export function wordsBeforeEnding(plan: StoryPlan, sentences: Sentence[]) {
+  return sentences.slice(0, endingIndex(plan, sentences)).flatMap((s) => s.words);
+}
 
 /** Keeps only words the grandparent really said before the ending, each with its place in the recording. */
 export function toWords(plan: StoryPlan, sentences: Sentence[]): WordDraft[] {
-  const spoken = sentences.slice(0, endingIndex(plan, sentences)).flatMap((s) => s.words);
+  const spoken = wordsBeforeEnding(plan, sentences);
   const seen = new Set<string>();
   const words: WordDraft[] = [];
 
@@ -167,16 +172,16 @@ export function toWords(plan: StoryPlan, sentences: Sentence[]): WordDraft[] {
       word: item.word.trim(),
       romanised: item.romanised.trim() || null,
       meaning: item.meaning.trim(),
-      start_seconds: timed ? round(said.start) : null,
-      end_seconds: timed ? round(said.end) : null,
+      start_seconds: timed ? roundSeconds(said.start) : null,
+      end_seconds: timed ? roundSeconds(said.end) : null,
     });
   }
   return words;
 }
 
 /** A plan is good enough to show when its cards cover most of the story before the ending, its words are all there and its title can be read. */
-export function isGoodPlan(plan: StoryPlan, sentences: Sentence[]): boolean {
-  return coversEnough(plan, sentences) && hasAllWords(plan, sentences) && hasLatinLetter(plan.title);
+export function isGoodPlan(plan: StoryPlan, sentences: Sentence[], needsWords = true): boolean {
+  return coversEnough(plan, sentences) && (!needsWords || hasAllWords(plan, sentences)) && hasLatinLetter(plan.title);
 }
 
 /** True when the plan has cards and they cover at least two thirds of the words before the ending. */
@@ -212,4 +217,4 @@ export function comparePlans(a: StoryPlan, b: StoryPlan, sentences: Sentence[]):
  */
 export const endsInTime = (end: number, stopAt: number) => Math.round((end - stopAt) * 100) <= 10;
 
-const round = (seconds: number) => Math.round(seconds * 100) / 100;
+export const roundSeconds = (seconds: number) => Math.round(seconds * 100) / 100;

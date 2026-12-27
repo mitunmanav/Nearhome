@@ -1,11 +1,13 @@
+import { hasLatinLetter } from "@/features/story/shape";
 import { findLanguage } from "@/lib/languages";
 import { SarvamError, type SarvamRequest } from "@/lib/sarvam/client";
 import { readPageJob, startPageJob, type PageBlock } from "@/lib/sarvam/document";
-import { translate } from "@/lib/sarvam/translate";
+import { translate, withoutLeadIn } from "@/lib/sarvam/translate";
 import type { Card, Story } from "@/lib/supabase/types";
 import { LimitReached } from "@/lib/usage";
 
 import { plainRecipe, sameNumbers, toRecipeCards, type RecipeCardDraft } from "./cards";
+import { checkEnglish, type EnglishCard, type RecipeEnglish } from "./english";
 import { readLines } from "./lines";
 import { planRecipe } from "./plan";
 
@@ -67,8 +69,10 @@ export async function workOnRecipe({ store, sarvam, budgetMs = 200_000, now = Da
   }
 }
 
+export type RecipeOptions = { evenUnclear?: boolean };
+
 /** Cards from what was read, or a short code that says why there are none. */
-export async function makeRecipe(sarvam: SarvamRequest, blocks: PageBlock[], languageCode: string) {
+export async function makeRecipe(sarvam: SarvamRequest, blocks: PageBlock[], languageCode: string, options: RecipeOptions = {}) {
   const lines = readLines(blocks);
   if (!lines.length) return "nothing_read";
   if (lines.reduce((sum, line) => sum + line.text.length + 1, 0) > mostRecipeLetters) return "recipe_too_long";
@@ -85,27 +89,61 @@ export async function makeRecipe(sarvam: SarvamRequest, blocks: PageBlock[], lan
   }
 
   const { title, cards } = toRecipeCards(plan, lines);
-  const english = await translateCards(sarvam, cards.map((card, i) => ({ id: String(i), text_original: card.text_original, unclear: card.unclear })), languageCode);
+  const english = await translateCards(
+    sarvam,
+    cards.map((card, i) => ({ id: String(i), position: card.position, text_original: card.text_original, unclear: card.unclear })),
+    languageCode,
+    options,
+  );
   return {
     title: title && (await translate(sarvam, title, languageCode, "en-IN")).slice(0, mostTitleLetters),
     cards: cards.map((card, i) => ({ ...card, text_english: english.get(String(i)) ?? null })),
   };
 }
 
+type CardToTranslate = Pick<Card, "id" | "text_original" | "unclear"> & { position?: number };
+
 /**
- * English for cards that hold no open question. A card with one is translated once somebody has
- * looked at the paper. When the numbers differ, the English is left out, and the card shows only
- * what the paper says.
+ * English for the cards, then a check of it by 105B when the language's planner knows it.
+ * A card with an open question is translated only when evenUnclear is set: a visitor is never asked
+ * about doubts, they stand under the card. When the numbers differ, the English is left out, and
+ * the card shows only what the paper says.
  */
-export async function translateCards(sarvam: SarvamRequest, cards: Pick<Card, "id" | "text_original" | "unclear">[], languageCode: string) {
+export async function translateCards(sarvam: SarvamRequest, cards: CardToTranslate[], languageCode: string, { evenUnclear = false }: RecipeOptions = {}) {
   const done = new Map<string, string>();
+  const translated = new Map<string, string>();
+  const eligible = cards.flatMap((card, i) => (card.unclear.length && !evenUnclear ? [] : [{ ...card, number: card.position ?? i + 1 }]));
+
   await Promise.all(
-    cards.map(async ({ id, text_original, unclear }) => {
-      if (unclear.length) return;
+    eligible.map(async ({ id, text_original }) => {
       const english = (await translate(sarvam, text_original, languageCode, "en-IN")).trim();
+      translated.set(id, english);
       if (english && sameNumbers(text_original, english)) done.set(id, english);
     }),
   );
+
+  const language = findLanguage(languageCode);
+  if (!language.thinks || languageCode === "en-IN" || !eligible.length) return done;
+
+  let checked: RecipeEnglish;
+  try {
+    const asked: EnglishCard[] = eligible.map(({ id, number, text_original }) => ({ card: number, original: text_original, english: done.get(id) ?? "" }));
+    checked = await checkEnglish(sarvam, asked);
+  } catch (error) {
+    if (!(error instanceof SarvamError)) throw error;
+    console.warn(JSON.stringify({ event: "recipe_english_unchecked", code: error.code }));
+    return done;
+  }
+
+  const answers = new Map(checked.cards.map((item) => [item.card, item.english]));
+  for (const card of eligible) {
+    const answer = answers.get(card.number);
+    if (answer === undefined) continue;
+    const english = withoutLeadIn(answer);
+    const before = translated.get(card.id) ?? "";
+    if (!english || !sameNumbers(card.text_original, english) || !hasLatinLetter(english) || english.length > before.length * 3 + 80) continue;
+    done.set(card.id, english);
+  }
   return done;
 }
 

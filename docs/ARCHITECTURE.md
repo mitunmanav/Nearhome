@@ -57,8 +57,8 @@ stateDiagram-v2
 
 1. The phone paints the photo anew as JPEG, 2,400 pixels at most and at most 2 MiB (original input up to 12 MiB; metadata stripped, no original kept), saves the row and the file, then calls the same `/api/stories/<id>/work`. The same storage quota trigger reserves 2 MiB for a new recipe row before upload. That route looks at `kind`.
 2. Document AI reads the page as a job. Its number is saved, so a later run goes on instead of paying again.
-3. 105B points at lines: which one names the dish, where each card begins, and what was probably misread. Code copies the lines onto cards, so none can get lost, change or be added.
-4. What was hard to read goes into `unclear`. Those cards are not translated yet. English is left out if its numbers differ from the original.
+3. 105B points at lines: which one names the dish, where each card begins, and what was probably misread. Code copies the lines onto cards, so none can get lost, change or be added. When the paper numbers its steps from 1, the paper decides instead: each numbered line starts a step card, and the lines before the first number are ingredients (`cards.ts`).
+4. What was hard to read goes into `unclear`. A family's cards with a doubt are not translated yet; a visitor's are, because a visitor is never asked about them. English is left out if its numbers differ from the original. After translation, for languages where `findLanguage(code).thinks` is true except English, 105B checks all cards together (`english.ts`), and its checked line is used only if it passes the same number, Latin-letter and length rules. A failed check keeps the translation and logs `recipe_english_unchecked`.
 5. A parent sees photo and cards side by side, and answers each question from the paper. "Add the English" then translates what is missing, in one go.
 6. After a yes, `/recipes/<id>` shows one card at a time in large text, and keeps the screen awake.
 
@@ -98,7 +98,7 @@ sequenceDiagram
 - **A third phone** hears "busy" from the phones in the call.
 - **While a story is recorded** the grandparent's phone shows nothing, and tells the caller why. An answered call covers `/tell` without leaving it, so a story that wasn't sent yet stays.
 - **A closed page can't ring.** The caller sends the plain address `/call` on WhatsApp and keeps waiting. After 45 seconds the screen suggests a normal phone call too. After 10 minutes it stops.
-- **Visitors can call too.** `/demo/ring` runs the same call between two phones without an account. The first phone makes a random id, shows it as a QR code (`src/lib/qr.ts`) and plays the child. The second opens it and plays the grandmother. Their line is `try:<id>` and opens no family's line. They get no relay, so some calls on mobile data don't connect.
+- **Visitors can call too.** `/demo/ring` runs the same call between two phones without an account. The first phone makes a random id, shows it as a QR code (`src/lib/qr.ts`) and plays the child. The second opens it and plays the grandmother. Their line is `try:<id>` and opens no family's line. They get the relay too, only from our own page: `/api/call/relay?visitor=1` with `sec-fetch-site: same-origin`. The relay's own monthly limit caps it. The room's number stays after the `#` and never reaches the server.
 - **A normal phone call** is a `tel:` link to the number in `elder_phones`, so a button phone can be called. If no phone of the grandparent has opened Nearhome, it is the main button, because a website call would reach nobody. Tapping it ends a website call that still rings. The page then offers to draw the ending. It can't know if the call took place. Numbers are read by `phone-number.ts`.
 - **Relay:** `/api/call/relay` gives the phone a Metered password that works for 12 hours. Everyone shares one for 6 hours, so at least 6 hours are always left. It is kept in the server's lasting cache, because a new one needs up to 2 minutes before it works. Phones ask for it when a page with a call line opens, not when the call starts. Without a relay, a public STUN server from Cloudflare is used.
 - **Taps:** microphone and sound start inside the tap, because iPhones demand it.
@@ -201,7 +201,7 @@ Pages call features, features call lib. Never the other way.
 | `/api/drawings/<id>/words` | The app, for the grandparent | What can be seen in a drawing |
 | `/api/setup/names` | The app, for a signed-in parent | Names said aloud, for the form. Keeps nothing |
 | `/api/try` | Anyone | A visitor's recording to cards. Keeps nothing |
-| `/api/call/relay` | The app, for family members | How two phones can reach each other |
+| `/api/call/relay` | The app, for family members, or for visitors on our own page | How two phones can reach each other |
 | `/api/voice/<language>` | The app, signed in | "And then?" as sound |
 
 ## Good to know

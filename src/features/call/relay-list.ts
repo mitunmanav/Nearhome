@@ -12,9 +12,9 @@ export const serverList = z
 const giveUpMs = 6_000;
 
 /** For the phone: how to get through to the other one. Always answers with something usable. */
-export async function fetchServers(): Promise<{ servers: RTCIceServer[]; relay: boolean }> {
+export async function fetchServers(visitor = false): Promise<{ servers: RTCIceServer[]; relay: boolean }> {
   try {
-    const response = await fetch("/api/call/relay", { cache: "no-store", signal: AbortSignal.timeout(giveUpMs) });
+    const response = await fetch(`/api/call/relay${visitor ? "?visitor=1" : ""}`, { cache: "no-store", signal: AbortSignal.timeout(giveUpMs) });
     return z.object({ servers: serverList, relay: z.boolean() }).parse(await response.json());
   } catch {
     return { servers: publicServers, relay: false };

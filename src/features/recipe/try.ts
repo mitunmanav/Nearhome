@@ -38,7 +38,7 @@ export async function tryRecipe({ photo, language, reserve, sarvam, budgetMs = 1
       job = await readPageJob(request, jobId);
     }
     if (job.state === "failed") return problem("refused");
-    const made = await makeRecipe(request, job.blocks, language);
+    const made = await makeRecipe(request, job.blocks, language, { evenUnclear: true });
     if (typeof made === "string") return problem(made === "recipe_too_long" ? "too_big" : "unread");
     return { ok: true, ...made };
   } catch (error) {

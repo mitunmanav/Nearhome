@@ -2,7 +2,7 @@
 
 Only the server calls Sarvam. Code is in `src/lib/sarvam`, one file for each product, with plain web requests. Every answer is checked with Zod before use.
 
-Facts below come from Sarvam's docs, read on Dec 25, 2026. The direct speech call and Bulbul have answered real requests since then. The first real story, 33 seconds of Tamil on the same day, went through the batch job, 105B's plan, Translate and the check by Prism. Gemma, Dictate and Document AI haven't run for real. Their shapes come from the docs alone.
+Facts below come from Sarvam's docs, read on Dec 25, 2026. The direct speech call and Bulbul have answered real requests since then. The first real story, 33 seconds of Tamil on the same day, went through the batch job, 105B's plan, Translate and the check by Prism. Document AI has run for real on a visitor's recipe. Gemma and Dictate haven't run for real. Their shapes come from the docs alone.
 
 ## In the app now
 
@@ -41,6 +41,10 @@ The direct call takes `timestamp_granularity: word` too, and answers with the sa
 - The docs name the fields of the ZIP but show no whole file, so check it on the first real recipe. If the value isn't found, every line becomes a question, and the log says `recipe_confidence_missing`.
 
 The prompt for 105B is in `src/features/story/plan.ts`, and for recipes in `src/features/recipe/plan.ts`. For a recipe it only points at lines. It can't add, change or lose one.
+
+**A recipe's English is checked.** After Translate, for languages where `findLanguage(code).thinks` is true except English, 105B looks over all cards of the recipe in one call (`src/features/recipe/english.ts`, 4,096 tokens at most). It gets each card's number, the original and the English, and answers `{ cards: [{ card, english }] }`. A checked line is first cleaned by `withoutLeadIn`, then used only if it isn't empty, has the same numbers as the original, has a Latin letter, and isn't longer than three times the translation plus 80 letters. Otherwise the translation stays. If the check fails with a `SarvamError`, the translation stays and the log gets `recipe_english_unchecked` with its code. The title is only cleaned, not checked. A visitor's cards with a doubt are translated too; a family's wait until somebody answers the doubt.
+
+**Words in the twelve languages 105B doesn't know.** For a language with `thinks: false`, 105B reads an English copy, so the words it picks are English. Such a plan is good without words, so 105B is asked once. `src/features/story/own-words.ts` takes the spoken words before the ending and picks at most 8 candidates: at least 3 code points of the bare form, no digits, each once, most frequent first then longest. It asks Translate for the English of each one alone. It keeps English with a Latin letter, at most 3 words, not the same as the original, not already kept, and not a little word, after trailing punctuation is removed. English that matches the plan's `word` or `meaning` comes first. It takes 3 in the order they are spoken, with `romanised` null and the times of their first saying.
 
 For a story, 105B is asked for the fields in the system prompt as well as in the JSON shape: the title, `ending_starts_at`, 3 to 5 cards that cover every event, and 3 useful everyday words. The shape has no `minItems` or `maxItems`, and a story plan is limited to 2,048 tokens. When the first plan has no usable cards or words, or the reply is `bad_reply`, 105B is asked once more and the better plan is used.
 
@@ -118,6 +122,7 @@ Run `npm run voices`, or `npm run voices -- monkey lion`, to make the voices of 
 | `visitor_try_slow` | A visitor's try took more than 15 seconds in all; only numbers `heard_ms` and `cards_ms` |
 | `story_check_failed`, `drawing_words_failed`, `setup_names_failed` | An extra failed, or reached a limit |
 | `recipe_split_by_line` | 105B's plan for a recipe wasn't used |
+| `recipe_english_unchecked` | The check of a recipe's English failed with a Sarvam error; the translation stays. The code says which error |
 | `visitor_voice_sarvam`, `visitor_questions_sarvam`, `visitor_practice_sarvam` | A visitor's English, questions or practice call ended in a Sarvam problem |
 | `visitor_voice_not_reserved`, `visitor_questions_not_reserved`, `visitor_practice_not_reserved` | The database refused to note a visitor's cost |
 | `recipe_confidence_missing` | Document AI didn't say how sure it was |
@@ -128,7 +133,7 @@ Before a story starts, the database notes an estimate: speech at ₹0.49 a minut
 
 Every run that starts a speech job or makes cards asks `reserve_usage` first. The first run notes the cost. Later runs of the same story only add to its tries, up to 6, and their cost is not added to the day's total. So real spending can be higher than the noted sum when stories are tried again.
 
-**A visitor's recipe** is noted by `reserve_visitor_recipe` as ₹4.71, the same as a family's, because it goes through the same steps and sizes.
+**A visitor's recipe** is noted by `reserve_visitor_recipe` as ₹4.71, the same as a family's, because it goes through the same steps and sizes. That noted cost does not count the check of a recipe's English by 105B after translation, which costs a few paise.
 
 **The extras** each note the most that one normal run can cost, GST included:
 

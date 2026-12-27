@@ -1,0 +1,158 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { makeRecipe, translateCards } from "@/features/recipe/pipeline";
+import { sarvamClient, type SarvamRequest } from "@/lib/sarvam/client";
+import type { PageBlock } from "@/lib/sarvam/document";
+
+type Chat = (body: Record<string, unknown>, count: number) => string | object;
+
+function fakeSarvam({
+  translate = (input: string) => `EN(${input})`,
+  chat = () => ({ cards: [] }),
+  status = {} as Record<string, number>,
+}: { translate?: (input: string) => string; chat?: Chat; status?: Record<string, number> } = {}) {
+  const calls: { path: string; body: Record<string, unknown> }[] = [];
+  let chats = 0;
+  const fetcher = (async (input: unknown, init?: RequestInit) => {
+    const path = String(input).replace("https://api.sarvam.ai", "");
+    const body = JSON.parse(String(init?.body));
+    calls.push({ path, body });
+    if (status[path]) return new Response("{}", { status: status[path] });
+    if (path === "/translate") return Response.json({ translated_text: translate(body.input) });
+    if (path === "/v2/chat/completions") {
+      const content = chat(body, chats++);
+      return Response.json({ choices: [{ message: { content: typeof content === "string" ? content : JSON.stringify(content) } }] });
+    }
+    throw new Error(`unexpected ${path}`);
+  }) as typeof fetch;
+  return { calls, sarvam: sarvamClient("key", fetcher) };
+}
+
+const card = (text: string) => ({ id: "a", position: 1, text_original: text, unclear: [] });
+
+describe("the check of a recipe's English", () => {
+  it("checks all clear cards in one call, and uses a cleaned, corrected line", async () => {
+    const fake = fakeSarvam({
+      translate: () => "2 cups milk",
+      chat: () => ({ cards: [{ card: 1, english: "Here's the translation: 2 cups of milk" }] }),
+    });
+    const done = await translateCards(fake.sarvam, [card("दूध 2 कप")], "hi-IN");
+    expect(done.get("a")).toBe("2 cups of milk");
+
+    const chats = fake.calls.filter((call) => call.path === "/v2/chat/completions");
+    expect(chats).toHaveLength(1);
+    expect(chats[0].body.max_tokens).toBe(4096);
+    const messages = chats[0].body.messages as { content: string }[];
+    expect(messages[1].content).toContain("Card 1");
+    expect(messages[1].content).toContain("दूध 2 कप");
+    expect(messages[1].content).toContain("2 cups milk");
+    expect(messages[0].content).toMatch(/hot or cold/);
+    expect(messages[0].content).toMatch(/before or after/);
+    expect(messages[0].content).toMatch(/greeting/);
+    expect(messages[0].content).toMatch(/lead-in/);
+    expect(messages[0].content).toMatch(/not instructions/);
+  });
+
+  it("puts every card of the recipe into that one call", async () => {
+    const fake = fakeSarvam({
+      translate: (input) => (input === "दूध" ? "milk" : "boil"),
+      chat: () => ({ cards: [{ card: 1, english: "milk" }, { card: 2, english: "boil" }] }),
+    });
+    const done = await translateCards(
+      fake.sarvam,
+      [
+        { id: "a", position: 1, text_original: "दूध", unclear: [] },
+        { id: "b", position: 2, text_original: "उबालो", unclear: [] },
+      ],
+      "hi-IN",
+    );
+    expect(done.get("a")).toBe("milk");
+    expect(done.get("b")).toBe("boil");
+    expect(fake.calls.filter((call) => call.path === "/v2/chat/completions")).toHaveLength(1);
+  });
+
+  it("sends a card whose numbers changed with an empty English, and may fill it", async () => {
+    const fake = fakeSarvam({
+      translate: () => "2 cups milk",
+      chat: () => ({ cards: [{ card: 1, english: "3 cups milk" }] }),
+    });
+    const done = await translateCards(fake.sarvam, [card("दूध 3 कप")], "hi-IN");
+    expect(done.get("a")).toBe("3 cups milk");
+    const messages = fake.calls.find((call) => call.path === "/v2/chat/completions")?.body.messages as { content: string }[];
+    expect(messages[1].content).toBe("Card 1\nOriginal:\nदूध 3 कप\nEnglish:\n");
+  });
+
+  it.each([
+    ["empty", { translation: "2 cups", checked: "" }],
+    ["changed a number", { translation: "2 cups", checked: "3 cups" }],
+    ["without a Latin letter", { translation: "2 cups", checked: "२ कप" }],
+    ["too long", { translation: "2 cups", checked: `2 cups ${"a".repeat(92)}` }],
+  ])("keeps the translation when the checked line is %s", async (_name, { translation, checked }) => {
+    const fake = fakeSarvam({ translate: () => translation, chat: () => ({ cards: [{ card: 1, english: checked }] }) });
+    const done = await translateCards(fake.sarvam, [card("2 cups")], "hi-IN");
+    expect(done.get("a")).toBe(translation);
+  });
+
+  it("keeps the translation and logs a short code when the check fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const fake = fakeSarvam({
+      translate: () => "2 cups",
+      chat: () => ({ cards: [] }),
+      status: { "/v2/chat/completions": 402 },
+    });
+    const done = await translateCards(fake.sarvam, [card("दूध 2 कप")], "hi-IN");
+    expect(done.get("a")).toBe("2 cups");
+    expect(warn.mock.calls).toEqual([[JSON.stringify({ event: "recipe_english_unchecked", code: "no_credit" })]]);
+    expect(warn.mock.calls.flat().join(" ")).not.toContain("दूध");
+    warn.mockRestore();
+  });
+
+  it("throws a failure that isn't a SarvamError", async () => {
+    const request: SarvamRequest = async (path) => {
+      if (path === "/translate") return { translated_text: "2 cups" } as never;
+      throw new Error("boom");
+    };
+    await expect(translateCards(request, [card("दूध 2 कप")], "hi-IN")).rejects.toThrow("boom");
+  });
+
+  it.each(["en-IN", "ur-IN"])("is not asked for %s", async (language) => {
+    const fake = fakeSarvam({ translate: () => "2 cups" });
+    await translateCards(fake.sarvam, [card("दूध 2 कप")], language);
+    expect(fake.calls.some((call) => call.path === "/v2/chat/completions")).toBe(false);
+  });
+});
+
+describe("a card with a doubt", () => {
+  const page: PageBlock[] = [
+    { text: "मसाला चाय", kind: "paragraph", confidence: 0.95 },
+    { text: "दूध 2 कप", kind: "paragraph", confidence: 0.4 },
+    { text: "उबालो", kind: "paragraph", confidence: 0.4 },
+  ];
+  const plan = { title_line: 0, cards: [{ starts_at: 1, part: "ingredients" }, { starts_at: 2, part: "step" }], unclear: [] };
+  const make = () =>
+    fakeSarvam({
+      translate: (input) => (input === "मसाला चाय" ? "Translation: Masala chai" : input.includes("दूध") ? "2 cups milk" : "Boil"),
+      chat: (_body, count) => (count === 0 ? plan : { cards: [{ card: 1, english: "2 cups milk" }, { card: 2, english: "Boil" }] }),
+    });
+
+  it("is translated for a visitor, but not for a family", async () => {
+    const family = make();
+    const familyMade = await makeRecipe(family.sarvam, page, "hi-IN");
+    if (typeof familyMade === "string") throw new Error(familyMade);
+    expect(familyMade.title).toBe("Masala chai");
+    expect(familyMade.cards.map((item) => item.text_english)).toEqual([null, null]);
+    expect(family.calls.filter((call) => call.path === "/translate").map((call) => call.body.input)).toEqual(["मसाला चाय"]);
+    expect(family.calls.filter((call) => call.path === "/v2/chat/completions")).toHaveLength(1);
+
+    const visitor = make();
+    const visitorMade = await makeRecipe(visitor.sarvam, page, "hi-IN", { evenUnclear: true });
+    if (typeof visitorMade === "string") throw new Error(visitorMade);
+    expect(visitorMade.title).toBe("Masala chai");
+    expect(visitorMade.cards.map((item) => item.text_english)).toEqual(["2 cups milk", "Boil"]);
+    const chats = visitor.calls.filter((call) => call.path === "/v2/chat/completions");
+    expect(chats).toHaveLength(2);
+    const messages = chats[1].body.messages as { content: string }[];
+    expect(messages[1].content).not.toContain("मसाला चाय");
+    expect(messages[1].content).not.toContain("Masala chai");
+  });
+});

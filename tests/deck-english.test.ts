@@ -49,4 +49,19 @@ describe("English on the story cards", () => {
     const one = renderToStaticMarkup(createElement(Deck, { ...base, english: onlyOne }));
     expect(one.match(/In English/g)).toHaveLength(1);
   });
+
+  it("shows a word with no romanised form without null or a stray comma", () => {
+    const withWords = {
+      ...story,
+      words: [
+        { position: 1, word: "कौआ", romanised: null, meaning: "crow", start_seconds: 0, end_seconds: 1 },
+        { position: 2, word: "पानी", romanised: "paani", meaning: "water", start_seconds: 1, end_seconds: 2 },
+      ],
+    };
+    const html = renderToStaticMarkup(createElement(Deck, { ...base, story: withWords }));
+    expect(html).toContain("crow");
+    expect(html).toContain("paani, water");
+    expect(html).not.toContain("null");
+    expect(html).not.toContain(", crow");
+  });
 });

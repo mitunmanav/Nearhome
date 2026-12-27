@@ -18,6 +18,34 @@ export function plainRecipe(lines: Line[]): RecipePlan {
   return { title_line: null, cards: lines.flatMap((_, i) => (i % each ? [] : [{ starts_at: i, part: "step" as const }])), unclear: [] };
 }
 
+/** The line numbers of the numbered steps, or null when the paper has no clear 1, 2, 3... at least twice. */
+export function numberedSteps(lines: Line[]): number[] | null {
+  const found: { at: number; number: number }[] = [];
+  lines.forEach((line, at) => {
+    const number = stepNumber(line.text);
+    if (number !== null) found.push({ at, number });
+  });
+  if (found.length < 2 || found.some((step, i) => step.number !== i + 1)) return null;
+  return found.map((step) => step.at);
+}
+
+/** A step begins with a number, then . or ), then something that is not a digit. 1.5 and "1 कप" are amounts. */
+function stepNumber(text: string): number | null {
+  const match = text.match(/^\s*(\p{Nd}+)\s*[.)](?!\p{Nd})\s*\S/u);
+  if (!match) return null;
+  return Number([...match[1]].map((digit) => digitValue(digit)).join(""));
+}
+
+/** The title for a paper with numbered steps: the plan's line if it stands before them, else the first line when it can be one. */
+function titleForSteps(plan: RecipePlan, lines: Line[], unclear: string[][], firstStep: number): number | null {
+  const canBeTitle = (at: number) => at >= 0 && at < lines.length && lines.length > 1 && lines[at].text.length <= longestTitle && !unclear[at].length;
+  const wanted = plan.title_line;
+  if (wanted !== null && wanted >= 0 && wanted < firstStep) return canBeTitle(wanted) ? wanted : null;
+  // At least one line must stand between the first line and the first number for it to be a title.
+  if (firstStep < 2) return null;
+  return !/\p{Nd}/u.test(lines[0].text) && canBeTitle(0) ? 0 : null;
+}
+
 export function toRecipeCards(plan: RecipePlan, lines: Line[]): { title: string | null; cards: RecipeCardDraft[] } {
   const unclear = lines.map((line, i) => {
     if (!line.sure) return [line.text];
@@ -26,17 +54,34 @@ export function toRecipeCards(plan: RecipePlan, lines: Line[]): { title: string 
     return [...new Set(pieces.map((piece) => (line.text.includes(piece) ? piece : line.text)))];
   });
 
-  // A name that was hard to read stays on a card, where its question is asked.
-  const titleLine = plan.title_line === null ? undefined : lines[plan.title_line];
-  const named = titleLine && titleLine.text.length <= longestTitle && !unclear[plan.title_line ?? 0].length && lines.length > 1 ? plan.title_line : null;
+  const steps = numberedSteps(lines);
+  const named = steps
+    ? titleForSteps(plan, lines, unclear, steps[0])
+    : (() => {
+        // A name that was hard to read stays on a card, where its question is asked.
+        const titleLine = plan.title_line === null ? undefined : lines[plan.title_line];
+        return titleLine && titleLine.text.length <= longestTitle && !unclear[plan.title_line ?? 0].length && lines.length > 1 ? plan.title_line : null;
+      })();
   const rest = lines.flatMap((_, i) => (i === named ? [] : [i]));
 
-  const starts = new Map(plan.cards.map((card) => [card.starts_at, card.part]));
   const groups: { part: RecipeCardDraft["part"]; lines: number[] }[] = [];
-  for (const i of rest) {
-    const part = starts.get(i);
-    if (!groups.length || (part && groups.length < cardLimit)) groups.push({ part: part ?? "step", lines: [i] });
-    else groups[groups.length - 1].lines.push(i);
+  if (steps) {
+    const first = steps[0];
+    const before = rest.filter((i) => i < first);
+    if (before.length) groups.push({ part: "ingredients", lines: before });
+    const starts = new Set(steps);
+    for (const i of rest) {
+      if (i < first) continue;
+      if (starts.has(i) && groups.length < cardLimit) groups.push({ part: "step", lines: [i] });
+      else groups[groups.length - 1].lines.push(i);
+    }
+  } else {
+    const starts = new Map(plan.cards.map((card) => [card.starts_at, card.part]));
+    for (const i of rest) {
+      const part = starts.get(i);
+      if (!groups.length || (part && groups.length < cardLimit)) groups.push({ part: part ?? "step", lines: [i] });
+      else groups[groups.length - 1].lines.push(i);
+    }
   }
 
   return {

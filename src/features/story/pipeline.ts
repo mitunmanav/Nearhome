@@ -4,6 +4,7 @@ import { readSpeechJob, startSpeechJob, type Transcript } from "@/lib/sarvam/spe
 import { translate } from "@/lib/sarvam/translate";
 import type { Story } from "@/lib/supabase/types";
 import { LimitReached } from "@/lib/usage";
+import { ownWords } from "./own-words";
 import { planStory, type StoryPlan } from "./plan";
 import { comparePlans, coversEnough, hasLatinLetter, isGoodPlan, joined, plainPlan, stopPoint, toCards, toSentences, toSpans, toWords, type CardDraft, type Span, type WordDraft } from "./shape";
 
@@ -109,7 +110,7 @@ export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, l
   };
 
   let plan: StoryPlan | null = await ask();
-  if (!plan || !isGoodPlan(plan, sentences)) {
+  if (!plan || !isGoodPlan(plan, sentences, language.thinks)) {
     console.warn(JSON.stringify({ event: "cards_planned_twice" }));
     try {
       const again = await ask();
@@ -145,7 +146,7 @@ export async function makeCards(sarvam: SarvamRequest, transcript: Transcript, l
     cards: await Promise.all(
       toCards(spans, sentences).map(async (card, i) => ({ ...card, text_english: await english(card, spans[i]) })),
     ),
-    words: toWords(plan, sentences),
+    words: language.thinks ? toWords(plan, sentences) : await ownWords(sarvam, plan, sentences, languageCode),
   };
 }
 

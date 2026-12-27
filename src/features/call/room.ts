@@ -11,7 +11,7 @@ export type RoomOptions = {
   /** The member on this phone. */
   me: string;
   openLine: OpenLine;
-  servers?: typeof fetchServers;
+  servers?: () => ReturnType<typeof fetchServers>;
   /** False for a screen that only shows a card: then the phone may ring. */
   silent?: boolean;
 };

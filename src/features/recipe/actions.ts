@@ -47,7 +47,7 @@ export async function addEnglish(id: string): Result {
   const db = await serverClient();
   const [{ data: recipe }, { data: cards }] = await Promise.all([
     db.from("stories").select("language").eq("id", id).eq("kind", "recipe").eq("status", "ready").is("approved_at", null).maybeSingle(),
-    db.from("cards").select("id, text_original, unclear").eq("story_id", id).is("text_english", null),
+    db.from("cards").select("id, position, text_original, unclear").eq("story_id", id).is("text_english", null).order("position"),
   ]);
   const open = (cards ?? []).filter((card) => !card.unclear.length);
   if (!recipe) return tryAgain;

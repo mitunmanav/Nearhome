@@ -109,8 +109,12 @@ describe("a visitor's story", () => {
   it("translates a sentence once, even in a language that is read through English", async () => {
     const { sarvam, calls } = fakeSarvam();
     expect(await visit(sarvam, { language: "ur-IN" })).toMatchObject({ ok: true });
-    // Three sentences to read, two of them on cards.
-    expect(calls.filter((call) => call.path === "/translate")).toHaveLength(3);
+    // Three sentences to read, two of them on cards, and then the single words picked for the three words.
+    const inputs = calls.filter((call) => call.path === "/translate").map((call) => (call.body as { input: string }).input);
+    for (const sentence of ["एक कौआ था।", "उसे बहुत प्यास लगी थी।", "फिर पानी ऊपर आ गया।"]) {
+      expect(inputs.filter((input) => input === sentence)).toHaveLength(1);
+    }
+    expect(inputs.length).toBeGreaterThan(3);
   });
 
   it("never sends more letters to be translated than the database noted", async () => {
