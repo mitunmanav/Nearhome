@@ -3,7 +3,7 @@ import { makeCards, visitorWaitMs } from "@/features/story/pipeline";
 import { SarvamError, type SarvamRequest } from "@/lib/sarvam/client";
 import { hearShort, type SpokenWord } from "@/lib/sarvam/speech";
 
-import { mostLetters, type TryProblem, type TryReply } from "./try-limits";
+import { mostLetters, type StoryProblem, type TryReply } from "./try-limits";
 
 /** The day's money for visitors, or for everyone, is used up. */
 export class PotEmpty extends Error {}
@@ -29,6 +29,8 @@ type Try = {
  */
 export async function tryStory({ sound, type, language, reserve, sarvam, startedAt, now = Date.now }: Try): Promise<TryReply> {
   const started = startedAt ?? now();
+  // Once the words are heard, a refusal says nothing about the recording.
+  let wasHeard = false;
   try {
     await reserve();
     const heardAt = now();
@@ -41,6 +43,7 @@ export async function tryStory({ sound, type, language, reserve, sarvam, started
       noteProblem("no_times");
       return problem("busy");
     }
+    wasHeard = true;
     const cardsAt = now();
     const story = await makeCards(thrifty(sarvam), { ...heard, words }, language, { deadlineAt: started + visitorWaitMs, now });
     const cardsMs = now() - cardsAt;
@@ -53,7 +56,7 @@ export async function tryStory({ sound, type, language, reserve, sarvam, started
     if (error instanceof TooSoon) return problem("slow");
     if (error instanceof SarvamError) {
       noteProblem(error.code);
-      return problem(reasons[error.code]);
+      return problem(error.code === "refused" && wasHeard ? "no_cards" : reasons[error.code]);
     }
     throw error;
   }
@@ -62,9 +65,9 @@ export async function tryStory({ sound, type, language, reserve, sarvam, started
 /** A short code for the log. Never anything that was said. */
 const noteProblem = (code: SarvamError["code"] | "no_times") => console.warn(JSON.stringify({ event: "visitor_try_sarvam", code }));
 
-const problem = (code: TryProblem): TryReply => ({ ok: false, problem: code });
+const problem = (code: StoryProblem): TryReply => ({ ok: false, problem: code });
 
-const reasons: Record<SarvamError["code"], TryProblem> = {
+const reasons: Record<SarvamError["code"], StoryProblem> = {
   no_key: "closed",
   no_credit: "closed",
   busy: "busy",

@@ -100,6 +100,28 @@ describe("a visitor's story", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it.each([
+    ["/v2/chat/completions", "hi-IN"],
+    ["/translate", "ur-IN"],
+  ])("says that the cards were refused, not the recording, after a no from %s", async (path, language) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { sarvam } = fakeSarvam({ status: { [path]: 400 } });
+    const reply = await visit(sarvam, { language });
+    expect(tryReply.parse(reply)).toEqual({ ok: false, problem: "no_cards" });
+    expect(warn.mock.calls.at(-1)).toEqual([JSON.stringify({ event: "visitor_try_sarvam", code: "refused" })]);
+    warn.mockRestore();
+  });
+
+  it.each([[402, "closed"], [503, "busy"]])("keeps the reason for error %i after the recording was heard", async (code, problem) => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const reply = visit(fakeSarvam({ status: { "/v2/chat/completions": code } }).sarvam);
+    await vi.runAllTimersAsync();
+    expect(await reply).toEqual({ ok: false, problem });
+    warn.mockRestore();
+    vi.useRealTimers();
+  });
+
   it("logs a short code when Sarvam is the problem", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     await visit(fakeSarvam({ status: { "/speech-to-text": 402 } }).sarvam);
@@ -214,6 +236,13 @@ describe("the address for visitors", () => {
     expect(rpc).not.toHaveBeenCalled();
     expect([response.status, response.headers.get("cache-control")]).toEqual([503, "no-store"]);
     expect(await response.json()).toEqual({ ok: false, problem: "closed" });
+  });
+
+  it("answers 503 when the recording was heard and the cards were refused", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", fakeSarvam({ status: { "/v2/chat/completions": 400 } }).fetcher);
+    const response = await post("sound");
+    expect([response.status, await response.json()]).toEqual([503, { ok: false, problem: "no_cards" }]);
   });
 
   it("fits a recording of half a minute well under the limit", () => {

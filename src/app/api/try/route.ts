@@ -1,16 +1,16 @@
 import { reserveVisit } from "@/features/sample/reserve";
 import { signStory } from "@/features/sample/signed";
 import { tryStory } from "@/features/sample/try";
-import { mostBytes, tryRequest, type TryProblem, type TryReply } from "@/features/sample/try-limits";
+import { mostBytes, tryRequest, type StoryProblem, type TryReply } from "@/features/sample/try-limits";
 import { supabaseIsSet } from "@/lib/env";
 import { readUpTo } from "@/lib/read-up-to";
 import { sarvamClient } from "@/lib/sarvam/client";
 
 export const maxDuration = 200;
 
-const statuses: Record<TryProblem, number> = { closed: 503, full: 429, slow: 429, busy: 503, quiet: 422, refused: 400, too_big: 413 };
+const statuses: Record<StoryProblem, number> = { closed: 503, full: 429, slow: 429, busy: 503, quiet: 422, refused: 400, too_big: 413, no_cards: 503 };
 const answer = (reply: TryReply) => Response.json(reply, { status: reply.ok ? 200 : statuses[reply.problem], headers: { "cache-control": "no-store" } });
-const no = (problem: TryProblem) => answer({ ok: false, problem });
+const no = (problem: StoryProblem) => answer({ ok: false, problem });
 
 /** A visitor's short story to cards, without an account. The recording is the body. Nothing is kept. */
 export async function POST(request: Request) {

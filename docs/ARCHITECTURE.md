@@ -151,6 +151,8 @@ Code: `src/features/sample`. Its pages show the real screens with sample data, s
 3. The server asks `reserve_visitor_try`. Only after a yes does it call Sarvam: direct speech to text, then the same `makeCards` as for families.
 4. The cards come back in the answer. Nothing is written to the database, to files or to logs. The story, its recording and its drawing stay in the browser, under `nearhome-my-story` and `nearhome-sample`. The visitor's own path carries them through `/demo/mine/story`, `bedtime`, `call` and `draw`, and into `/demo/book`, where the story comes first and "Take my story out" removes the story, its sound and its drawing. "Use Nani's sample recording" loads `public/sample/try-nani.mp3`, which ends before the ending. A story made from it is marked with `sampleVoice`, and then the book leaves out the sample crow, because it is the same story.
 
+When Sarvam heard the recording but refused to make the cards, the answer is `no_cards`, not `refused`: the recording stays on the page, to be sent again, and Nani's sample recording is offered beside it.
+
 A visitor's browser keeps no count of tries. The only limit is the shared visitors' pot in the [database](DATABASE.md#functions); when it is empty, the visitor is told “Visitors have used up today's tries”.
 
 **Pictures for a visitor's story.** `picturesFor` in `src/features/story/pictures.ts` chooses one place and up to two pictures per card from the English words of those cards only; `StoryPicture` in `src/features/sample/story-picture.tsx` puts them on the place.
