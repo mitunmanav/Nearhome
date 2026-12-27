@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { askForJson } from "@/lib/sarvam/chat";
 import type { SarvamRequest } from "@/lib/sarvam/client";
-import { cardBlocks, cardEnglish, type EnglishCard } from "@/lib/sarvam/english";
+import { cardBlocks, cardEnglish, copyFirst, type EnglishCard } from "@/lib/sarvam/english";
 import { withoutLeadIn } from "@/lib/sarvam/translate";
 
 import { hasLatinLetter } from "./shape";
@@ -14,6 +14,7 @@ export type { EnglishCard };
 
 const system = `You put a grandparent's story into simple English for a child aged 5 to 10.
 You get the language, the title and each card by its number, in the language of the story.
+${copyFirst}
 Write every card on its own, true to what it says.
 Keep the same animals and people under the same name on every card.
 Keep who does what to whom.

@@ -41,7 +41,7 @@ function fakeSarvam({ heard = { transcript: "…", language_code: "hi-IN", words
           .flatMap((part) => {
             const [head, ...rest] = part.split("\n");
             const number = head.match(/^Card (\d+)$/)?.[1];
-            return number ? [{ card: Number(number), english: `EN(${rest.join(" ")})` }] : [];
+            return number ? [{ original: rest.join("\n"), card: Number(number), english: `EN(${rest.join(" ")})` }] : [];
           });
         return Response.json({ choices: [{ message: { content: JSON.stringify({ cards }) } }] });
       }

@@ -4,6 +4,17 @@ import { makeRecipe, translateCards } from "@/features/recipe/pipeline";
 import { sarvamClient, type SarvamRequest } from "@/lib/sarvam/client";
 import type { PageBlock } from "@/lib/sarvam/document";
 
+/** 105B copies each card's text before its English. An answer may say `original` itself. Anything but cards stays as it is. */
+function withCopies(body: Record<string, unknown>, content: string | object) {
+  if ((body.response_format as { json_schema?: { name?: string } } | undefined)?.json_schema?.name !== "recipe_english") return content;
+  const asked = new Map((body.messages as { content: string }[])[1].content.split("\n\n").flatMap((part) => {
+    const [head, ...rest] = part.split("\n");
+    const number = head.match(/^Card (\d+)$/)?.[1];
+    return number ? [[Number(number), rest.join("\n")] as const] : [];
+  }));
+  return { cards: (content as { cards: { card: number }[] }).cards.map((item) => ({ original: asked.get(item.card), ...item })) };
+}
+
 type Chat = (body: Record<string, unknown>, count: number) => string | object;
 
 function fakeSarvam({
@@ -20,7 +31,7 @@ function fakeSarvam({
     if (status[path]) return new Response("{}", { status: status[path] });
     if (path === "/translate") return Response.json({ translated_text: translate(body.input) });
     if (path === "/v2/chat/completions") {
-      const content = chat(body, chats++);
+      const content = withCopies(body, chat(body, chats++));
       return Response.json({ choices: [{ message: { content: typeof content === "string" ? content : JSON.stringify(content) } }] });
     }
     throw new Error(`unexpected ${path}`);
@@ -215,6 +226,34 @@ describe("105B first for a recipe", () => {
     const done = await translateCards(fake.sarvam, two, "hi-IN");
     expect([done.get("a"), done.get("b")]).toEqual(["2 cups milk", "EN(उबालो)"]);
     expect(fake.calls.filter((call) => call.path === "/translate").map((call) => (call.body as { input: string }).input)).toEqual(["उबालो"]);
+  });
+});
+
+describe("a recipe's English belongs to its card", () => {
+  const two = [
+    { id: "a", position: 1, text_original: "अदरक और इलायची कूट लो।\nपानी में डालो।", unclear: [] },
+    { id: "b", position: 2, text_original: "चाय पत्ती और चीनी डालो।", unclear: [] },
+  ];
+
+  it("uses Translate for a card that copied another card's lines, or none", async () => {
+    for (const original of [two[1].text_original, undefined]) {
+      const fake = fakeSarvam({
+        chat: () => ({ cards: [{ card: 1, original, english: "Add the tea leaves and sugar." }, { card: 2, english: "Add the tea leaves and sugar." }] }),
+      });
+      const done = await translateCards(fake.sarvam, two, "hi-IN");
+      expect([done.get("a"), done.get("b")]).toEqual([`EN(${two[0].text_original})`, "Add the tea leaves and sugar."]);
+      expect(fake.calls.filter((call) => call.path === "/translate").map((call) => call.body.input)).toEqual([two[0].text_original]);
+    }
+  });
+
+  it("reads a copy without the line breaks, and asks for the copy first", async () => {
+    const fake = fakeSarvam({
+      chat: () => ({ cards: [{ card: 1, original: two[0].text_original.replace("\n", " "), english: "Crush the ginger and cardamom.\nPut them in the water." }, { card: 2, english: "Add the tea leaves and sugar." }] }),
+    });
+    const done = await translateCards(fake.sarvam, two, "hi-IN");
+    expect(done.get("a")).toBe("Crush the ginger and cardamom.\nPut them in the water.");
+    expect(fake.calls.some((call) => call.path === "/translate")).toBe(false);
+    expect((fake.calls[0].body.messages as { content: string }[])[0].content).toMatch(/first copy its text letter for letter into "original"/);
   });
 });
 
