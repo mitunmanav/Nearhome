@@ -154,6 +154,13 @@ describe("what the front page loads", () => {
     for (const file of ["crow-cover", "crow-card"]) expect(statSync(resolve(process.cwd(), `public/nearhome/${file}.webp`)).size).toBeLessThan(25_000);
   });
 
+  it("has small pictures of Priya and the dish, not the sheet of four faces", () => {
+    expect(html).toContain("/nearhome/priya.webp");
+    expect(css).toContain("/nearhome/dish.webp");
+    expect(html + css).not.toContain("faces.webp");
+    for (const file of ["priya", "dish"]) expect(statSync(resolve(process.cwd(), `public/nearhome/${file}.webp`)).size).toBeLessThan(20_000);
+  });
+
   it("asks for one evening picture, the phone's or the large one, first of all", () => {
     const files = [...css.matchAll(/url\("(\/nearhome\/scene[^"]*)"\)/g)].map((match) => match[1]);
     expect(files).toEqual(["/nearhome/scene.webp", "/nearhome/scene-phone.webp"]);

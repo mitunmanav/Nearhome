@@ -28,9 +28,9 @@ export function NaniPicture({ className = "" }: { className?: string }) {
   return <Face at="0% 0%" className={className} />;
 }
 
-/** Priya, Nani's grown-up daughter: bottom left of the same sheet. */
+/** Priya, Nani's grown-up daughter. A small file cut from the same sheet, because only the front page shows her. */
 export function PriyaPicture({ className = "" }: { className?: string }) {
-  return <Face at="0% 100%" className={className} />;
+  return <span aria-hidden="true" className={`block bg-cover bg-no-repeat ${className}`} style={{ backgroundImage: "url('/nearhome/priya.webp')" }} />;
 }
 
 /** The V4 landing scene, for the family book. */

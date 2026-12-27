@@ -1,5 +1,7 @@
 "use client";
 
+import { preload } from "react-dom";
+
 import { Bedtime } from "@/features/kid/bedtime";
 import { Hoop } from "@/ui/art/hoop";
 import { ButtonLink } from "@/ui/button";
@@ -15,6 +17,8 @@ const cards = "/demo/story";
 
 /** The real bedtime screen with the sample voice, in the frame of the walk. */
 export function SampleBedtime() {
+  // Here and not in the page: a page's preload also runs in every browser that only fetches the page ahead, as the front page does.
+  preload("/nearhome/pages.webp", { as: "image", fetchPriority: "high" });
   const ask = usePretendAsk(sampleStory.language);
   if (!sampleVoice) return <WithoutVoice />;
   const { url, until } = sampleVoice;

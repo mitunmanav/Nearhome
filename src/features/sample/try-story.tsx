@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { checkAudioFile, type AudioFileProblem } from "@/features/record/audio-file";
 import { clock, soundLength } from "@/features/record/format";
-import { Listen } from "@/features/record/tell";
+import { Listen } from "@/features/record/listen";
 import { useRecorder, type Take } from "@/features/record/use-recorder";
 import { VoiceLine } from "@/features/record/voice-line";
 import { elderText } from "@/features/story/elder-text";

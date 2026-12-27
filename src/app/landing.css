@@ -85,7 +85,7 @@
 .nh .obj-headphones{background-position:100% 0%}
 .nh .obj-phone{background-position:0% 100%}
 .nh .obj-pencil{background-position:100% 100%}
-.nh .obj-food{background-image:url("/nearhome/faces.webp");background-size:204% 204%;background-position:99% 99%}
+.nh .obj-food{background-image:url("/nearhome/dish.webp");background-size:100% 100%}
 .nh .on-white{width:100%}
 .nh .obj-card{position:absolute;left:28%;top:22%;width:46%;height:56%;padding:4%;border-radius:12%;background:#fff;box-shadow:0 .35em 1em #46266930;transform:rotate(6deg)}
 .nh .obj-card-back{left:23%;top:25%;background:#f2e8ff;transform:rotate(-9deg)}

@@ -95,7 +95,7 @@ Until a font has loaded, a system font stands in at nearly the same width, so li
 - **A phone on its side** is wide but low. The `short` variant in `src/app/globals.css` is for it. The picture, the microphone or the stop button stands beside the words, and the buttons stay in sight. `low` is for very small phones held upright.
 - **The footer** has the same four links everywhere (`src/ui/site-footer.tsx`): For your own family, Questions, Privacy, Code. On a phone they are two rows of two. It stands at the end of the front page, the start page, the family page, its settings and the help pages. Not on story cards, bedtime, recording, calls or drawing, which fill the screen exactly.
 - **Parts of the front page** stand 3rem apart on a phone, 4rem on a tablet and 4.5rem on a laptop.
-- **Only what is shown is loaded.** The front page has the crow pictures as two small files of its own, a phone gets only its part of the evening picture (`scene-phone.webp`), and the six story titles use the phone's own font.
+- **Only what is shown is loaded.** The front page has the crow, Priya and the dish as four small files of its own, a phone gets only its part of the evening picture (`scene-phone.webp`), and the six story titles use the phone's own font. Links fetch their pages ahead, so a page never asks for a large picture itself: the screen that shows it does (`tests/ahead.test.ts`).
 - Nothing floats over text. The header of the front page scrolls away with it.
 - One main button on each screen. The grandparent's is very large.
 - Loading shapes hold the real place, so nothing jumps.

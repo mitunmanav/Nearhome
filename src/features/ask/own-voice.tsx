@@ -1,15 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { clock } from "@/features/record/format";
-import { Listen } from "@/features/record/tell";
+import { Listen } from "@/features/record/listen";
 import { useRecorder, type Take } from "@/features/record/use-recorder";
 import { VoiceLine } from "@/features/record/voice-line";
 import { elderText } from "@/features/story/elder-text";
 import { Button } from "@/ui/button";
 
-import { longestVoiceSeconds, sendVoice, type VoicePlace } from "./send-voice";
+import type { sendVoice, VoicePlace } from "./send-voice";
 
 type Props = {
   teller: string;
@@ -20,7 +20,16 @@ type Props = {
   send?: typeof sendVoice;
 };
 
+/** The database allows one second more, for recorders that stop late. */
+const longestVoiceSeconds = 15;
 const shortestSeconds = 0.8;
+/**
+ * What sends is large, because it brings the database along, and the sample stories use this screen's
+ * neighbours but never send. So it comes only when a child opens this. If it can't come, that reads
+ * like any other try that failed.
+ */
+const load = () => import("./send-voice");
+const sendForReal: typeof sendVoice = async (...what) => (await load()).sendVoice(...what);
 const nothing = () => undefined;
 /** The button that was tapped is gone, so the keyboard and a screen reader go on from the new words. */
 const goOnHere = (words: HTMLElement | null) => words?.focus();
@@ -34,7 +43,7 @@ const says = {
 };
 
 /** The child says the question, hears it, and only then sends it. On the dark last page of a story. */
-export function OwnVoice({ teller, place, onAsked, onLeave, send = sendVoice }: Props) {
+export function OwnVoice({ teller, place, onAsked, onLeave, send = sendForReal }: Props) {
   const [take, setTake] = useState<Take | null>(null);
   const [state, setState] = useState<"still" | "sending" | keyof typeof says>("still");
   // Kept through a failed try, so that sending again doesn't ask twice.
@@ -49,6 +58,9 @@ export function OwnVoice({ teller, place, onAsked, onLeave, send = sendVoice }: 
     },
     longest: longestVoiceSeconds,
   });
+
+  // Early, so that a tap on "Send" doesn't wait for it.
+  useEffect(() => void load().catch(() => undefined), []);
 
   const begin = () => {
     setTake(null);

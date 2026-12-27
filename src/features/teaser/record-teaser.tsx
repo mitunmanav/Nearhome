@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { RecordingScreen } from "@/features/record/recording-screen";
-import { Listen } from "@/features/record/tell";
+import { Listen } from "@/features/record/listen";
 import { useRecorder, type Take } from "@/features/record/use-recorder";
 import { elderText } from "@/features/story/elder-text";
 import { oneAtATime, useSendAgain } from "@/lib/send-again";

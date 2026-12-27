@@ -9,9 +9,6 @@ export type VoicePlace = { familyId: string; storyId: string; askerId: string };
 /** waiting: somebody asked first. closed: no parent's yes, or the story is out of the room. full: enough recordings. */
 export type VoiceSent = "sent" | "waiting" | "closed" | "full";
 
-/** The database allows one second more, for recorders that stop late. */
-export const longestVoiceSeconds = 15;
-
 /** What the recorders of phones make. The database takes exactly these endings. */
 const endings = ["webm", "m4a", "ogg"];
 

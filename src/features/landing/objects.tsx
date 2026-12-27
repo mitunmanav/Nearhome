@@ -2,7 +2,7 @@ import { SmallCrow } from "@/features/sample/pictures";
 
 export type ObjectName = "headphones" | "cards" | "phone" | "pencil" | "book" | "microphone" | "food";
 
-/** The four objects of public/nearhome/icons.webp, and the dish in faces.webp. */
+/** The four objects of public/nearhome/icons.webp, and the dish, cut from faces.webp. */
 const cut: Partial<Record<ObjectName, string>> = {
   microphone: "obj-microphone",
   headphones: "obj-headphones",

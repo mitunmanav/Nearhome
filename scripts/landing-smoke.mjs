@@ -470,7 +470,7 @@ try {
     })()`);
     console.log(`       ${at}: ${loaded.kb} KB loaded, page ${await page.eval("document.documentElement.scrollHeight")} pixels high`);
     if (phone) check(`${at}: under 650 KB with an empty cache`, loaded.kb < 650, `${loaded.kb} KB`);
-    check(`${at}: loads neither the sheet of six pictures nor a font for another script`, loaded.files.length > 0 && !loaded.files.some((path) => /pages\.webp|devanagari|tamil|bengali/.test(path)), JSON.stringify(loaded.files));
+    check(`${at}: loads neither the sheets of pictures nor a font for another script`, loaded.files.length > 0 && !loaded.files.some((path) => /(pages|faces)\.webp|devanagari|tamil|bengali/.test(path)), JSON.stringify(loaded.files));
     const scenes = loaded.files.filter((path) => /scene/.test(path));
     check(`${at}: loads one evening picture, the right one`, new Set(scenes).size === 1 && scenes[0] === (phone ? "/nearhome/scene-phone.webp" : "/nearhome/scene.webp"), JSON.stringify(scenes));
     const m = await page.eval(`(() => {
