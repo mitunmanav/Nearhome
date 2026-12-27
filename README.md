@@ -57,12 +57,12 @@ Only the server holds the keys. Every answer is checked before it is used.
 | **Cowork** (Managed Agents) | Reads a visitor's story and suggests three questions to ask on the call | [Demo](https://nearhome.oddlybuilt.in/demo/try), at the call step of your own story | [agent.ts](src/lib/sarvam/agent.ts) |
 | **Voice Agents** | Runs the practice call with Asha, for up to two minutes | [Demo](https://nearhome.oddlybuilt.in/demo/call) | [practice.tsx](src/features/sample/practice.tsx) |
 | **Document AI** | Reads a photo of a handwritten recipe | [Demo](https://nearhome.oddlybuilt.in/demo/recipe) and family | [document.ts](src/lib/sarvam/document.ts) |
-| **Bulbul** | Asks "And then?" aloud in the grandparent's language | Demo, at "Ask Nani", and family | [voice.ts](src/lib/sarvam/voice.ts) |
-| **Prism** | Warns a parent if the ending may have slipped out, or if a story may not suit a young child | Family: on a parent's story page | [check.ts](src/features/story/check.ts), [decide.ts](src/lib/sarvam/decide.ts) |
-| **Token Factory** (Gemma) | Describes a child's drawing, so a grandparent can hear what is in it | Family: in the family book, "Hear what is in the drawing" | [describe.ts](src/features/aloud/describe.ts), [look.ts](src/lib/sarvam/look.ts) |
-| **Dictate** | Lets a parent say the family's names in place of typing them | Family: on the family form, "Say the names instead" | [dictate.ts](src/lib/sarvam/dictate.ts) |
+| **Bulbul** | Asks "And then?" aloud in the grandparent's language | [Demo](https://nearhome.oddlybuilt.in/demo/story), at "Ask Nani" on the last card, and family | [voice.ts](src/lib/sarvam/voice.ts) |
+| **Prism** | Warns a parent if the ending may have slipped out, or if a story may not suit a young child | Family: [start one](https://nearhome.oddlybuilt.in/start), then on a parent's story page | [check.ts](src/features/story/check.ts), [decide.ts](src/lib/sarvam/decide.ts) |
+| **Token Factory** (Gemma) | Describes a child's drawing, so a grandparent can hear what is in it | Family: [start one](https://nearhome.oddlybuilt.in/start), then in the family book, "Hear what is in the drawing" | [describe.ts](src/features/aloud/describe.ts), [look.ts](src/lib/sarvam/look.ts) |
+| **Dictate** | Lets a parent say the family's names in place of typing them | Family: [start one](https://nearhome.oddlybuilt.in/start), then "Say the names instead" on the form | [dictate.ts](src/lib/sarvam/dictate.ts) |
 
-"Family" means you set up a family first, it takes a minute and no email. The sample family's Hindi voice is made with Sarvam's latest TTS model. Models, limits and costs are in [docs/SARVAM.md](docs/SARVAM.md).
+"Family" means you [start a family](https://nearhome.oddlybuilt.in/start) first. It takes a minute and no email. The sample family's Hindi voice is made with Sarvam's latest TTS model. Models, limits and costs are in [docs/SARVAM.md](docs/SARVAM.md).
 
 ## Languages
 
