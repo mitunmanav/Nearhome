@@ -119,7 +119,7 @@ export async function makeStoryVoices({
     }
   }
 
-  log("Listen to each one on /demo before you commit.");
+  log("Listen to each one on the front page before you commit.");
   return { ok: failed.length === 0, made, failed };
 }
 
