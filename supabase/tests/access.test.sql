@@ -1151,6 +1151,8 @@ set role authenticated;
 select t.login('a2', true);
 select t.refused($$select public.reserve_usage(t.checked(1), 'check')$$, 'grandparent pays for a check', 'not allowed');
 select t.refused($$select public.reserve_usage(gen_random_uuid(), 'setup')$$, 'guest says the names', 'not allowed');
+-- Six tries of one recipe need more room than a day has. The limits after this block count first tries only.
+reset role; update private.limits set app_paise_per_day = 20000; set role authenticated;
 do $$ begin
   for i in 1..5 loop perform public.reserve_usage(('dddddddd-dddd-dddd-dddd-' || lpad((array[1, 21, 22, 23, 24])[i]::text, 12, '0'))::uuid, 'drawing'); end loop;
   for i in 21..23 loop perform public.reserve_usage(t.checked(i), 'recipe'); end loop;
@@ -1159,6 +1161,11 @@ end $$;
 select t.refused($$select public.reserve_usage('dddddddd-dddd-dddd-dddd-000000000025', 'drawing')$$, 'sixth drawing in a day', 'limit_family');
 select t.refused($$select public.reserve_usage(t.checked(24), 'recipe')$$, 'fourth recipe in a day', 'limit_family');
 select t.refused($$select public.reserve_usage(t.checked(21), 'recipe')$$, 'seventh try of a recipe', 'limit_story');
+reset role;
+select t.check((select count(*) = 5 and sum(cost_paise) = 5 * 471 from public.usage_events where product = 'again'), 'each later try of a recipe is noted with its cost');
+delete from public.usage_events where product = 'again';
+update private.limits set app_paise_per_day = 6000;
+set role authenticated;
 select t.login('a3', true);
 select t.refused($$select public.reserve_usage(t.checked(1), 'check')$$, 'child pays for a check', 'not allowed');
 select t.refused($$select public.reserve_usage(gen_random_uuid(), 'setup')$$, 'child says the names', 'not allowed');
@@ -1200,13 +1207,15 @@ select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-11111111
 select t.refused($$select public.reserve_usage(gen_random_uuid(), 'story')$$, 'story that is not there', 'not allowed');
 select t.refused(format('select public.reserve_usage(%L::uuid, gen_random_uuid(), ''story'', 1, 999999)', t.get('famA')), 'caller picks the cost', 'does not exist');
 select t.refused($$select private.story_cost_paise(1)$$, 'cost formula by hand', 'permission denied');
+reset role; update private.limits set app_paise_per_day = 20000; set role authenticated;
 do $$ begin
   for i in 1..5 loop perform public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story'); end loop;
 end $$;
 select t.login('a1');
 select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story');
-select t.check((select count(*) = 1 and sum(tries) = 6 from public.usage_events), 'one story is paid once, and its tries are counted');
-select t.check((select cost_paise = 874 and units = 600 from public.usage_events), 'a story of unknown length counts as 10 minutes');
+select t.check((select count(*) = 1 and sum(tries) = 6 from public.usage_events where product = 'story'), 'one story is noted once, and its tries are counted');
+select t.check((select count(*) = 5 and sum(cost_paise) = 5 * 874 from public.usage_events where product = 'again'), 'each later try of a story is noted with its cost');
+select t.check((select cost_paise = 874 and units = 600 from public.usage_events where product = 'story'), 'a story of unknown length counts as 10 minutes');
 select t.refused($$select public.reserve_usage('11111111-1111-1111-1111-111111111111', 'story')$$, 'seventh try', 'limit_story');
 select t.refused($$update public.usage_events set tries = 1$$, 'tries by hand', 'permission denied');
 select t.login('a2', true);
@@ -1220,8 +1229,21 @@ select t.refused($$select public.reserve_usage('44444444-4444-4444-4444-44444444
 select t.login('a1');
 select t.check((select cost_paise = 585 from public.usage_events where item_id = '22222222-2222-2222-2222-222222222222'), 'five minutes cost 585 paise');
 
+-- Later tries count toward the whole app's limit
+select t.login('a2', true);
+update public.stories set duration_seconds = 600 where id = '22222222-2222-2222-2222-222222222222';
+select public.reserve_usage('22222222-2222-2222-2222-222222222222', 'story');
+select t.login('a1');
+select t.check((select count(*) = 1 from public.usage_events where item_id = '22222222-2222-2222-2222-222222222222' and cost_paise = 585)
+  and (select count(*) = 6 from public.usage_events where product = 'again' and cost_paise = 874), 'a later try is noted with the length of that moment');
+select t.login('a2', true);
+reset role; update private.limits set app_paise_per_day = 10450; set role authenticated;
+select t.refused($$select public.reserve_usage('33333333-3333-3333-3333-333333333333', 'story')$$, 'later try over the daily rupee cap', 'limit_app');
+reset role;
+delete from public.usage_events where product = 'again';
+
 -- The whole app's limit. 874 + 585 + 874 paise, and 2000 of visitors, are noted by now.
-reset role; update private.limits set app_paise_per_day = 5000; set role authenticated;
+update private.limits set app_paise_per_day = 5000; set role authenticated;
 select t.login('b1');
 select t.story('55555555-5555-5555-5555-555555555555', 'famB', 'mina');
 select t.refused($$select public.reserve_usage('55555555-5555-5555-5555-555555555555', 'story')$$, 'over the daily rupee cap', 'limit_app');

@@ -143,7 +143,7 @@ Run `npm run voices`, or `npm run voices -- monkey lion`, to make the voices of 
 
 Before a story starts, the database notes an estimate: speech at ₹0.49 a minute, plus ₹2.50 for cards and English, plus GST. That is about ₹6 for a 5 minute story. The prices are in `private.story_cost_paise`.
 
-Every run that starts a speech job or makes cards asks `reserve_usage` first. The first run notes the cost. Later runs of the same story only add to its tries, up to 6, and their cost is not added to the day's total. So real spending can be higher than the noted sum when stories are tried again.
+Every run that starts a speech job or makes cards asks `reserve_usage` first. Each run notes its cost, up to 6 tries for one story. The first run makes the story's row, which counts as one of the day's stories. Later runs add a row with product `again`, and their cost counts toward the day's total. So the noted sum can be higher than real spending when a later run skips a step that is already done.
 
 **A visitor's recipe** is noted by `reserve_visit('recipe', ...)` as ₹4.71, the same as a family's, because it goes through the same steps and sizes. That noted cost does not count the writing of a recipe's English by 105B, which costs a few paise. 105B is asked first and Translate is only the backup for cards that are still missing English.
 
@@ -156,7 +156,7 @@ Every run that starts a speech job or makes cards asks `reserve_usage` first. Th
 | `recipe` | ₹4.71 | One page, two tries at sorting, 1,620 letters of translation | 3 |
 | `setup` | ₹0.30 | Half a minute of Dictate | 5, and ₹6 for all parents together |
 
-All of it counts toward the ₹60 a day. The code holds to these sizes. As with stories, later tries of the same thing are counted but not added to the sum. That includes "Add the English" on a recipe.
+All of it counts toward the ₹60 a day. The code holds to these sizes. As with stories, each later try of the same thing adds its cost to the sum again, as a row with product `again`. It doesn't count as one more story or recipe of the day. That includes "Add the English" on a recipe.
 
 **A visitor's try** is noted by `reserve_visit('try', ...)` as ₹2, the most it can cost: half a minute of speech, two tries at planning cards, 600 letters of translation, plus GST. The ₹2 already counts two questions to 105B and the one call that writes the English of the story's cards, and each call stops at 15 seconds per try. Translate is asked only for cards without English, or for all of them when 105B fails or is skipped because less than 20 seconds are left of the 60 seconds the browser waits. The code holds to these sizes: speech is asked once, longer text is cut, and no sentence is translated twice. The price of 105B is an introductory one until the end of 2026. If it changes, change `private.visitor_try_cost_paise` in a new migration.
 

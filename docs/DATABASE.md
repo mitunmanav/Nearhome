@@ -19,7 +19,7 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | `drawings` | A picture for a story: file path, width, height, who saved it, when. At most 10 for one story |
 | `story_checks` | Two yes or no guesses about a story, and the stop point they were made for. No words |
 | `drawing_words` | What a computer saw in a drawing, in the teller's language |
-| `usage_events` | What was used, for which story, estimated cost, number of tries, and the family's owner. Stays when the family is deleted. A visitor's try is a row with product `visitor` and no family or owner, so nobody can read it |
+| `usage_events` | What was used, for which story, estimated cost, number of tries, and the family's owner. A later try has a row of its own with product `again`. Stays when the family is deleted. A visitor's try is a row with product `visitor` and no family or owner, so nobody can read it |
 | `teasers` | "For grown-ups": up to 20 seconds of a grandparent's voice for the parents. Teller, file path, length, when it was sent and when a parent heard it. No words |
 | `call_plans` | A parent's promise to call a grandparent at one moment (`timestamptz`), maybe for a teaser, and when it was cancelled |
 | `good_times` | Parts of a grandparent's day when they are usually free (`morning`, `afternoon`, `evening`), and their time zone |
