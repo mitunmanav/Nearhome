@@ -14,6 +14,8 @@ export type RoomOptions = {
   servers?: () => ReturnType<typeof fetchServers>;
   /** False for a screen that only shows a card: then the phone may ring. */
   silent?: boolean;
+  /** True if no other phone of this side can answer. Then "not now" ends the ringing. */
+  only?: boolean;
 };
 
 export type View = State & { stuck: boolean };
@@ -23,7 +25,7 @@ const tickMs = 500;
 const oldServersMs = 60 * 60_000;
 
 /** Runs one call: gives every event to `step`, then does in the browser what the new state asks for. */
-export function createRoom({ elderId, side, me, openLine, servers = fetchServers, silent = false }: RoomOptions) {
+export function createRoom({ elderId, side, me, openLine, servers = fetchServers, silent = false, only = false }: RoomOptions) {
   // New for each open page, so two pages on one phone are two phones.
   const phone = crypto.randomUUID();
   const listeners = new Set<() => void>();
@@ -59,7 +61,7 @@ export function createRoom({ elderId, side, me, openLine, servers = fetchServers
 
   function happen(event: Happening) {
     const before = view;
-    const { state, say: bodies } = step(before, { ...event, now: Date.now() } as Event, { phone, who: me });
+    const { state, say: bodies } = step(before, { ...event, now: Date.now() } as Event, { phone, who: me, only });
     if (state !== before) show({ ...state, stuck: view.stuck });
     bodies.forEach(say);
     follow();

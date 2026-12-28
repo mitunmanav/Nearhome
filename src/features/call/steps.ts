@@ -118,10 +118,13 @@ export const inCall = (state: State) => state.stage !== "idle" && state.stage !=
 /** Two phones that belong together. */
 export const paired = (state: State) => state.stage === "connecting" || state.stage === "talking" || state.stage === "again";
 
+/** `only` is true where no other phone of this side can answer, as in the demo. */
+export type Me = { phone: string; who: string; only?: boolean };
+
 type Next = { state: State; say: Body[] };
 type Change = Partial<State>;
 
-export function step(state: State, event: Event, me: { phone: string; who: string }): Next {
+export function step(state: State, event: Event, me: Me): Next {
   const { now } = event;
   const keep: Next = { state, say: [] };
   const set = (change: Change, ...say: Body[]): Next => ({ state: { ...state, ...change }, say });
@@ -150,8 +153,8 @@ export function step(state: State, event: Event, me: { phone: string; who: strin
     case "decline": {
       const { incoming } = state;
       if (!incoming) return keep;
-      // The grandparent speaks for the line. One of the family's phones doesn't: another may still answer.
-      const say: Body[] = state.side === "elder" ? [{ kind: "later", to: incoming.from, call: incoming.call }] : [];
+      // The grandparent speaks for the line. One of several phones in the family doesn't: another may still answer.
+      const say: Body[] = state.side === "elder" || me.only ? [{ kind: "later", to: incoming.from, call: incoming.call }] : [];
       return set({ declined: incoming.call, incoming: null }, ...say);
     }
 

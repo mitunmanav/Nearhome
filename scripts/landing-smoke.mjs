@@ -442,7 +442,7 @@ try {
   for (const [width, height, mobile] of three) {
     await page.size(width, height, mobile);
     for (const [path, words] of [
-      ["/demo/call", "With a second phone"],
+      ["/demo/call", "Somebody near me"],
       ["/demo/story", "Read the cards"],
       ["/demo/try", "Use my voice"],
     ]) {
@@ -522,6 +522,16 @@ try {
       check(`${at} /demo/call: the questions begin level with "Call Nani"`, Math.abs(heading.top - questions.top) <= 6, `${heading.top} and ${questions.top}`);
     }
 
+    const choices = "[...document.querySelectorAll('ul[aria-labelledby=who-can-be] > li')].map((e) => { const r = e.getBoundingClientRect(); return { title: e.querySelector('.font-heading').textContent, top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), width: Math.round(r.width) }; })";
+    const stack = await page.eval(choices);
+    // Without the settings of the practice there are two.
+    check(`${at} /demo/call: the choices stand under each other, equally wide, without scrolling`, stack.length >= 2 && stack.every((one, i) => one.width === stack[0].width && one.left === stack[0].left && one.bottom <= height && (!i || one.top >= stack[i - 1].bottom)), JSON.stringify(stack));
+    await page.eval("document.querySelector('details summary').focus()");
+    await page.key("Enter");
+    await sleep(300);
+    const how = await page.eval("({ open: document.querySelector('details').open, steps: document.querySelectorAll('details li').length, dials: document.querySelectorAll('a[href^=\"tel:\"], main input').length, over: document.documentElement.scrollWidth - innerWidth })");
+    check(`${at} /demo/call: a key opens the three steps for a button phone, and nothing dials`, how.open && how.steps === 3 && how.dials === 0 && how.over <= 0, JSON.stringify(how));
+
     await page.goto("/demo/try", { hard: true, delay: 700 });
     const t = await page.eval(`(() => {
       const of = (words) => [...document.querySelectorAll('h2, button')].find((e) => e.textContent.includes(words)).getBoundingClientRect();
@@ -540,6 +550,26 @@ try {
     const g = await page.eval(`(() => ({ hear: document.querySelector('button[aria-label="Hear Nani"]').getBoundingClientRect().top, before: [...document.querySelectorAll('main p.text-soft')].filter((e) => e.textContent.length > 40).map((e) => e.getBoundingClientRect().top), main: [...document.querySelectorAll('main .btn-grape')].map((e) => e.textContent.trim()) }))()`);
     check(`${at} /demo/grown-ups: no note stands before the message, and "Call now" is the one main button`, g.before.every((top) => top > g.hear) && g.main.join() === "Call now", JSON.stringify(g));
   }
+
+  // The call's screens in the small and low sizes, in both themes. The line to the other phone stays closed.
+  await page.blocked(["*supabase*"]);
+  page.collect = false;
+  for (const scheme of ["light", "dark"]) {
+    await page.scheme(scheme);
+    for (const [width, height, mobile] of sizes) {
+      const at = `${width}x${height} ${scheme}`;
+      await page.size(width, height, mobile);
+      for (const path of ["/demo/call", "/demo/stories/elephants/call", "/demo/ring", "/demo/ring?mine", "/demo/ring#0b5c7c0e-6d1f-4a55-9d3b-2f8f0c1d2e3f"]) {
+        await page.goto(path, { hard: true, delay: 500 });
+        const m = await page.eval("({ over: document.documentElement.scrollWidth - innerWidth, first: [...document.querySelectorAll('main a, main button')].find((e) => /Somebody near me|^Call /.test(e.textContent.trim()))?.getBoundingClientRect().bottom, vh: innerHeight })");
+        check(`${at} ${path}: nothing is wider than the screen`, m.over <= 0, JSON.stringify(m));
+        if (path.includes("/call") || path.includes("#")) check(`${at} ${path}: the first choice shows without scrolling`, m.first <= m.vh, JSON.stringify(m));
+      }
+    }
+  }
+  await page.scheme("light");
+  await page.blocked([]);
+  page.collect = true;
 
   await page.size(390, 844, true);
   await page.goto("/demo/bedtime", { hard: true, delay: 900 });
