@@ -67,7 +67,17 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 - To connect, the two phones learn each other's internet address. Metered's server sees that address too, or Cloudflare's when Metered doesn't answer.
 - Supabase passes on who rings and how to connect, through a private line for one family. The app keeps no list of calls.
 - A normal phone call is made by the phone itself. Nearhome doesn't know if it took place.
-- This section is about the real call between two phones. The demo's practice call talks to a computer called Asha, not to a grandparent, and Sarvam may keep a recording of it; see "What goes to Sarvam".
+- This section is about the real call between two phones, inside Nearhome. Phone calls with Asha are a different thing, see [below](#phone-calls-with-asha). The demo's practice call talks to a computer called Asha, not to a grandparent, and Sarvam may keep a recording of it; see "What goes to Sarvam".
+
+## Phone calls with Asha
+
+Only on a site that has a number for her. The page for families shows its part about her only there too.
+
+- Anybody may ring the number. Asha says that she is a computer, asks how the sample story of the thirsty crow ends, and listens. She never tells an ending, never plays a family member, and asks for no name, address, code or money. She rings nobody, connects nobody, and is in no call of a family.
+- Sarvam's Voice Agents handles the call. It gets the caller's phone number and what is said, and records it. We ask Sarvam to delete it soon. How soon is a setting in the Sarvam account of whoever runs the site.
+- Our server gets the caller's number for the moment when the call starts, to make a scrambled code of it. The number itself goes into no table and no log. The code can't be turned back without the server's secret. Callers who hide their number share one mark.
+- The database keeps that code, the time, the length and the cost, and nothing that was said. Each new call deletes notes older than 30 days. Without new calls they stay until the next one.
+- "Nothing is recorded" is about calls inside Nearhome. It must never be written so that it seems to cover Asha.
 
 ## Links
 

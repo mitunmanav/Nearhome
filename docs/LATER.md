@@ -10,6 +10,6 @@ Ideas saved for after this version. None is built, and none is promised.
 - **Talk and learn.** Talk: real voice first, then a marked translation. Learn: real voice only, tap for a hint, child says it back. Translation fades as the child learns.
 - **Family word list.** Dialect words and nicknames that make this family's translations better.
 - **Recipes in depth.** Old measures stay in the grandparent's words. If the paper and the answer differ, show both and let them pick. Cooking view works offline, with a big Next button.
-- **Button phones.** One known number for each family. A helper rings, says that it is a helper, and joins the child's call. It answers only numbers that the parent added, and never asks for money or codes.
+- **Button phones.** Today a family makes a normal phone call, and anybody can ring Asha to play the sample story. A helper that rings a grandparent or connects a call isn't planned.
 - **Families abroad.** The grandparent never pays to call. The child calls, or rings back a missed call, always through a licensed calling company.
 - **Keep it all.** A family can download everything they made.

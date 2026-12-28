@@ -107,6 +107,33 @@ sequenceDiagram
 
 When a call ends well, the family's side offers "Draw the ending". The address of the call can carry the story (`&story=<id>`). It counts only if it is an approved story of that grandparent. Otherwise the newest three are offered. Code: `endings.ts` in `src/features/draw`.
 
+## Asha on the phone
+
+Anybody rings a number and plays the sample story with Asha, without a smartphone. She is an agent in Sarvam's Voice Agents. Code: `src/app/api/phone`, `src/features/phone` and `src/lib/sarvam/phone.ts`.
+
+```mermaid
+sequenceDiagram
+  participant C as Any phone
+  participant A as Asha, at Sarvam
+  participant N as Our server
+  participant D as Database
+  C->>A: rings the number
+  A->>N: phone_start, with the caller's number
+  N->>D: a code of the number
+  D-->>N: demo or busy, and the call is noted
+  N-->>A: demo or busy
+  A-->>C: "You are Nani. And then?"
+  A->>N: phone_end, with the length
+  N->>D: corrects the cost
+```
+
+- **Both settings or nothing.** Without `SARVAM_PHONE_NUMBER` and `NEARHOME_SECRET`, no page speaks of a phone and both routes answer 401.
+- **Two locks.** Asha's tools show a token made from our secret. The database then asks for the gate, which only our server can make. A page can't call these functions, also not a parent's.
+- **The number stops at our server.** The database gets a code of it (`phoneKey`) to count calls.
+- **No family is part of it.** The answer to Asha is one word and the id of the call. What she says stands in her instructions.
+- **When something fails, the lines are busy.** A call that nobody noted must stay short. That holds as well while the database change or `gate_hash` is missing.
+- **The help pages** mark what belongs to her with `onlyWithPhone` and `withPhone` in `src/features/help/text.ts`, so a site without a number doesn't speak of one.
+
 ## The drawing and the family book
 
 - **A drawing is a list of strokes** on a sheet of 1280 by 1600, or the other way round. The screen only shows it larger or smaller, so turning the phone loses nothing, and undo leaves out the last stroke. An empty sheet turns with the phone. Once something is on it, it keeps its shape.
@@ -141,7 +168,7 @@ Code: `src/features/sample`. Its pages show the real screens with sample data, s
 
 - **No key, no database, no sign-in.** Text is in `story.json`. The address of the voice and all times are in `voice.json`. While its `file` is `null`, nothing asks for a sound and no play button shows.
 - **One sound file holds the story and then the 3 words.** Bedtime and the book get `until`, the second at which the story ends, so they never reach the words. A real story has no `until`: its bedtime copy simply ends there.
-- **Asking and calling are pretend.** `pretend` on `Ask` leaves WhatsApp out and says that nothing is sent. With `aloud`, it shows the fixed "And then?" sentence in the story's language and plays Bulbul's sound on the tap. The call page rings nobody by itself. It asks who can be the grandmother, and gives three choices: somebody near (`/demo/ring`), nobody (the practice with Asha, only where it is set up), or a button phone. The last one opens in place and tells how a family calls it. The sample has no `tel:` link and no field for a number.
+- **Asking and calling are pretend.** `pretend` on `Ask` leaves WhatsApp out and says that nothing is sent. With `aloud`, it shows the fixed "And then?" sentence in the story's language and plays Bulbul's sound on the tap. The call page rings nobody by itself. It asks who can be the grandmother, and gives three choices: somebody near (`/demo/ring`), nobody (the practice with Asha, only where it is set up), or a button phone. The last one opens in place and tells how a family calls it. The sample has no field for a number, and its only `tel:` link is the one to Asha, on a site that has a number for her.
 - **One main button leads on.** Bedtime, story cards, call, drawing, family book, then "Now tell your own". The link carries `data-next` on every screen of the walk, and `tests/walk.test.ts` follows it through all six stories and checks every link on the way. At bedtime the main button changes when the voice stops: at "And then?" it calls the teller, and the cards stay one tap away. A neighbour who tried the app on Dec 27 never found the call from there. `tests/bedtime-end.test.ts` checks that screen.
 - **Another story each time.** "Hear a story" on the front page and "Another story" at the end of a sample story open the next one that this browser hasn't heard, and start again after all six. The browser keeps the list under `nearhome-heard-stories`, and a story counts once its voice is started. Each link has a plain address too, so it works without JavaScript. Code: `next-story.ts` in `src/features/sample`.
 - **The frame.** `SampleFrame` puts the logo and the five steps around every screen of the walk. Bedtime runs in it with `framed`: the screen says with `data-hush` when its buttons fade, and the frame fades with them. A family's own bedtime has no frame.
@@ -166,7 +193,7 @@ A visitor's browser keeps no count of tries. The only limit is the shared visito
 
 ```
 src/app          pages and routes, kept thin
-src/features     one folder for each part: family, record, story, kid, ask, call, draw, book, aloud, recipe, sample, teaser
+src/features     one folder for each part: family, record, story, kid, ask, call, draw, book, aloud, recipe, sample, teaser, phone
 src/lib          Sarvam and Supabase clients, languages, settings
 src/ui           shared buttons, fields, layout
 supabase         tables, access rules, their tests, mails
@@ -213,6 +240,7 @@ Pages call features, features call lib. Never the other way.
 | `/api/setup/names` | The app, for a signed-in parent (including a guest without a family) | Names said aloud, for the form. Keeps nothing |
 | `/api/try` | Anyone | A visitor's recording to cards. Keeps nothing |
 | `/api/call/relay` | The app, for family members, or for visitors on our own page | How two phones can reach each other |
+| `/api/phone/start`, `/api/phone/end` | Asha's two tools, with their token | Notes a phone call before she speaks, and how long it was |
 | `/api/voice/<language>` | Anyone | "And then?" as sound, one fixed sentence per language |
 
 ## Good to know

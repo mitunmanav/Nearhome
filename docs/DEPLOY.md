@@ -13,10 +13,30 @@ First-time setup is in the [main README](../README.md#set-up-your-own). This pag
 | `SARVAM_VOICE_MODEL` | No. Empty means `bulbul:v4-flash` | No |
 | `METERED_DOMAIN` | No, but advised for calls. Looks like `yourapp.metered.live` | No |
 | `METERED_SECRET_KEY` | No, but advised for calls | Yes. Never give it a name that starts with `NEXT_PUBLIC_` |
+| `SARVAM_PHONE_NUMBER` | No. The number for Asha, as `+91` and ten digits. Needs `NEARHOME_SECRET` too | No, pages show it |
 
 New settings go into `.env.example` too, with a line that explains them and no value. On Vercel, a changed setting works only after a new deploy.
 
 To make `NEARHOME_SECRET` on Windows, run `npm run secret`. It copies the secret to the clipboard without printing it, and prints the safe `Gate hash` line. Paste it into Vercel as `NEARHOME_SECRET`, for Production. The database compares the hash in `private.limits.gate_hash` with the sha256 of the server's gate key.
+
+**First the secret, then the hash.** Put `NEARHOME_SECRET` into Vercel and deploy, and only then set `gate_hash` in the database. The other way round, the database already asks for a gate that the live server can't show yet, and the demo soon stops for visitors. The same order holds for a new secret: until the new hash is set, visitors share a small pot, so do both steps right after each other.
+
+`npm run secret` has a second step. After Enter it copies the token for Asha's two tools, made from the same secret, and doesn't print it. A new `NEARHOME_SECRET` makes a new token, so paste both again.
+
+## Asha on the phone
+
+Optional. Each step is safe to stop after. The number shows only after the last one.
+
+1. **Database:** apply `supabase/migrations/20261228120000_ring_asha.sql`.
+2. **Secret:** run `npm run secret` on Windows and keep its window open. Paste the secret into Vercel as `NEARHOME_SECRET`, for Production. Deploy, and wait until it is live. If the site has one already, a new one replaces it, because the old one can't be read again.
+3. **Hash:** in Supabase's SQL editor, with the printed line in place of the brackets: `update private.limits set gate_hash = '<gate hash>';`
+4. **Look:** open the site as a visitor and try your own story once on `/demo/try`. It must still work.
+5. **Asha:** press Enter in the window of step 2, which copies her token. Then make her as [Asha on the phone](PHONE-HELPER.md) says.
+6. **Number:** add `SARVAM_PHONE_NUMBER` in Vercel and deploy. Only now the number shows on `/demo/call`, and `/setup-check` says "Done" for it. Ring it.
+
+Before step 6 our server refuses Asha's tools, so somebody who rings early hears that the lines are busy. With the number set but step 1 or 3 missing, the number shows and everybody hears the same.
+
+**Money for story cards comes first.** A call notes 3 minutes when it starts, ₹13.81, and is corrected when it ends. "Busy" notes 1 minute, ₹4.61. Calls have a pot of ₹100 a day (`phone_paise_per_day`) and count for the app's day (`app_paise_per_day`) too. All calls together never use more than the app's day less the visitors' pot (`visitor_paise_per_day`) and less `cards_kept_paise_per_day` (₹25). They also leave the last ₹500 of the lasting budget alone (`cards_kept_paise`). With the numbers of a new copy (₹60, ₹20 and ₹25) that is ₹15 a day, enough for one call at a time. For more, raise `app_paise_per_day`. All of these are in `private.limits`, and each site has its own.
 
 ## Releases
 
@@ -75,4 +95,5 @@ New families need no email and no mail service. They use Supabase's anonymous si
 | "Trying a recipe isn't open" on `/demo/recipe` | The same. Look for `visitor_recipe_not_reserved` or `visitor_recipe_failed` |
 | "Visitors have used up today's tries" | Nothing is wrong. The pot is `visitor_paise_per_day` in `private.limits` |
 | "isn't open right now", "Cards will be made once Sarvam is connected", though the key is set | Sarvam refused the key. Look for `sarvam_key_refused` in Vercel's logs, then make a new key |
+| Asha always says that the lines are busy | Look for `phone_start_failed` in Vercel's logs. `42501` is a wrong or missing `gate_hash`, `PGRST202` a database change that isn't applied. Without a line there, either a limit in `private.limits` is reached, or her tool got 401: then the token is old, or `SARVAM_PHONE_NUMBER` isn't set |
 | Cards never finish | Vercel's logs. Look for `story_work_failed` |
