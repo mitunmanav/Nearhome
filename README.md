@@ -39,7 +39,7 @@ More to try: [six sample recipes, or a photo of your own](https://nearhome.oddly
 2. The grandparent taps once, records a story, and stops before the ending. No app, no password.
 3. Sarvam turns the recording into story cards with English, and three words to learn.
 4. The parent listens first and says yes.
-5. The child hears the real voice, and calls to find out what happened. The call runs in the browser, straight between two phones.
+5. The child hears the real voice, and calls to find out what happened. The call runs in the browser, encrypted between the two phones.
 6. The child draws the ending. The drawing goes into the family book, next to the grandparent's voice.
 
 **For grown-ups too.** The grandparent can leave their busy son or daughter a short teaser of up to 20 seconds that stops before the best part. The parent hears it, then calls now or picks a time that suits the grandparent. Children never see these.

@@ -112,7 +112,7 @@ export const groups: Group[] = [
         title: "Why didn't a call connect?",
         blocks: [
           "Both sides need Nearhome open, whoever calls. A closed page can't ring, so send the WhatsApp message and stay on the call screen. Also check the internet, and that the microphone is allowed.",
-          "Some phones on mobile data can't reach each other directly, and we have no helper for that yet. Calls have been tried between two browsers on a computer, not yet between two real phones. If it doesn't work, make a normal phone call.",
+          "Some phones can't reach each other directly. Then a relay passes the sound on, encrypted, so it can't listen. After a quiet time the relay can need two minutes to be ready, so try once more. If it still doesn't work, make a normal phone call.",
         ],
       },
       {

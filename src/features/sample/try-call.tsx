@@ -255,7 +255,7 @@ export function Caller({ family: { teller, child, unnamed, drawAt }, address, in
       </ol>
 
       <p className="max-w-[72ch] text-sm text-soft">
-        Your voices go from one phone straight to the other. Nobody else listens, and nothing is recorded. To connect, the two phones learn each other&apos;s internet address, so call only somebody you know.
+        Your voices go encrypted between the two phones, if needed through a relay that can&apos;t hear them. Nobody else listens, and nothing is recorded. To connect, the two phones learn each other&apos;s internet address, so call only somebody you know.
       </p>
       {/* Nobody may be stuck here for want of a second phone. */}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">

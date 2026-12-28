@@ -87,7 +87,7 @@ sequenceDiagram
   G->>L: answer
   F->>L: accept, then offer
   G->>L: reply
-  F-->>G: voice, straight between the phones
+  F-->>G: voice, directly or through the relay
 ```
 
 - **One line for each grandparent:** a private Supabase Realtime channel, `call:<member id>`. It carries ringing, answers, connection details and goodbyes, never sound. Every message is checked with Zod, and what doesn't fit is dropped. `line.ts` is the only file that knows Supabase, so tests bring their own line.

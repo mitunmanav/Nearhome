@@ -29,7 +29,7 @@ Nearhome is an early version. No outside expert has checked its security yet. We
 - **Supabase** holds the sign-ins, the database and all files. It also carries the call line.
 - **Vercel** runs the site. What goes to Sarvam passes through our server there.
 - **Resend** sends the sign-up and password mails, only for accounts made before December 27, 2026. It gets the parent's email address and the mail, with its link that works once.
-- **Cloudflare** sees the internet address of both phones in a call. **Metered** would too, once its relay is set up. It is not yet.
+- **Metered** sees the internet address of both phones in a call, and passes the encrypted sound on when they can't reach each other directly. Switched on since December 28, 2026. **Cloudflare** sees the addresses instead when Metered doesn't answer.
 - **WhatsApp** gets a message only when somebody taps to send it, see [Links](#links). "Tell Nani on WhatsApp" after a planned call is the same: the parent sees the text and sends it themself.
 - **The parent's own calendar** gets a planned call only if they tap "Add to my calendar". The file is made on the phone, and Nearhome reads no calendar.
 - Sarvam gets the most, see below.
@@ -57,14 +57,14 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 - **A visitor's own story:** goes through our server to Sarvam, and comes back as cards. Nearhome writes no sound, text or cards to a database, a file or a log. The story, its sound, the English sounds if a grown-up made them, the three questions if asked, and its drawing stay in the visitor's browser, so they are there on a new visit in the same browser, and the visitor can take them out in the family book. "Take my story out" removes the sounds and questions too, because they belong to that story. These notes of a try stay as below, and nothing else is kept on our servers.
 - **A visitor's English, questions and practice call:** the clip and the story's English lines go to Sarvam only after a grown-up ticks the box on the card; the story's text, its signature and the teller's name go only after tapping "What can I ask?", or "I'm alone" where the story has no questions yet; and after "I'm a grown-up. Start" on the practice call, voice, the story's title, teller's name, three questions and language go to Sarvam's Voice Agents. Sarvam may keep a recording of the practice call. The practice is with a computer called Asha, never with a real grandparent.
 - **A visitor's recipe:** the photo goes the same way as a visitor's story, and nothing of it is kept either.
-- **A visitor's call:** goes straight from one phone to the other, as in a family. The two phones find each other on a line with a random name, which stands after the `#` of the link and so never reaches a web server. Supabase carries that line. Nobody's name is asked.
+- **A visitor's call:** goes between the two phones as in a family, directly or through the relay. The two phones find each other on a line with a random name, which stands after the `#` of the link and so never reaches a web server. Supabase carries that line. Nobody's name is asked.
 - **What stays:** one note in the database that somebody tried, with the time and cost. The browser keeps no count of tries. To stop misuse, Nearhome also keeps for two days how often one internet address used the demo, only as a scrambled code that changes every day, never the address. The daily guard is the shared visitors' pot, the app's day and the lasting budget in the database, and the note does not say who it was or what was said.
 
 ## Calls
 
 - Voice goes encrypted from phone to phone. Nothing is recorded, and no AI listens. The microphone is on only from the tap until the call ends.
 - If two phones can't reach each other directly, a relay from Metered passes the sound on. It stays encrypted, so the relay can't hear it.
-- To connect, the two phones learn each other's internet address. Cloudflare's or Metered's server sees that address too.
+- To connect, the two phones learn each other's internet address. Metered's server sees that address too, or Cloudflare's when Metered doesn't answer.
 - Supabase passes on who rings and how to connect, through a private line for one family. The app keeps no list of calls.
 - A normal phone call is made by the phone itself. Nearhome doesn't know if it took place.
 - This section is about the real call between two phones. The demo's practice call talks to a computer called Asha, not to a grandparent, and Sarvam may keep a recording of it; see "What goes to Sarvam".
