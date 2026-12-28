@@ -8,9 +8,10 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | --- | --- |
 | `families` | Name and owner |
 | `members` | Person, role (`parent`, `child`, `grandparent`), language, what the child calls them, linked sign-in. `calls_off` for a grandparent who isn't to be called |
-| `elder_phones` | A grandparent's phone number, if a parent added one. Kept apart, because every grandparent can read `members` |
+| `elder_phones` | A grandparent's phone number, if a parent added one, and when that phone said yes to Asha and to recorded calls. Nobody can write either by hand, and a changed number loses both. Kept apart, because every grandparent can read `members` |
+| `family_phones` | The family's own phone number, for calls that Asha connects, and when that phone said yes to her. Only parents see it |
 | `invites` | Hash of the link's secret, person, expiry, when it was opened or replaced |
-| `consents` | Who agreed to what, and when. `recording` is noted when a grandparent opens their link. `child_drawing` is a parent's yes to drawings being described, with the time it was taken back. `child_voice` is the same for a child's own voice in "And then?" |
+| `consents` | Who agreed to what, and when. `recording` is noted when a grandparent opens their link. `child_drawing` is a parent's yes to drawings being described, with the time it was taken back. `child_voice` is the same for a child's own voice in "And then?". `connected_calls` is a parent's yes to calls that Asha connects and Sarvam records |
 | `stories` | Status, recording path, stop point, path of the bedtime copy, approval. With `kind` set to `recipe`: a photo's path and size instead of a recording and stop point. The kind never changes |
 | `story_transcripts` | What was said, word by word. Kept apart because it can hold the ending |
 | `cards` | Order, original text, English, start and end second. For a recipe: `part` (`ingredients` or `step`) instead of seconds, and `unclear`, the pieces that were hard to read. `marked_at`: when the grandparent said that the computer heard it wrong |
@@ -23,10 +24,10 @@ Supabase Postgres. Files in `supabase/migrations` are the source of truth.
 | `teasers` | "For grown-ups": up to 20 seconds of a grandparent's voice for the parents. Teller, file path, length, when it was sent and when a parent heard it. No words |
 | `call_plans` | A parent's promise to call a grandparent at one moment (`timestamptz`), maybe for a teaser, and when it was cancelled |
 | `good_times` | Parts of a grandparent's day when they are usually free (`morning`, `afternoon`, `evening`), and their time zone |
-| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent. For the extras, a day and owner: 10 checks, 5 drawings, 3 recipes. For spoken setup: 5 a day for one parent, ₹6 for all of them. 8 people in a family. Recorded questions: 5 that wait in a family, 10 for one story. Teasers: 5 a day for one grandparent. The visitor gate: `gate_hash` (null until set), ₹4 a day for unproven visitors (₹60 before `20261227160000_small_rules.sql`), a burst of 25 uses in 10 minutes, 80 uses in 24 hours for one visitor, and a lasting budget of ₹1,00,00,000 from `budget_from`. The phone helper: ₹100 a day, 3 calls in 10 minutes and 6 in 24 hours for one number |
+| `private.limits` | One row: 3 stories a day for one owner, ₹60 a day for the whole app, ₹20 of it at most for visitors, 6 tries for one item, 3 families for one parent. For the extras, a day and owner: 10 checks, 5 drawings, 3 recipes. For spoken setup: 5 a day for one parent, ₹6 for all of them. 8 people in a family. Recorded questions: 5 that wait in a family, 10 for one story. Teasers: 5 a day for one grandparent. The visitor gate: `gate_hash` (null until set), ₹4 a day for unproven visitors (₹60 before `20261227160000_small_rules.sql`), a burst of 25 uses in 10 minutes, 80 uses in 24 hours for one visitor, and a lasting budget of ₹1,00,00,000 from `budget_from`. The phone helper: ₹100 a day, 3 calls in 10 minutes and 6 in 24 hours for one number, 2 connected calls in 24 hours for one family, and what calls leave for story cards: ₹25 a day and the last ₹500 of the budget. These are the numbers of a new copy. A site can change its own row |
 | `private.visits` | One row for each allowed visitor use: the daily visitor key, the product and the time. No internet address. Kept for at most two days |
 | `private.pauses` | A visitor key, the time its pause ends and how many pauses it had that day. Kept for at most two days |
-| `private.phone_calls` | One row for each call with the phone helper: a code of the number or `hidden`, mode, state, start, end, seconds and its cost note. No number and no words. Rows older than 30 days are deleted by the next calls, 200 at most each time |
+| `private.phone_calls` | One row for each call with the phone helper: a code of the number or `hidden`, mode, state, start, end, seconds and its cost note. For a call that was connected: when, and the code of the family's phone. No number and no words. Rows older than 30 days are deleted by the next calls, 200 at most each time |
 | `private.phone_never` | Codes of phones that said "stop" |
 | `private.unproven_uses` | Which `public.usage_events` rows came from a missing or wrong gate, so the small unproven pot can be counted |
 
@@ -71,6 +72,8 @@ Row level security is on for every table. Someone outside the family can read an
 | Switch calls off or on | Yes | No | No |
 | Read a grandparent's phone number | Yes | No | Yes |
 | Add, change or remove it | Yes | No | No |
+| See, add, change or remove the family's own phone number | Yes | No | No |
+| Let Asha connect calls, or take it back | Yes | No | No |
 | Hear a teaser | Yes | Their own | No |
 | Send a teaser | No | As themselves, while calls are on | No |
 | Mark a teaser heard | Yes | No | No |
@@ -139,11 +142,13 @@ Work that needs more rights lives in the `private` schema, which the API does no
   - With a missing or wrong gate, the use is unproven. All unproven uses together share ₹4 a day (₹60 before `20261227160000_small_rules.sql`) once `gate_hash` is set, inside the visitors' pot, then `limit_visitors`, and they can never write a pause
   - Then the visitors' pot (₹20 a day), the app's day (₹60) and the lasting budget (₹1,00,00,000 from `budget_from`) are checked
   - Each call deletes at most 200 visits and 200 pauses older than two days. `private.limits.gate_hash` is the sha256 hex of the server's gate key, made from `NEARHOME_SECRET`; `private.gate_ok(text)` checks it without saying why not
-- `phone_start(gate, number, number_key, call)`, `phone_answer(gate, number, number_key, call, answer)`, `phone_end(gate, call, seconds, state)`: for the phone helper, called by our server without a session. All refuse with `not allowed` without the right gate, and there is no small pot here
-  - `phone_start` answers what to say. Everybody hears the sample story (`demo`). After 3 calls in 10 minutes or 6 in 24 hours from one number, or with an empty pot, the mode is `busy`. Hidden callers share one key with ten times these numbers. `number` and `call` change nothing today
-  - It notes 3 minutes (₹13.81), or 1 minute (₹4.61) for `busy`, as product `phone` without a family, inside ₹100 a day for the phone, the app's day and the budget, under the same lock as the others
-  - `phone_answer` keeps a "stop" for the phone that the call belongs to. A `yes` changes nothing, because Nearhome rings nobody
-  - `phone_end` closes a call once and corrects the cost to the started minutes, never upward. A call that never connected costs nothing. Without a length the noted cost stays
+- `phone_start(gate, number, number_key, call, connect)`, `phone_answer(gate, number_key, call, answer, connect)`, `phone_end(gate, call, seconds, state)`: for the phone helper, called by our server without a session. All refuse with `not allowed` without the right gate, and there is no small pot here
+  - `phone_start` answers what to say. Everybody hears the sample story (`demo`), except a grandparent's phone that said yes, with the saved number and its code both the same: `question` with the oldest question that waits, or `hello`. After 3 calls in 10 minutes or 6 in 24 hours from one number, or with an empty pot, the mode is `busy`. Hidden callers share one key with ten times these numbers. `call` changes nothing today
+  - It notes 3 minutes (₹13.81), or 1 minute (₹4.61) for `busy`, as product `phone` without a family, inside ₹100 a day for the phone, the app's day and the budget, under the same lock as the others. Calls never touch the visitors' pot, `cards_kept_paise_per_day` of the app's day and `cards_kept_paise` of the budget, whoever comes first
+  - `phone_answer` keeps a "stop" for the phone that the call belongs to. It takes back every yes of that phone, in every family. `recorded` notes a grandparent's yes to recorded calls, if their phone said yes before. A plain `yes` changes nothing yet
+  - With `connect` set, `phone_start` gives `connect_to`, the family's number, if `private.connect_to` finds every yes, the hour (9:00 to 20:00 in India) and a free one of 2 calls a day. It is the one place where a number leaves the database. `phone_answer` with `connect` checks all of it again and notes 15 minutes (₹21.24) before it says true. A yes that was taken back in between counts
+  - `phone_end` closes a call once and corrects the cost to the started minutes, never upward. A call that never connected costs nothing. Without a length the noted cost stays, and so does the note for a connected call. In `question`, 15 seconds on the line mark the question heard
+- `set_connect_consent(target_family, agreed)`: a parent's yes to connected and recorded calls, or taking it back
 - The five old functions `reserve_visitor_try`, `reserve_visitor_recipe`, `reserve_visitor_voice`, `reserve_visitor_questions` and `reserve_visitor_practice` (public and private) are closed by `20261227140100_guard_close.sql`, which is applied only after the new site is live.
 
 **A copied public key can't empty the pot.** Without the server's `NEARHOME_SECRET`, a caller can only use the small unproven pot (₹4 of the visitors' ₹20 a day, once `20261227160000_small_rules.sql` is applied). It costs no money without our server, because only our server can call Sarvam, and the sample family keeps working. With the gate, one visitor's burst gets a pause and another visitor can still go on.

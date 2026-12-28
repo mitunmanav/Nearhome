@@ -1607,7 +1607,7 @@ select t.check(private.phone_cost_paise(1) = 461 and private.phone_cost_paise(2)
 create function t.key(value text) returns text language sql as $$ select encode(sha256(convert_to(value, 'UTF8')), 'hex') $$;
 -- One call that comes in. It answers the mode and keeps the call's id.
 create function t.rings(who text, keep_as text default 'call') returns text language plpgsql as $$
-declare words jsonb := public.phone_start('test-gate-key', null, case when who = 'hidden' then who else t.key(who) end, null);
+declare words jsonb := public.phone_start('test-gate-key', null, case when who = 'hidden' then who else t.key(who) end, null, 'off');
 begin
   perform t.keep(keep_as, words ->> 'call_id');
   return words ->> 'mode';
@@ -1619,9 +1619,9 @@ create function t.call_state(keep_as text default 'call') returns text language 
 
 set role anon;
 select set_config('request.jwt.claims', '', false);
-select t.refused(format('select public.phone_start(%L, null, ''hidden'', null)', gate), 'phone_start with gate ' || coalesce(gate, 'null'), 'not allowed')
+select t.refused(format('select public.phone_start(%L, null, ''hidden'', null, ''off'')', gate), 'phone_start with gate ' || coalesce(gate, 'null'), 'not allowed')
   from unnest(array[null, '', 'wrong-gate', t.gate('test-gate-key')]) as gate;
-select t.refused(format('select public.phone_answer(%L, null, ''hidden'', gen_random_uuid(), ''stop'')', gate), 'phone_answer with gate ' || coalesce(gate, 'null'), 'not allowed')
+select t.refused(format('select public.phone_answer(%L, ''hidden'', gen_random_uuid(), ''stop'', ''off'')', gate), 'phone_answer with gate ' || coalesce(gate, 'null'), 'not allowed')
   from unnest(array[null, '', 'wrong-gate', t.gate('test-gate-key')]) as gate;
 select t.refused(format('select public.phone_end(%L, gen_random_uuid(), 1, ''talked'')', gate), 'phone_end with gate ' || coalesce(gate, 'null'), 'not allowed')
   from unnest(array[null, '', 'wrong-gate', t.gate('test-gate-key')]) as gate;
@@ -1636,8 +1636,8 @@ select t.keep('dadi', (select id::text from public.members where family_id = t.g
 insert into public.elder_phones (member_id, family_id, number) values (t.get('dadi')::uuid, t.get('famP')::uuid, '+915550099999');
 set role anon;
 select set_config('request.jwt.claims', '', false);
-select t.check(public.phone_start('test-gate-key', '+915550099999', t.key('dadi'), null) - 'call_id'
-  = '{"mode": "demo", "child": "Meera", "teller": "Nani", "language": "hi-IN", "story": "The thirsty crow"}'::jsonb, 'a saved number hears the sample story, and nothing of its family');
+select t.check(public.phone_start('test-gate-key', '+915550099999', t.key('dadi'), null, 'off') - 'call_id'
+  = '{"mode": "demo", "child": "Meera", "teller": "Nani", "language": "hi-IN", "story": "The thirsty crow", "connect": "", "connect_to": ""}'::jsonb, 'a saved number hears the sample story, and nothing of its family');
 select t.check(t.rings('one') = 'demo', 'a call comes in');
 select t.check(t.cost() = 1381, 'three minutes are noted before the length is known');
 reset role;
@@ -1693,7 +1693,7 @@ do $$ begin
   for i in 1..30 loop perform t.check(t.rings('hidden') = 'demo', 'hidden caller ' || i); end loop;
 end $$;
 select t.check(t.rings('hidden') = 'busy', 'hidden callers share thirty calls in ten minutes');
-select t.check(public.phone_start('test-gate-key', null, odd, null) ->> 'mode' = 'busy', 'an odd key counts as hidden')
+select t.check(public.phone_start('test-gate-key', null, odd, null, 'off') ->> 'mode' = 'busy', 'an odd key counts as hidden')
   from unnest(array[null, '', '+915550011111', upper(t.key('x'))]) as odd;
 reset role;
 select t.check((select count(distinct number_key) = 1 from private.phone_calls where number_key !~ '^[0-9a-f]{64}$'), 'nothing but keys and "hidden" is kept');
@@ -1711,12 +1711,12 @@ select t.check(t.call_state() = 'talked', 'a call without a cost ends too');
 reset role;
 select t.check((select sum(cost_paise) from public.usage_events) = 1381 + 461, 'the pot is never passed');
 select t.clear_guard();
-update private.limits set phone_paise_per_day = default, app_paise_per_day = 1000;
+update private.limits set phone_paise_per_day = default, app_paise_per_day = 1000, visitor_paise_per_day = 0, cards_kept_paise_per_day = 0;
 set role anon;
 select t.check(t.rings('app-1') = 'busy' and t.cost() = 461, 'the day of the app counts');
 reset role;
 select t.clear_guard();
-update private.limits set app_paise_per_day = 1000000, budget_paise = 400;
+update private.limits set app_paise_per_day = 1000000, budget_paise = 400, cards_kept_paise = 0;
 set role anon;
 select t.check(t.rings('budget-1') = 'busy' and t.cost() is null, 'the budget counts');
 reset role;
@@ -1724,32 +1724,55 @@ select t.clear_guard();
 update private.limits set app_paise_per_day = 1381, budget_paise = 1000000000;
 set role anon;
 select t.check(t.rings('app-2') = 'demo', 'a call uses the day of the app');
-select t.check(public.reserve_visit('try', repeat('a', 32), 'test-gate-key') = 'limit_app', 'and a visitor''s try sees it');
+reset role;
+
+-- Calls leave the visitors' pot and the part for story cards alone, whoever comes first
+select t.clear_guard();
+update private.limits set app_paise_per_day = default, visitor_paise_per_day = 2000, cards_kept_paise_per_day = default, cards_kept_paise = default,
+  phone_paise_per_day = 1000000, budget_paise = 1000000000;
+select t.check((select app_paise_per_day - visitor_paise_per_day - cards_kept_paise_per_day = 1500 and cards_kept_paise = 50000 from private.limits), 'on a new copy, calls may use fifteen rupees a day');
+set role anon;
+select t.check(t.rings('room-1') = 'demo', 'one call fits beside the cards');
+select t.check(t.rings('room-2') = 'busy' and t.cost() is null, 'a second one would take from the cards');
+do $$ begin
+  for i in 1..10 loop perform t.check(public.reserve_visit('try', lpad(i::text, 32, '0'), 'test-gate-key') = 'ok', 'visitor ' || i || ' still tries a story'); end loop;
+end $$;
+set role authenticated;
+select t.login('f1');
+select t.story(id, 'famP', 'dadi') from unnest(array['bbbbbbbb-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002']) as id;
+select public.reserve_usage(id::uuid, 'story') from unnest(array['bbbbbbbb-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002']) as id;
+reset role;
+select t.check((select sum(cost_paise) filter (where product = 'story') >= 1700 and sum(cost_paise) <= 6000 from public.usage_events), 'two stories of ten minutes fit after calls and visitors');
+select t.clear_guard();
+update private.limits set budget_paise = 51000;
+set role anon;
+select t.check(t.rings('room-3') = 'busy' and t.cost() = 461, 'the kept part of the budget stays');
+select t.check(public.reserve_visit('recipe', repeat('c', 32), 'test-gate-key') = 'ok', 'and cards may use it');
 reset role;
 select t.clear_guard();
-update private.limits set app_paise_per_day = 1000000;
+update private.limits set app_paise_per_day = 1000000, budget_paise = 1000000000, visitor_paise_per_day = 0;
 
 -- Yes and no change nothing. Stop is kept for the phone of the call.
 set role anon;
 select t.check(t.rings('four', 'four') = 'demo' and t.rings('five', 'five') = 'demo' and t.rings('app-1', 'app-1') = 'demo', 'three phones ring');
-select t.check(not public.phone_answer('test-gate-key', null, t.key('four'), t.get('four')::uuid, 'yes'), 'a yes changes nothing');
-select t.check(public.phone_answer('test-gate-key', null, t.key('four'), t.get('four')::uuid, 'no'), 'a no is heard');
-select t.check(not coalesce(public.phone_answer('test-gate-key', null, t.key('four'), t.get('four')::uuid, odd), false), 'an odd answer changes nothing')
+select t.check(not public.phone_answer('test-gate-key', t.key('four'), t.get('four')::uuid, 'yes', 'off'), 'a yes changes nothing');
+select t.check(public.phone_answer('test-gate-key', t.key('four'), t.get('four')::uuid, 'no', 'off'), 'a no is heard');
+select t.check(not coalesce(public.phone_answer('test-gate-key', t.key('four'), t.get('four')::uuid, odd, 'off'), false), 'an odd answer changes nothing')
   from unnest(array[null, '', 'STOP', 'maybe']) as odd;
 reset role;
 select t.check((select count(*) from private.phone_never) = 0, 'nobody said stop yet');
 set role anon;
-select t.check(public.phone_answer('test-gate-key', null, t.key('five'), t.get('four')::uuid, 'stop'), 'stop is heard');
-select t.check(public.phone_answer('test-gate-key', null, t.key('four'), t.get('four')::uuid, 'stop'), 'stop may be said twice');
-select t.check(not public.phone_answer('test-gate-key', null, t.key('five'), gen_random_uuid(), 'stop'), 'no such call');
+select t.check(public.phone_answer('test-gate-key', t.key('five'), t.get('four')::uuid, 'stop', 'off'), 'stop is heard');
+select t.check(public.phone_answer('test-gate-key', t.key('four'), t.get('four')::uuid, 'stop', 'off'), 'stop may be said twice');
+select t.check(not public.phone_answer('test-gate-key', t.key('five'), gen_random_uuid(), 'stop', 'off'), 'no such call');
 select public.phone_end('test-gate-key', t.get('five')::uuid, 5, 'talked');
-select t.check(not public.phone_answer('test-gate-key', null, t.key('five'), t.get('five')::uuid, 'stop'), 'a closed call takes no answer');
+select t.check(not public.phone_answer('test-gate-key', t.key('five'), t.get('five')::uuid, 'stop', 'off'), 'a closed call takes no answer');
 reset role;
 select t.check((select array_agg(number_key) = array[t.key('four')] from private.phone_never), 'stop counts for the phone of the call only');
 delete from private.phone_calls where number_key = 'hidden';
 set role anon;
 select t.check(t.rings('hidden', 'hidden') = 'demo', 'a hidden caller rings');
-select t.check(public.phone_answer('test-gate-key', null, 'hidden', t.get('hidden')::uuid, 'stop'), 'a hidden caller says stop');
+select t.check(public.phone_answer('test-gate-key', 'hidden', t.get('hidden')::uuid, 'stop', 'off'), 'a hidden caller says stop');
 reset role;
 select t.check((select count(*) from private.phone_never) = 1, 'and silences nobody else');
 
@@ -1765,11 +1788,268 @@ select t.check(t.rings('six') = 'demo', 'a call sweeps again');
 reset role;
 select t.check((select count(*) from private.phone_calls where number_key = t.key('old')) = 0 and exists (select 1 from private.phone_calls where number_key = t.key('month')), 'thirty days are kept');
 
+-- Asha may connect a grandparent with the family's phone, once everybody said yes
+select t.clear_guard();
+delete from private.phone_calls;
+delete from private.phone_never;
+update private.limits set phone_burst_calls = 100, phone_calls_per_number_per_day = 1000, phone_paise_per_day = 1000000;
+insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000f3'), ('00000000-0000-0000-0000-0000000000f4');
+create table t.clock (hour integer);
+insert into t.clock values (12);
+grant select on t.clock to public;
+-- The clock of the tests. The rule itself stays as it is.
+select t.check(private.phone_hour() = extract(hour from now() at time zone 'Asia/Kolkata')::integer, 'the hour is the one in India');
+create or replace function private.phone_hour() returns integer language sql stable set search_path = '' as $$ select hour from t.clock $$;
+
+set role authenticated;
+select t.login('f1');
+insert into public.family_phones (family_id, number) values (t.get('famP')::uuid, '+915550088888');
+select t.check((select number = '+915550088888' and agreed_at is null from public.family_phones), 'a parent saves the family''s phone, without a yes');
+select t.check((select agreed_at is null and recorded_at is null from public.elder_phones where member_id = t.get('dadi')::uuid), 'a saved number has said nothing');
+select t.refused(statement, 'a parent writes by hand: ' || statement, 'permission denied') from unnest(array[
+  'update public.elder_phones set agreed_at = now()', 'update public.elder_phones set recorded_at = now()', 'update public.elder_phones set agreed_key = ''x''',
+  'update public.family_phones set agreed_at = now()', 'update public.family_phones set agreed_key = ''x''',
+  'insert into public.family_phones (family_id, number, agreed_at) values (gen_random_uuid(), ''+915550011111'', now())',
+  'insert into public.elder_phones (member_id, family_id, number, agreed_at) values (gen_random_uuid(), gen_random_uuid(), ''+915550011111'', now())',
+  'select agreed_key from public.elder_phones', 'select agreed_key from public.family_phones',
+  'insert into public.consents (family_id, member_id, kind) values (gen_random_uuid(), gen_random_uuid(), ''connected_calls'')',
+  'update public.consents set withdrawn_at = null', 'select private.connect_to(gen_random_uuid(), true, null)']) as statement;
+select t.refused(format('update public.family_phones set number = %L', number), 'crooked family number ' || number, 'violates check constraint') from unnest(array['5550088888', '+15550088888', '+91555008888', '+910550088888']) as number;
+-- Nobody else sees or changes the family's phone, or gives the parent's yes
+select t.keep('linkDadi', public.create_invite(t.get('dadi')::uuid));
+select t.keep('asmi', (select id::text from public.members where family_id = t.get('famP')::uuid and role = 'child'));
+select t.keep('linkAsmi', public.create_invite(t.get('asmi')::uuid));
+select t.login('f3', true);
+select public.accept_invite(t.get('linkDadi'));
+select t.login('f4', true);
+select public.accept_invite(t.get('linkAsmi'));
+do $$
+declare
+  who text;
+begin
+  foreach who in array array['f2', 'f3', 'f4', 'b1'] loop
+    perform t.login(who, who in ('f3', 'f4'));
+    perform t.check((select count(*) from public.family_phones where family_id = t.get('famP')::uuid) = 0, who || ' does not see the family''s phone');
+    perform t.refused(format('insert into public.family_phones (family_id, number) values (%L, ''+915550011111'')', t.get('famP')), who || ' adds a family phone', 'row-level security');
+    perform t.refused('update public.family_phones set number = ''+915550011111''', who || ' changes the family''s phone');
+    perform t.refused(format('delete from public.family_phones where family_id = %L', t.get('famP')), who || ' removes the family''s phone');
+    perform t.refused(format('select public.set_connect_consent(%L, true)', t.get('famP')), who || ' says the parent''s yes', 'not allowed');
+  end loop;
+end $$;
+set role anon;
+select set_config('request.jwt.claims', '', false);
+select t.refused('select number from public.family_phones', 'visitor reads family phones', 'permission denied');
+select t.refused(format('select public.set_connect_consent(%L, true)', t.get('famP')), 'visitor says the parent''s yes', 'permission denied');
+reset role;
+select t.check((select count(*) from public.consents where kind = 'connected_calls') = 0, 'off at the start');
+
+-- Every yes at once, as the owner of the database, because no function writes a first yes of a phone.
+create function t.all_yes() returns void language plpgsql as $$
+begin
+  update public.elder_phones set number = '+915550099999' where member_id = t.get('dadi')::uuid;
+  update public.elder_phones set agreed_at = now(), agreed_key = t.key('dadi'), recorded_at = now() where member_id = t.get('dadi')::uuid;
+  delete from public.family_phones where family_id = t.get('famP')::uuid;
+  insert into public.family_phones (family_id, number) values (t.get('famP')::uuid, '+915550088888');
+  update public.family_phones set agreed_at = now(), agreed_key = t.key('home') where family_id = t.get('famP')::uuid;
+  update public.members set calls_off = false where id = t.get('dadi')::uuid;
+  delete from public.consents where kind = 'connected_calls';
+  insert into public.consents (family_id, member_id, kind) select family_id, id, 'connected_calls' from public.members where family_id = t.get('famP')::uuid and role = 'parent';
+  delete from private.phone_never;
+  delete from private.phone_calls;
+  update t.clock set hour = 12;
+  update private.limits set phone_paise_per_day = 1000000, connected_calls_per_family_per_day = 2;
+end $$;
+create function t.dadi_rings(connect text default 'in', number text default '+915550099999', who text default 'dadi') returns jsonb language plpgsql security definer as $$
+declare words jsonb := public.phone_start('test-gate-key', number, t.key(who), null, connect);
+begin
+  perform t.keep('call', words ->> 'call_id');
+  return words;
+end $$;
+create function t.says(answer text, connect text default 'in', who text default 'dadi') returns boolean language sql security definer as $$
+  select public.phone_answer('test-gate-key', t.key(who), t.get('call')::uuid, answer, connect) $$;
+
+select t.all_yes();
+select t.check(t.dadi_rings() - 'call_id' = '{"mode": "hello", "child": "Asmi", "teller": "Dadi", "language": "mr-IN", "story": "", "connect": "ready", "connect_to": "+915550088888"}'::jsonb, 'with every yes she may be connected');
+select t.check(t.says('connect'), 'and the server says yes once more');
+select t.check((select connected_at is not null and connect_key = t.key('home') and c.family_id = t.get('famP')::uuid and u.cost_paise = 2124 and u.units = 15 and u.product = 'phone' and u.family_id is null
+  from private.phone_calls c join public.usage_events u on u.id = c.connect_usage_id where c.id = t.get('call')::uuid), 'fifteen minutes are noted before she is connected');
+select t.check(t.says('connect'), 'asked twice, the answer is the same');
+select t.check((select count(*) = 1 from public.usage_events where units = 15), 'and it is one cost');
+select t.check((select count(*) = 0 from private.phone_calls c where c::text ~ '55500[89]'), 'no number stands in the notes of a connected call');
+select public.phone_end('test-gate-key', t.get('call')::uuid, 20, 'talked');
+select t.check(t.cost() = 461 and (select sum(cost_paise) = 461 + 2124 from public.usage_events where id >= (select usage_id from private.phone_calls where id = t.get('call')::uuid)), 'the end corrects only Asha''s own minutes');
+select t.check(not t.says('connect'), 'a closed call connects nobody');
+
+-- One yes less, and nobody is connected: not at the start, and not when it goes away during the call.
+create function t.without(statement text, label text, wanted text default '') returns void language plpgsql as $$
+begin
+  perform t.all_yes();
+  execute statement;
+  perform t.check((select words ->> 'connect' = wanted and words ->> 'connect_to' = '' from t.dadi_rings() as words), 'at the start: ' || label);
+  perform t.check(not t.says('connect'), 'without connect_to: ' || label);
+  perform t.all_yes();
+  perform t.check(t.dadi_rings() ->> 'connect' = 'ready', 'before: ' || label);
+  execute statement;
+  perform t.check(not t.says('connect'), 'a second before: ' || label);
+  perform t.check((select connected_at is null and connect_usage_id is null from private.phone_calls where id = t.get('call')::uuid), 'nothing noted: ' || label);
+end $$;
+select t.without('delete from public.consents where kind = ''connected_calls''', 'the parent never said yes');
+select t.without('update public.consents set withdrawn_at = now() where kind = ''connected_calls''', 'the parent took it back');
+select t.without('update public.family_phones set agreed_at = null, agreed_key = null', 'the family''s phone said nothing');
+select t.without('delete from public.family_phones', 'there is no family phone');
+select t.without('update public.family_phones set number = ''+915550077777''', 'the family''s phone has a new number');
+select t.without('update public.elder_phones set recorded_at = null', 'no yes to recorded calls', 'ask');
+select t.without('update public.elder_phones set agreed_at = null, agreed_key = null', 'the grandparent said nothing');
+select t.without('update public.elder_phones set number = ''+915550066666''', 'the grandparent has a new number');
+select t.without('update public.members set calls_off = true where role = ''grandparent''', 'calls are off');
+select t.without('update t.clock set hour = 8', 'before nine');
+select t.without('update t.clock set hour = 20', 'eight in the evening');
+select t.without('insert into private.phone_never values (t.key(''dadi''))', 'the grandparent said stop');
+select t.without('insert into private.phone_never values (t.key(''home''))', 'the family''s phone said stop');
+select t.without('update private.limits set connected_calls_per_family_per_day = 0', 'the family has used its calls');
+do $$
+declare
+  one integer;
+begin
+  foreach one in array array[9, 19] loop
+    perform t.all_yes();
+    update t.clock set hour = one;
+    perform t.check(t.dadi_rings() ->> 'connect' = 'ready' and t.says('connect'), 'open at ' || one);
+  end loop;
+end $$;
+
+-- The settings of the server, and the phone that asks
+select t.all_yes();
+select t.check(t.dadi_rings(setting) ->> 'connect_to' = '' and not t.says('connect', 'in'), 'no number with the setting ' || coalesce(setting, 'null')) from unnest(array['off', '', 'on', null]) as setting;
+select t.check(t.dadi_rings('both') ->> 'connect' = 'ready', 'both counts for calls that come in');
+select t.check(not coalesce(t.says('connect', setting), false), 'no connecting with the setting ' || coalesce(setting, 'null')) from unnest(array['off', '', null]) as setting;
+select t.check(not t.says('connect', 'in', 'home') and not t.says('recorded', 'in', 'home'), 'an answer from another phone');
+update private.phone_calls set way = 'out' where id = t.get('call')::uuid;
+select t.check(not t.says('connect', 'in'), 'a call that we made has its own switch');
+select t.check(t.says('connect', 'both'), 'and connects only with it');
+select t.check((select words ->> 'mode' = 'demo' and words ->> 'connect_to' = '' and words ->> 'child' = 'Meera' from t.dadi_rings('both', '+915550099999', 'other') as words), 'the right number with another key is a visitor');
+select t.check((select words ->> 'mode' = 'demo' and words ->> 'connect_to' = '' from t.dadi_rings('both', '+915550012121') as words), 'the right key with another number is a visitor');
+select t.check(not t.says('connect', 'both') and not t.says('recorded', 'both'), 'a visitor is never connected');
+select t.check(public.phone_start('test-gate-key', '+915550099999', 'hidden', null, 'both') ->> 'mode' = 'demo', 'a hidden caller is a visitor');
+
+-- Two connected calls a day for a family, and an empty pot
+select t.all_yes();
+do $$ begin
+  for i in 1..2 loop perform t.check(t.dadi_rings() ->> 'connect' = 'ready' and t.says('connect'), 'connected call ' || i); end loop;
+end $$;
+select t.check(t.dadi_rings() ->> 'connect' = '', 'the third of a day is not offered');
+update private.phone_calls set connected_at = now() - interval '25 hours' where connected_at is not null;
+select t.check(t.dadi_rings() ->> 'connect' = 'ready', 'the next day it is');
+select t.clear_guard();
+select t.keep('call', t.dadi_rings() ->> 'call_id');
+update private.limits set phone_paise_per_day = 1381 + 2123;
+select t.check(not t.says('connect'), 'an empty pot connects nobody');
+select t.check((select sum(cost_paise) = 1381 from public.usage_events), 'and notes nothing');
+update private.limits set phone_paise_per_day = 1381 + 2124;
+select t.check(t.says('connect'), 'a full one does');
+
+-- Two calls at once can't pass the limit: each was offered, and only two are connected
+select t.all_yes();
+select t.keep('one', t.dadi_rings() ->> 'call_id');
+select t.keep('two', t.dadi_rings() ->> 'call_id');
+select t.keep('three', t.dadi_rings() ->> 'call_id');
+select t.check((select array_agg(public.phone_answer('test-gate-key', t.key('dadi'), t.get(k)::uuid, 'connect', 'in') order by at) = array[true, true, false] from unnest(array['one', 'two', 'three']) with ordinality as x (k, at)), 'the third of three calls at once');
+
+-- The yes to recorded calls comes from the grandparent's own phone, and only after its first yes
+select t.all_yes();
+update public.elder_phones set recorded_at = null;
+select t.check(t.dadi_rings() ->> 'connect' = 'ask', 'she is asked for it');
+select t.check(t.says('no'), 'a no is heard');
+select t.check((select recorded_at is null from public.elder_phones where member_id = t.get('dadi')::uuid), 'and changes nothing');
+select t.check(not t.says('yes'), 'a plain yes does not count for it');
+select t.check((select recorded_at is null from public.elder_phones where member_id = t.get('dadi')::uuid), 'and is kept nowhere');
+select t.check(t.says('recorded'), 'her yes to recorded calls');
+select t.check((select recorded_at is not null from public.elder_phones where member_id = t.get('dadi')::uuid), 'is kept with its time');
+select t.check(not t.says('connect'), 'it counts from the next call on, because no number was given for this one');
+select t.check(t.dadi_rings() ->> 'connect' = 'ready', 'the next call');
+update public.elder_phones set agreed_at = null, agreed_key = null, recorded_at = null where member_id = t.get('dadi')::uuid;
+select t.check(not t.says('recorded'), 'no yes to recorded calls without the first one');
+select t.check((select recorded_at is null from public.elder_phones where member_id = t.get('dadi')::uuid), 'and none is kept');
+
+-- Stop from either phone ends all of it, also in other families. A changed number starts anew, the same number stays.
+select t.all_yes();
+select t.check(t.dadi_rings() ->> 'connect' = 'ready' and t.says('stop'), 'she says stop');
+select t.check((select agreed_at is null and recorded_at is null and agreed_key is null from public.elder_phones where member_id = t.get('dadi')::uuid) , 'and nothing of her yes is left');
+select t.check(not t.says('connect'), 'nobody is connected in that call either');
+select t.check(t.dadi_rings() ->> 'mode' = 'demo', 'then she is like everybody else');
+select t.all_yes();
+select t.check((select words ->> 'mode' = 'demo' from t.dadi_rings('in', '+915550088888', 'home') as words) and t.says('stop', 'in', 'home'), 'the family''s phone says stop');
+select t.check((select agreed_at is null and agreed_key is null from public.family_phones where family_id = t.get('famP')::uuid) and (select agreed_at is not null from public.elder_phones where member_id = t.get('dadi')::uuid), 'its own yes is gone');
+select t.check(t.dadi_rings() ->> 'connect' = '', 'and nobody is connected');
+select t.all_yes();
+set role authenticated;
+select t.login('f1');
+insert into public.family_phones (family_id, number) values (t.get('famP')::uuid, '+915550088888') on conflict (family_id) do update set number = excluded.number;
+insert into public.elder_phones (member_id, family_id, number) values (t.get('dadi')::uuid, t.get('famP')::uuid, '+915550099999') on conflict (member_id) do update set number = excluded.number;
+select t.check((select agreed_at is not null from public.family_phones) and (select agreed_at is not null and recorded_at is not null from public.elder_phones), 'saving the same number again keeps the yes');
+update public.family_phones set number = '+915550088887';
+update public.elder_phones set number = '+915550099998';
+update public.family_phones set number = '+915550088888';
+update public.elder_phones set number = '+915550099999';
+select t.check((select agreed_at is null from public.family_phones) and (select agreed_at is null and recorded_at is null from public.elder_phones), 'a changed number needs its yes again, also when it comes back');
+
+-- The number of another family's phone, and one phone for both
+reset role;
+select t.all_yes();
+set role authenticated;
+select t.login('b1');
+insert into public.family_phones (family_id, number) values (t.get('famG')::uuid, '+915550044444');
+reset role;
+update public.family_phones set agreed_at = now(), agreed_key = t.key('other home') where family_id = t.get('famG')::uuid;
+select t.check(t.dadi_rings() ->> 'connect_to' = '+915550088888', 'only her own family''s phone');
+delete from public.family_phones where family_id = t.get('famP')::uuid;
+select t.check(t.dadi_rings() ->> 'connect_to' = '', 'never another family''s');
+select t.all_yes();
+update public.family_phones set number = '+915550099999' where family_id = t.get('famP')::uuid;
+update public.family_phones set agreed_at = now(), agreed_key = t.key('dadi') where family_id = t.get('famP')::uuid;
+select t.check(t.dadi_rings() ->> 'connect_to' = '', 'a phone is not connected with itself');
+
+-- A question that waits, and when it counts as heard
+select t.all_yes();
+select t.login('f1');
+update public.stories set status = 'ready', stop_at_seconds = 5, title = 'The monkey and the crocodile', kid_audio_path = family_id || '/stories/' || id || '/bedtime-aaaaaaaa-0001.wav', approved_at = now() where id = 'bbbbbbbb-0000-0000-0000-000000000001';
+insert into public.questions (family_id, story_id, asker_id) values (t.get('famP')::uuid, 'bbbbbbbb-0000-0000-0000-000000000001', t.get('asmi')::uuid);
+update public.questions set asked_at = now() - interval '1 minute' where family_id = t.get('famP')::uuid;
+create function t.waits() returns boolean language sql security definer as $$ select heard_at is null from public.questions where family_id = t.get('famP')::uuid $$;
+select t.check(t.dadi_rings('off') - 'call_id' = '{"mode": "question", "child": "Asmi", "teller": "Dadi", "language": "mr-IN", "story": "The monkey and the crocodile", "connect": "", "connect_to": ""}'::jsonb, 'a question waits, also where nobody is connected');
+select public.phone_end('test-gate-key', t.get('call')::uuid, 14, 'talked');
+select t.check(t.waits(), 'fourteen seconds are too short');
+select t.dadi_rings();
+select public.phone_end('test-gate-key', t.get('call')::uuid, null, 'talked');
+select t.check(t.waits(), 'an unknown length is not enough');
+select t.dadi_rings();
+select public.phone_end('test-gate-key', t.get('call')::uuid, 60, 'failed');
+select t.check(t.waits(), 'a failed call is not enough');
+select t.dadi_rings();
+select public.phone_end('test-gate-key', t.get('call')::uuid, 15, 'talked');
+select t.check(not t.waits(), 'fifteen seconds count as heard');
+select t.check(t.dadi_rings() ->> 'mode' = 'hello', 'then nothing waits');
+
+-- The parent's yes: given, taken back, given again, always with its time
+delete from public.consents where kind = 'connected_calls';
+set role authenticated;
+select t.login('f1');
+select public.set_connect_consent(t.get('famP')::uuid, true);
+select t.check((select withdrawn_at is null and given_at is not null and given_by = auth.uid() from public.consents where kind = 'connected_calls'), 'a parent says yes');
+select public.set_connect_consent(t.get('famP')::uuid, false);
+select t.check((select withdrawn_at is not null from public.consents where kind = 'connected_calls'), 'and takes it back');
+select public.set_connect_consent(t.get('famP')::uuid, true);
+select t.check((select count(*) = 1 and bool_and(withdrawn_at is null) from public.consents where kind = 'connected_calls'), 'and says it again');
+select t.refused(format('select public.set_connect_consent(%L, null)', t.get('famP')), 'neither yes nor no', 'not allowed');
+select t.refused(format('select public.set_connect_consent(%L, true)', t.get('famG')), 'for another family', 'not allowed');
+reset role;
+update private.limits set phone_burst_calls = default, phone_calls_per_number_per_day = default, connected_calls_per_family_per_day = default;
+
 -- A person of a family has no way in: not to the notes, and not to the functions, also with the gate
 set role authenticated;
 select t.login('f1');
-select t.refused($$select public.phone_start('test-gate-key', null, 'hidden', null)$$, 'a parent starts a call', 'permission denied');
-select t.refused($$select public.phone_answer('test-gate-key', null, 'hidden', gen_random_uuid(), 'stop')$$, 'a parent answers a call', 'permission denied');
+select t.refused($$select public.phone_start('test-gate-key', null, 'hidden', null, 'off')$$, 'a parent starts a call', 'permission denied');
+select t.refused($$select public.phone_answer('test-gate-key', 'hidden', gen_random_uuid(), 'stop', 'off')$$, 'a parent answers a call', 'permission denied');
 select t.refused($$select public.phone_end('test-gate-key', gen_random_uuid(), 1, 'talked')$$, 'a parent ends a call', 'permission denied');
 do $$
 declare
@@ -1779,7 +2059,7 @@ begin
   foreach who in array array['anon', 'authenticated'] loop
     execute format('set local role %I', who);
     foreach what in array array['select * from private.phone_calls', 'select * from private.phone_never', 'delete from private.phone_calls', 'delete from private.phone_never',
-      'insert into private.phone_never (number_key) values (''x'')', 'update private.phone_calls set state = ''failed''', 'select private.phone_reserve(1)', 'select private.phone_cost_paise(1)'] loop
+      'insert into private.phone_never (number_key) values (''x'')', 'update private.phone_calls set state = ''failed''', 'select private.phone_reserve(1, 1)', 'select private.phone_cost_paise(1)', 'select private.connect_cost_paise(1)', 'select private.phone_hour()', 'select private.connect_to(gen_random_uuid(), true, null)'] loop
       perform t.refused(what, who || ': ' || what, 'permission denied');
     end loop;
   end loop;
@@ -1792,7 +2072,7 @@ select t.check((select bool_and(relrowsecurity) from pg_class where oid in ('pri
 select t.clear_guard();
 delete from private.phone_calls;
 delete from private.phone_never;
-update private.limits set gate_hash = null, app_paise_per_day = default, phone_paise_per_day = default;
+update private.limits set gate_hash = null, app_paise_per_day = default, phone_paise_per_day = default, visitor_paise_per_day = default, cards_kept_paise_per_day = default, cards_kept_paise = default;
 
 reset role;
 update private.limits set family_storage_bytes = 100000000, app_storage_bytes = 800000000;
