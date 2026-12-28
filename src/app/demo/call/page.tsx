@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { SampleCall } from "@/features/sample/call";
 import { SampleFrame } from "@/features/sample/frame";
-import { sampleQuestions, sampleStory, teller } from "@/features/sample/sample";
+import { child, sampleQuestions, sampleStory, teller } from "@/features/sample/sample";
 import { NaniPicture } from "@/ui/art/scenes";
 
 export const metadata: Metadata = { title: "Sample call" };
@@ -13,6 +13,7 @@ export default function SampleCallPage() {
     <SampleFrame step="The call">
       {SampleCall({
         teller,
+        child,
         language: sampleStory.language,
         title: sampleStory.title,
         questions: sampleQuestions,

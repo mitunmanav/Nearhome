@@ -29,6 +29,7 @@ export function MoreStoryCallPage({ story }: { story: MoreStory }) {
     <SampleFrame step="The call" steps={story.steps} heading={story.english}>
       {SampleCall({
         teller: story.teller,
+        child: story.child,
         language: story.story.language,
         title: story.story.title,
         questions: story.questions,

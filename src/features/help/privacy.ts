@@ -1,7 +1,7 @@
 import type { Part } from "./text";
 
 /** Change this date with every change to what the page says. */
-export const privacyChanged = "27 December 2026";
+export const privacyChanged = "28 December 2026";
 
 /** What the app really does, in plain words. Check each sentence against the code before changing it. docs/PRIVACY.md has the details. */
 export const privacyParts: Part[] = [
@@ -94,7 +94,7 @@ export const privacyParts: Part[] = [
           "A short recording of your family's names, only if you tap “Say the names instead”. Nearhome does not keep that recording.",
           "A drawing, only if a parent agreed, and only when a grandparent taps to hear it. The picture goes without names and without the story. Writing on the drawing can be seen.",
           "For English in a visitor's own voice, only after a grown-up ticks the box: the first 14 seconds of their recording and the English lines of their story. Sarvam makes English speech that sounds like them, for that one job. The clip goes to Sarvam and Nearhome keeps neither the clip nor a saved voice; the English sounds stay in the visitor's browser with the story.",
-          "For three questions about a visitor's story, after they tap “What can I ask?”, or “Practise on my own” when there are no questions yet: the teller's name, the story's language, its title and the text of each card. Sarvam's Managed Agent reads the story's text and suggests the questions. Nearhome keeps the answer in the visitor's browser with the story.",
+          "For three questions about a visitor's story, after they tap “What can I ask?”, or “I'm alone” when there are no questions yet: the teller's name, the story's language, its title and the text of each card. Sarvam's Managed Agent reads the story's text and suggests the questions. Nearhome keeps the answer in the visitor's browser with the story.",
           "For the practice call, after a grown-up, or a child with a grown-up, taps “I'm a grown-up. Start”: the voice and what is said, the story's title, the teller's name, the three questions and the language. They go to Sarvam's Voice Agents. Sarvam may keep a recording of the practice call. No AI joins a real call between two phones.",
         ],
       },

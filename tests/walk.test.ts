@@ -165,21 +165,55 @@ describe("bedtime", () => {
 });
 
 describe("the call step", () => {
-  it.each(six)("shows the teller and two choices: $id", async ({ id, teller, steps }) => {
-    const html = await open(steps[2]);
+  const choices = (html: string) => [...html.slice(html.indexOf('aria-labelledby="who-can-be"')).matchAll(/<span class="block font-heading[^>]*>([^<]*)<\/span><span[^>]*>([^<]*)</g)].map((match) => [match[1], match[2]]);
+
+  it.each(six)("shows the teller and three choices that say who talks to whom: $id", async ({ id, teller, steps }) => {
+    const html = (await open(steps[2])).replaceAll("&#x27;", "'");
     expect(html).toMatch(new RegExp(`<h1[^>]*>Call ${teller}</h1>`));
-    const ring = linksIn(html).find((link) => link.text.startsWith("With a second phone"));
+    const ring = linksIn(html).find((link) => link.text.startsWith("Somebody near me"));
     expect(ring?.href).toBe(id === "crow" ? "/demo/ring" : `/demo/ring?story=${id}`);
-    expect(html).toContain("Practise on my own");
-    expect(html).toContain("With Asha, a computer helper.");
+    expect(html).toContain(`Only ${teller} knows the ending.`);
+    expect(html).toContain(`This is a sample, so who can be ${teller}?`);
+    expect(choices(html)).toEqual([
+      ["Somebody near me", `They open ${teller}'s side on their phone. You call them, or they call you.`],
+      ["I'm alone", "Practise with Asha, a computer helper. She doesn't know the ending."],
+      [`${teller} has a button phone`, "It works too, without an app or internet. See how."],
+    ]);
+    // The strongest look belongs to the first one alone.
+    expect(html.match(/border-lamp bg-lamp/g)).toHaveLength(1);
+    expect(html.indexOf("border-lamp bg-lamp")).toBeLessThan(html.indexOf("Somebody near me"));
+    expect(html.indexOf("Draw the ending", html.indexOf("who-can-be"))).toBeGreaterThan(html.indexOf("has a button phone"));
     expect(html).toContain("1 of 3");
+  });
+
+  it.each(six)("tells how a button phone is called, and dials nobody: $id", async ({ id, teller, steps }) => {
+    const html = await open(steps[2]);
+    const child = id === "crow" ? "Meera" : moreStories.find((story) => story.id === id)!.child;
+    const how = /<details\b[^>]*>(.*?)<\/details>/.exec(html)![1];
+    expect(plain(/<summary[^>]*>(.*?)<\/summary>/.exec(how)![1])).toContain(`${teller} has a button phone`);
+    expect([...how.matchAll(/<li\b[^>]*>(.*?)<\/li>/g)].map((match) => plain(match[1]))).toEqual([
+      `1A parent saves ${teller}'s number once.`,
+      `2${child} taps “Call ${teller}”, and the phone makes a normal call.`,
+      `3${teller} picks up as always. She can also ring the family herself, whenever she likes.`,
+    ]);
+    expect(how).toContain("A normal call can cost money. This sample dials nobody.");
+    expect(html).not.toMatch(/tel:|<input|<form/);
+  });
+
+  it("has words that fit a real grandparent for the visitor's own story, and the made-up ones for the sample recording", async () => {
+    withMyStory();
+    const own = plain(await open("/demo/mine/call"));
+    expect(own).toContain("Who can take the call: Dadi, or somebody who plays Dadi?");
+    expect(own).toContain("Your child taps “Call Dadi”");
+    expect(own).not.toMatch(/This is a sample, so|Meera|She can/);
+    mine.now = { ...myStory, story: { ...myStory.story, teller: "Nani" }, sampleVoice: true };
+    expect(plain(await open("/demo/mine/call"))).toContain("This is a sample, so who can be Nani?");
   });
 
   it("has no practice button where the practice isn't set up, and still leads on", async () => {
     vi.stubEnv("SARVAM_AGENTS_APP", "");
     const html = await open("/demo/call");
-    expect(html).not.toContain("Practise on my own");
-    expect(html).toContain("With a second phone");
+    expect(choices(html.replaceAll("&#x27;", "'")).map(([title]) => title)).toEqual(["Somebody near me", "Nani has a button phone"]);
     expect(linksIn(html).filter((link) => link.main).map((link) => link.href)).toEqual(["/demo/draw"]);
   });
 });

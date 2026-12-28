@@ -79,7 +79,8 @@ Until a font has loaded, a system font stands in at nearly the same width, so li
 | --- | --- | --- | --- |
 | Front page | Words, two buttons, then the evening picture with both of them. The five steps one under the other, stories two by two, what Sarvam does in two columns | The same, larger. Steps three and two, stories three by three, what Sarvam does as a table | Words left, picture right. Steps in one row, six stories in one row on a wide screen, the table at most 64rem wide |
 | Walk of the sample family | Numbers on top | Numbers with names on top | Numbers with names on top |
-| The call of the walk | Face and heading, two equal choices side by side as the main thing, the way on outlined below them, then one question at a time | The same, larger | Choices left, questions right, both beginning on one line |
+| The call of the walk | Face and heading, then three choices under each other, each as wide as the column. The first is lamp yellow, the others are quieter. The way on is a small outlined button below them, then one question at a time. On its side: face left, choices right | The same, larger | Choices left, questions right, both beginning on one line |
+| The call between two phones | Two numbered steps. The one to do now has the strong edge. Once the other phone is there, the code of step 1 folds away and "Call" is in view | The steps side by side, the code stays | The same |
 | Story room | Newest story as a tall patch with its next step, the others as rows | Newest across the page with its next step, two columns below | Newest is large with its next step, the others beside it |
 | Story cards | Picture above the words | A large picture above the words | Picture on the left, words on the right |
 | Bedtime | Hoop in the middle. In a sample story the logo and the steps stand above it | The same, larger | Hoop left, words right |
@@ -88,7 +89,7 @@ Until a font has loaded, a system font stands in at nearly the same width, so li
 | Family page | What waits for a yes, stories, then people | Stories left, people right | The same, and waiting stories in pairs on a wide one |
 | Checking a story | One column | Voice beside the yes, cards two by two | Voice and yes stay in view beside the cards |
 | Family book | One column | Two columns | Three columns |
-| Telling a story | Words, then the microphone in the hoop | Large microphone in the middle | Words left, microphone right |
+| Telling a story | Words, then the microphone in the hoop, then a wide button to call the child | Large microphone in the middle | Words left, microphone right |
 | Drawing | Paper above the tools | The same | Paper left, tools right |
 
 - **Story cards have a fixed height.** A long text scrolls inside its page, so Back, Hear and Next are always in sight. `--above` says how much room the frame takes. Under the cards of the sample stories stands one short line, and `--above` counts it too (`cards-page.tsx`), so the page doesn't scroll.

@@ -229,7 +229,7 @@ describe("the practice button and server pages", () => {
 
   it("shows the button only when enabled and the language is supported", () => {
     const props = { title: sampleStory.title, teller: "Nani", questions: sampleQuestions, ways: createElement("div", null, "ways") };
-    expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: true, language: "hi-IN" }))).toContain("Practise on my own");
+    expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: true, language: "hi-IN" })).replaceAll("&#x27;", "'")).toContain("I'm alone");
     expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: false, language: "hi-IN" }))).toBe("");
     expect(renderToStaticMarkup(createElement(PracticeCall, { ...props, enabled: true, language: "as-IN" }))).toBe("");
   });

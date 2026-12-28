@@ -9,9 +9,10 @@ import { Problem, Waiting } from "@/ui/layout";
 import { AfterPractice } from "./after-practice";
 import { CallRoom } from "./call-room";
 import { SampleFrame } from "./frame";
+import { child } from "./sample";
 import { NoStory } from "./my-states";
 import { keepQuestions, useMyStory, type MyStory } from "./my-story";
-import { PracticeCall } from "./practice";
+import { PracticeCall, practiceHint } from "./practice";
 import { practiceLanguageName } from "./practice-plan";
 import { AskQuestions, useVisitorQuestions, type Question } from "./questions";
 import { storyPictures } from "./story-picture";
@@ -95,6 +96,8 @@ function MyStoryCall({ mine, practice, questionsEnabled }: { mine: MyStory; prac
     <SampleFrame step="The call" mine>
       <CallRoom
         teller={teller}
+        // Nani's sample recording was told by nobody's real grandparent.
+        child={mine.sampleVoice ? child : undefined}
         face={mine.sampleVoice ? <NaniPicture /> : pictures[0]}
         ring={ring}
         draw={draw}
@@ -107,7 +110,7 @@ function MyStoryCall({ mine, practice, questionsEnabled }: { mine: MyStory; prac
               teller={teller}
               questions={shown}
               ways={<AfterPractice ring={ring} draw={draw} />}
-              hint={shown.length ? undefined : "With Asha, a computer helper. First Sarvam reads your story for three questions."}
+              hint={shown.length ? undefined : `${practiceHint} First Sarvam reads your story for three questions.`}
               prepare={request}
               waiting={busy}
             />

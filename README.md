@@ -27,7 +27,7 @@ No account is needed for any of this. The [front page](https://nearhome.oddlybui
 
 1. **[Hear a bedtime story](https://nearhome.oddlybuilt.in/demo/bedtime).** Nani tells it in Hindi, and it stops just before the ending. Five more, each in its own language, are on the front page.
 2. **[Open the story cards](https://nearhome.oddlybuilt.in/demo/story).** Read it in Hindi and English, hear the lines in English, and learn three words.
-3. **[Call Nani](https://nearhome.oddlybuilt.in/demo/call).** With a second phone it is a real call. On your own you can practise your questions with Asha, a computer helper. Both need a microphone.
+3. **[Call Nani](https://nearhome.oddlybuilt.in/demo/call).** With somebody near you and a second phone it is a real call, and either side can start it. Alone, you can practise your questions with Asha, a computer helper. Both need a microphone. The page also shows how a family calls a button phone.
 4. **[Draw the ending](https://nearhome.oddlybuilt.in/demo/draw)** and find it in the [family book](https://nearhome.oddlybuilt.in/demo/book). The drawing stays in your browser.
 5. **[Tell half a story yourself](https://nearhome.oddlybuilt.in/demo/try).** Up to 28 seconds become your own cards. No microphone? Tap "Use Nani's sample recording".
 

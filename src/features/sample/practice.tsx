@@ -92,8 +92,10 @@ type Props = {
 
 type Stage = "closed" | "intro" | "live" | "done";
 
+export const practiceHint = "Practise with Asha, a computer helper. She doesn't know the ending.";
+
 /** Practise the call with Asha, a computer helper, for two minutes at most. */
-export function PracticeCall({ enabled, language, title, teller, questions, ways, hint = "With Asha, a computer helper.", prepare, waiting = false }: Props) {
+export function PracticeCall({ enabled, language, title, teller, questions, ways, hint = practiceHint, prepare, waiting = false }: Props) {
   const [stage, setStage] = useState<Stage>("closed");
   const [agentState, setAgentState] = useState("connecting");
   const [deadline, setDeadline] = useState(0);
@@ -354,7 +356,7 @@ export function PracticeCall({ enabled, language, title, teller, questions, ways
         disabled={waiting}
         className={`${choiceLook} disabled:pointer-events-none disabled:opacity-60`}
       >
-        <Choice icon={<OneMicrophone />} title="Practise on my own" text={hint} />
+        <Choice icon={<OneMicrophone />} title="I'm alone" text={hint} />
       </button>
 
       {open && (
