@@ -90,7 +90,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
     play();
   };
 
-  /** In a sample story the cards come next, so the way to them is the main button. */
+  /** In a sample story the way to the cards is the main button until the voice stops. Then the call is: only the teller knows the ending. */
   const walk = ask?.pretend === true;
   const button = `transition-[opacity,scale] duration-300 ${hidden ? "opacity-0" : ""}`;
   const size = framed ? sizes.framed : sizes.alone;
@@ -148,7 +148,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
               onKeyDown={(event) => event.stopPropagation()}
               className="transition-opacity delay-700 duration-1000 starting:opacity-0"
             >
-              {ask && <Ask {...ask} teller={teller} bedtime={{ hidden }} withCall={!walk} />}
+              {ask && <Ask {...ask} teller={teller} bedtime={{ hidden }} />}
             </div>
           ) : (
             <p role="status" className="text-lg">
@@ -161,7 +161,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
 
       <div className={`flex flex-wrap items-center justify-center gap-x-6 ${button}`}>
         {walk ? (
-          <ButtonLink href={back} look={ended ? "main" : "light"} data-next="" className="min-h-14 px-8 text-lg short:min-h-12">
+          <ButtonLink href={back} look="light" data-next={ended ? undefined : ""} className="min-h-14 px-8 text-lg short:min-h-12">
             Story cards
           </ButtonLink>
         ) : (

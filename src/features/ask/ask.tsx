@@ -19,7 +19,7 @@ export type AskProps = {
   send: () => Promise<boolean>;
   /** The call screen for this grandparent. */
   call: string;
-  /** For the sample stories. It says that nothing is sent, leaves WhatsApp out, and by day the call is the main button. */
+  /** For the sample stories. It says that nothing is sent, leaves WhatsApp out, and the call is the main button. */
   pretend?: boolean;
   /** For the sample family only: the story's language, so "And then?" can be heard aloud. */
   aloud?: { language: string };
@@ -32,7 +32,7 @@ const quietEnd = () => undefined;
 
 type Props = AskProps & {
   teller: string;
-  /** For the dark: no bright button, and buttons that fade with the others. */
+  /** For the dark: buttons that fade with the others. Only a sample story has a bright one, for the call. */
   bedtime?: { hidden: boolean };
   /** False where the page has its own call button already. */
   withCall?: boolean;
@@ -77,7 +77,7 @@ export function Ask({ asked, nudge, send, call, teller, bedtime, pretend, aloud,
   const strong = `inline-flex min-h-16 items-center justify-center rounded-full px-8 text-xl font-semibold transition-transform active:scale-[0.97] ${bedtime ? "border-2 border-lamp text-day" : "bg-lamp text-[#300c43]"}`;
   const quiet = "inline-flex min-h-13 items-center font-semibold text-day underline underline-offset-4";
   const words = spoken ? writtenQuestion(spoken.language) : null;
-  const callFirst = pretend === true && !bedtime && withCall;
+  const callFirst = pretend === true && withCall;
   const askLook = callFirst ? "inline-flex min-h-13 items-center justify-center rounded-full border-2 border-day/60 px-6 font-semibold text-day transition-transform active:scale-[0.97]" : strong;
 
   return (
@@ -108,7 +108,7 @@ export function Ask({ asked, nudge, send, call, teller, bedtime, pretend, aloud,
       )}
 
       {callFirst && (
-        <ButtonLink href={call} data-next="" className="min-h-16 px-8 text-xl">
+        <ButtonLink href={call} data-next="" className={`min-h-16 px-8 text-xl ${fades}`}>
           Call {teller}
         </ButtonLink>
       )}
