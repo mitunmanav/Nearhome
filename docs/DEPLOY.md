@@ -13,10 +13,25 @@ First-time setup is in the [main README](../README.md#set-up-your-own). This pag
 | `SARVAM_VOICE_MODEL` | No. Empty means `bulbul:v4-flash` | No |
 | `METERED_DOMAIN` | No, but advised for calls. Looks like `yourapp.metered.live` | No |
 | `METERED_SECRET_KEY` | No, but advised for calls | Yes. Never give it a name that starts with `NEXT_PUBLIC_` |
+| `SARVAM_PHONE_APP`, `SARVAM_PHONE_VERSION`, `SARVAM_PHONE_CONNECTION` | No. For the phone helper | No, but only the server reads them |
+| `SARVAM_PHONE_NUMBER` | No. For the phone helper, as `+91` and ten digits | No, pages show it |
 
 New settings go into `.env.example` too, with a line that explains them and no value. On Vercel, a changed setting works only after a new deploy.
 
 To make `NEARHOME_SECRET` on Windows, run `npm run secret`. It copies the secret to the clipboard without printing it, and prints the safe `Gate hash` line. Paste it into Vercel as `NEARHOME_SECRET`, for Production. The database compares the hash in `private.limits.gate_hash` with the sha256 of the server's gate key.
+
+`npm run secret` has a second step. After Enter it copies the token of the phone helper's three tools, made from the same secret, and doesn't print it. A new `NEARHOME_SECRET` makes a new token, so paste both again.
+
+## The phone helper
+
+Optional. In this order:
+
+1. Apply `supabase/migrations/20261228090000_phone.sql`. Until then the helper says that all lines are busy.
+2. Set `NEARHOME_SECRET` and its `gate_hash`, as above. The routes and the database refuse everybody without them.
+3. Make the agent as [The phone helper](PHONE-HELPER.md) says, with the token from `npm run secret`.
+4. Add the four `SARVAM_PHONE` settings, and `SARVAM_AGENTS_KEY`, `SARVAM_AGENTS_ORG` and `SARVAM_AGENTS_WORKSPACE` if they aren't there. Then deploy again. The number shows only now.
+
+A call counts for the day of the whole app (`app_paise_per_day`) as well as for its own pot (`phone_paise_per_day`). Three minutes are noted when a call starts, ₹13.81, and corrected when it ends. To take the number off the site, empty `SARVAM_PHONE_NUMBER` and deploy. The number itself still rings until it is switched off at Sarvam.
 
 ## Releases
 
@@ -75,4 +90,6 @@ New families need no email and no mail service. They use Supabase's anonymous si
 | "Trying a recipe isn't open" on `/demo/recipe` | The same. Look for `visitor_recipe_not_reserved` or `visitor_recipe_failed` |
 | "Visitors have used up today's tries" | Nothing is wrong. The pot is `visitor_paise_per_day` in `private.limits` |
 | "isn't open right now", "Cards will be made once Sarvam is connected", though the key is set | Sarvam refused the key. Look for `sarvam_key_refused` in Vercel's logs, then make a new key |
+| Asha always says that the lines are busy | Look for `phone_start_failed` in Vercel's logs. `42501` is a wrong or missing gate, `PGRST202` a database change that isn't applied. Without a line there, a limit in `private.limits` is reached |
+| Asha says nothing about the story, and Sarvam shows 401 for her tools | The token of the tools is old. Run through `npm run secret` again, or paste the right one |
 | Cards never finish | Vercel's logs. Look for `story_work_failed` |

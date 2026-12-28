@@ -67,7 +67,19 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 - To connect, the two phones learn each other's internet address. Cloudflare's or Metered's server sees that address too.
 - Supabase passes on who rings and how to connect, through a private line for one family. The app keeps no list of calls.
 - A normal phone call is made by the phone itself. Nearhome doesn't know if it took place.
-- This section is about the real call between two phones. The demo's practice call talks to a computer called Asha, not to a grandparent, and Sarvam may keep a recording of it; see "What goes to Sarvam".
+- This section is about the real call between two phones, inside Nearhome. Phone calls with Asha are a different thing, see [below](#phone-calls-with-asha). The demo's practice call talks to a computer called Asha, not to a grandparent, and Sarvam may keep a recording of it; see "What goes to Sarvam".
+
+## Phone calls with Asha
+
+Only on a site where the phone helper is set up. The page for families shows its part about her only there too.
+
+- Anybody may ring the number. Asha says that she is a computer, asks how the sample story of the thirsty crow ends, and listens. She never tells an ending, never plays a family member, and asks for no name, address, code or money.
+- Sarvam's Voice Agents handles the call. It gets the caller's phone number and what is said, and records it. We ask Sarvam to delete it soon. How soon is a setting in the Sarvam account of whoever runs the site.
+- Our server gets the caller's number for the moment of each request, to make a scrambled code of it. The number goes into no table and no log. The code can't be turned back without the server's secret.
+- The database keeps that code, the time, the length and the cost of a call, and no words. Each new call deletes notes older than 30 days. Without new calls they stay until the next one.
+- Who says "stop" has their code kept on a list of phones that don't want to be rung. Callers who hide their number share one mark, so nothing is kept for them.
+- Asha connects nobody and forwards nothing, and Nearhome rings nobody. She takes part in no call of a family. So "real calls are not recorded" stays true, and must never be written so that it seems to cover her.
+- A saved number of a grandparent doesn't change what Asha says. Who rings from it hears the sample story, and nothing about the family.
 
 ## Links
 

@@ -27,7 +27,7 @@ No account is needed for any of this. The [front page](https://nearhome.oddlybui
 
 1. **[Hear a bedtime story](https://nearhome.oddlybuilt.in/demo/bedtime).** Nani tells it in Hindi, and it stops just before the ending. Five more, each in its own language, are on the front page.
 2. **[Open the story cards](https://nearhome.oddlybuilt.in/demo/story).** Read it in Hindi and English, hear the lines in English, and learn three words.
-3. **[Call Nani](https://nearhome.oddlybuilt.in/demo/call).** With somebody near you and a second phone it is a real call, and either side can start it. Alone, you can practise your questions with Asha, a computer helper. Both need a microphone. The page also shows how a family calls a button phone.
+3. **[Call Nani](https://nearhome.oddlybuilt.in/demo/call).** With somebody near you and a second phone it is a real call, and either side can start it. Alone, you can practise your questions with Asha, a computer helper. Both need a microphone. The page also shows how a family calls a button phone. On a site with the phone helper it names a number too, which any phone can ring to play Nani.
 4. **[Draw the ending](https://nearhome.oddlybuilt.in/demo/draw)** and find it in the [family book](https://nearhome.oddlybuilt.in/demo/book). The drawing stays in your browser.
 5. **[Tell half a story yourself](https://nearhome.oddlybuilt.in/demo/try).** Up to 28 seconds become your own cards. No microphone? Tap "Use Nani's sample recording".
 
@@ -55,7 +55,7 @@ Only the server holds the keys. Every answer is checked before it is used.
 | **Translate** | Puts cards and recipes into English | [Demo](https://nearhome.oddlybuilt.in/demo/try) and family | [translate.ts](src/lib/sarvam/translate.ts) |
 | **Content Studio** (Voices, voice cloning) | Says a story's English lines in the teller's own voice, after a grown-up agrees | [Demo](https://nearhome.oddlybuilt.in/demo/story) | [clone.ts](src/lib/sarvam/clone.ts) |
 | **Cowork** (Managed Agents) | Reads a visitor's story and suggests three questions to ask on the call | [Demo](https://nearhome.oddlybuilt.in/demo/try), at the call step of your own story | [agent.ts](src/lib/sarvam/agent.ts) |
-| **Voice Agents** | Runs the practice call with Asha, for up to two minutes | [Demo](https://nearhome.oddlybuilt.in/demo/call) | [practice.tsx](src/features/sample/practice.tsx) |
+| **Voice Agents** | Runs the practice call with Asha, for up to two minutes. Can also answer a real phone number, where one is set up | [Demo](https://nearhome.oddlybuilt.in/demo/call) | [practice.tsx](src/features/sample/practice.tsx), [phone routes](src/app/api/phone) |
 | **Document AI** | Reads a photo of a handwritten recipe | [Demo](https://nearhome.oddlybuilt.in/demo/recipe) and family | [document.ts](src/lib/sarvam/document.ts) |
 | **Bulbul** | Asks "And then?" aloud in the grandparent's language | [Demo](https://nearhome.oddlybuilt.in/demo/story), at "Ask Nani" on the last card, and family | [voice.ts](src/lib/sarvam/voice.ts) |
 | **Prism** | Warns a parent if the ending may have slipped out, or if a story may not suit a young child | Family: [start one](https://nearhome.oddlybuilt.in/start), then on a parent's story page | [check.ts](src/features/story/check.ts), [decide.ts](src/lib/sarvam/decide.ts) |
@@ -114,17 +114,28 @@ These five are optional. When one is missing, its button is hidden and the rest 
 
 Run `npm run extras` once with your Sarvam key to make the questions agent and the sample story's five English lines. The key is asked for once in the terminal and is never saved or shown.
 
+### Settings for the phone helper
+
+Optional. With all of them, the call page of the crow's story shows a number that any phone can ring, and Asha answers it. When one is missing, nothing about it shows and its routes refuse. It needs `NEARHOME_SECRET`, the first three `SARVAM_AGENTS` settings above, and these four:
+
+- `SARVAM_PHONE_APP`: the id of the phone agent in Sarvam's dashboard.
+- `SARVAM_PHONE_VERSION`: its version, a whole number.
+- `SARVAM_PHONE_CONNECTION`: the id of the phone connection.
+- `SARVAM_PHONE_NUMBER`: the number, as `+91` and ten digits. Pages show it. Keep it out of the code.
+
+`npm run secret` puts the secret of the agent's three tools on the clipboard in its second step. [The phone helper](docs/PHONE-HELPER.md) says what to set in the dashboard.
+
 ## Docs
 
 - [What is built and what is not](docs/STATUS.md)
 - [Plan](docs/PLAN.md)
 - [Architecture](docs/ARCHITECTURE.md), [Database](docs/DATABASE.md), [Sarvam](docs/SARVAM.md), [Design](docs/DESIGN.md)
-- [Privacy](docs/PRIVACY.md), [Testing](docs/TESTING.md), [Deploy](docs/DEPLOY.md), [Later ideas](docs/LATER.md)
+- [Privacy](docs/PRIVACY.md), [Testing](docs/TESTING.md), [Deploy](docs/DEPLOY.md), [The phone helper](docs/PHONE-HELPER.md), [Later ideas](docs/LATER.md)
 - [How to work on the code](CONTRIBUTING.md)
 
 ## Privacy
 
-Only family members can open a family's stories, and a parent hears each story before the child does. Recordings and recipe photos go to Sarvam to be turned into text, and drawings only if a parent agrees. Calls are encrypted and never recorded. [Read more](docs/PRIVACY.md).
+Only family members can open a family's stories, and a parent hears each story before the child does. Recordings and recipe photos go to Sarvam to be turned into text, and drawings only if a parent agrees. Calls inside Nearhome are encrypted and never recorded. [Read more](docs/PRIVACY.md).
 
 ## License
 
