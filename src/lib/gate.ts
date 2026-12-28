@@ -4,6 +4,8 @@ import { createHmac } from "node:crypto";
 
 export const gateLabel = "nearhome database gate v1";
 export const visitorLabel = "nearhome visitor v1";
+export const phoneTokenLabel = "nearhome phone helper v1";
+export const phoneKeyLabel = "nearhome phone number v1";
 
 /** The secret, only when it is long enough to be one. */
 function secret(): string | null {
@@ -11,12 +13,22 @@ function secret(): string | null {
   return value.length >= 32 ? value : null;
 }
 
-/** Hex HMAC-SHA256 with the secret and a fixed label, or null without a secret. */
-export function gateKey(): string | null {
+/** Hex HMAC-SHA256 with the secret over a fixed label and what belongs to it, or null without a secret. */
+function mark(label: string, about?: string): string | null {
   const key = secret();
   if (!key) return null;
-  return createHmac("sha256", key).update(gateLabel).digest("hex");
+  return createHmac("sha256", key)
+    .update(about === undefined ? label : `${label}\n${about}`)
+    .digest("hex");
 }
+
+export const gateKey = () => mark(gateLabel);
+
+/** What the phone helper shows with each request, so that nobody else can ask in its name. */
+export const phoneToken = () => mark(phoneTokenLabel);
+
+/** Stands for a phone number in the notes about calls. The same number always gives the same one, and nobody can turn it back without the secret. */
+export const phoneKey = (number: string) => mark(phoneKeyLabel, number);
 
 /** The day in India, so nobody can be followed from one day to the next. */
 function indiaDay(date = new Date()): string {

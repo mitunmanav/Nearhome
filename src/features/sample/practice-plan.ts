@@ -1,21 +1,7 @@
 import { findLanguage } from "@/lib/languages";
+import { speaksOnPhone } from "@/lib/sarvam/phone-languages";
 
 import type { Question } from "./questions";
-
-/** The languages Sarvam's Voice Agents can speak. Others get no practice button. */
-const practiceLanguages = new Set([
-  "hi-IN",
-  "bn-IN",
-  "gu-IN",
-  "kn-IN",
-  "ml-IN",
-  "mr-IN",
-  "od-IN",
-  "pa-IN",
-  "ta-IN",
-  "te-IN",
-  "en-IN",
-]);
 
 export const practiceBaseUrl = "/api/try/practice/";
 export const practiceApiKey = "";
@@ -31,9 +17,9 @@ export const practiceMessages = {
   slow: "That was a lot in a short time. Take a break of half an hour, then go on. The sample family always works.",
 } as const;
 
-/** The language's Voice Agents name, from our one table, or null when practice isn't offered. */
+/** The language's Voice Agents name, from our one table, or null when practice isn't offered. Others get no practice button. */
 export function practiceLanguageName(code: string): string | null {
-  return practiceLanguages.has(code) ? findLanguage(code).english : null;
+  return speaksOnPhone(code) ? findLanguage(code).english : null;
 }
 
 /** The three questions as numbered lines, for the agent's questions variable. */
