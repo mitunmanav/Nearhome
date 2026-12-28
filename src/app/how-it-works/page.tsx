@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { moreParts, steps } from "@/features/help/how";
 import { Blocks, HelpPage, Section } from "@/features/help/parts";
 import { StorySteps } from "@/features/help/story-steps";
+import { partsFor } from "@/features/help/text";
+import { phoneSite } from "@/lib/sarvam/phone";
 
 export const metadata: Metadata = {
   title: "For your own family",
@@ -19,7 +21,7 @@ export default function ForYourOwnFamily() {
       parts={[...steps, ...moreParts]}
     >
       <div id="own">
-        <StorySteps steps={steps} />
+        <StorySteps steps={partsFor(steps, phoneSite())} />
       </div>
       {moreParts.map(({ id, title, blocks }) => (
         <Section key={id} id={id} title={title}>

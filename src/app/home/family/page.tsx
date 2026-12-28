@@ -10,6 +10,8 @@ import { linkMessage } from "@/features/family/names";
 import { PersonFormButton } from "@/features/family/person-form";
 import { Phone } from "@/features/family/phone";
 import { callName, requireRole } from "@/features/family/queries";
+import { ConnectCalls } from "@/features/phone/connect-calls";
+import { connectState } from "@/features/phone/connect-state";
 import { findLanguage } from "@/lib/languages";
 import { currentUser, serverClient } from "@/lib/supabase/server";
 import type { Member } from "@/lib/supabase/types";
@@ -29,12 +31,13 @@ export default async function FamilySettings() {
   const user = await currentUser();
   const guest = user?.isGuest === true;
   const db = await serverClient();
-  const [{ data: family }, { data: links }, { data: phones }, drawings, voices] = await Promise.all([
+  const [{ data: family }, { data: links }, { data: phones }, drawings, voices, connect] = await Promise.all([
     db.from("families").select("name, owner_id").eq("id", me.family_id).maybeSingle(),
     db.from("invites").select("member_id, expires_at").eq("family_id", me.family_id).is("opened_at", null).is("cancelled_at", null).gt("expires_at", new Date().toISOString()),
     db.from("elder_phones").select("member_id, number").eq("family_id", me.family_id),
     agreedFor(db, me.family_id, "child_drawing"),
     agreedFor(db, me.family_id, "child_voice"),
+    connectState(db, me.family_id),
   ]);
   const name = family?.name ?? `${childName}'s family`;
   const phone = (person: Member) => {
@@ -43,6 +46,7 @@ export default async function FamilySettings() {
       <Phone memberId={person.id} name={callName(person)} isIn={person.user_id !== null} waitsUntil={link ? day.format(new Date(link.expires_at)) : null} message={linkMessage(person, childName, several)} />
     );
   };
+  const onDay = (at: string | null | undefined) => (at ? day.format(new Date(at)) : null);
   const facts = (person: Member) => ({ id: person.id, name: person.display_name, calledAs: person.called_as ?? "", language: person.language });
 
   return (
@@ -74,6 +78,20 @@ export default async function FamilySettings() {
           <PersonFormButton label="Add another grandparent" role="grandparent" />
         </div>
       </div>
+
+      {connect && (
+        <ConnectCalls
+          since={onDay(connect.since)}
+          helper={connect.helper}
+          familyPhone={connect.familyPhone && { number: connect.familyPhone.number, agreed: onDay(connect.familyPhone.agreed_at) }}
+          elders={people
+            .filter((p) => p.role === "grandparent" && !p.calls_off)
+            .map((elder) => {
+              const yes = connect.elders.find((one) => one.member_id === elder.id);
+              return { name: callName(elder), number: phones?.find((one) => one.member_id === elder.id)?.number ?? null, agreed: onDay(yes?.agreed_at), recorded: onDay(yes?.recorded_at) };
+            })}
+        />
+      )}
 
       <section className="mt-8 rounded-3xl bg-sheet p-5 md:p-7">
         <h2 className="text-2xl">You</h2>

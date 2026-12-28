@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { callServers, relaySettings } from "@/features/call/relay";
 import { supabaseIsSet, supabaseKey, supabaseUrl } from "@/lib/env";
-import { phoneSettings } from "@/lib/sarvam/phone";
+import { phoneConnect, phoneSettings } from "@/lib/sarvam/phone";
 import { Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "Setup check", robots: { index: false } };
@@ -21,6 +21,12 @@ const states = {
 };
 
 const authSettings = z.object({ external: z.object({ anonymous_users: z.boolean() }) });
+
+const connecting: Record<ReturnType<typeof phoneConnect>, Check[]> = {
+  off: [],
+  in: [{ name: "Asha connects calls that come in", state: "done", note: "" }],
+  both: [{ name: "Asha connects calls that come in, and calls that she starts", state: "done", note: "" }],
+};
 
 async function ask(path: string, init?: RequestInit) {
   if (!supabaseIsSet) return null;
@@ -62,6 +68,7 @@ async function runChecks(): Promise<Check[]> {
       state: phoneSettings() ? "done" : "optional",
       note: "Everything works without it. For a number that any phone can ring, follow docs/PHONE-HELPER.md. It needs NEARHOME_SECRET, the four SARVAM_PHONE settings and the three SARVAM_AGENTS settings for key, organization and workspace. Until all of them are right, nothing about it shows.",
     },
+    ...connecting[phoneConnect()],
   ];
 }
 

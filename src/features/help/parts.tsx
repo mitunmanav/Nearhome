@@ -100,7 +100,7 @@ function OneBlock({ block }: { block: Block }) {
     );
   }
   // Pages take these out or turn them into text first, see partsFor.
-  if ("withPhone" in block) return null;
+  if ("withPhone" in block || "withConnect" in block || "withoutConnect" in block) return null;
   if ("mail" in block) {
     return (
       <p>

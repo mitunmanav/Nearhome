@@ -121,6 +121,7 @@ export const groups: Group[] = [
         blocks: [
           "Yes, for the call. A parent adds the grandparent's number under “People and settings”. The call screen then has a button that opens the normal phone call. It costs what your phone plan says. The grandparent can also ring the family's normal number, as always.",
           "Telling a story needs a phone or computer with internet. A parent can record it for the grandparent, or add a voice note.",
+          { withConnect: "Nani can also ring Asha, our computer helper, and be connected with your family's phone. A parent turns this on under “People and settings”, and your family's phone and Nani each say yes to Asha first. Sarvam records these calls, also what you say to each other. Calls inside Nearhome are not recorded." },
           { withPhone: "To try how a call feels, ring Asha from any phone. The number is on the call page of the sample story." },
         ],
       },
@@ -131,7 +132,8 @@ export const groups: Group[] = [
         blocks: [
           "A computer helper with one of Sarvam's voices. She answers our phone number, and in the demo she practises the call with you in the browser. She says that she is a computer.",
           "On the phone you play Nani. Asha asks how the story of the thirsty crow ends, and you tell her. She never tells an ending herself, never says that she is Nani or a child, and asks for no name, code or money. Say “stop” and she ends the call.",
-          "She takes part in no call of a family. She can't connect you with anybody, and Nearhome doesn't ring anybody.",
+          { withoutConnect: "She takes part in no call of a family. She can't connect you with anybody, and Nearhome doesn't ring anybody." },
+          { withConnect: "In a family whose parent turned it on, she can connect a grandparent with the family's phone. Then she leaves the call. For anybody else she connects nothing." },
           { links: [{ label: "What happens with your number and your voice", href: "/privacy#asha" }, { label: "Go to the call", href: "/demo/call" }] },
         ],
       },

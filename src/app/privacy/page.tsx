@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Blocks, HelpPage, Section } from "@/features/help/parts";
 import { privacyChanged, privacyParts } from "@/features/help/privacy";
 import { partsFor } from "@/features/help/text";
-import { helperNumber } from "@/lib/sarvam/phone";
+import { phoneSite } from "@/lib/sarvam/phone";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function Privacy() {
-  const parts = partsFor(privacyParts, Boolean(helperNumber()));
+  const parts = partsFor(privacyParts, phoneSite());
   return (
     <HelpPage title="Privacy" intro="What Nearhome keeps of your family, who can see it, and how to remove it." note={`Last changed on ${privacyChanged}.`} parts={parts}>
       {parts.map(({ id, title, blocks }) => (

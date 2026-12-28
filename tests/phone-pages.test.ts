@@ -84,18 +84,18 @@ describe("the help pages", () => {
   });
 
   it("say what must hold", () => {
-    const asha = JSON.stringify(partsFor(privacyParts, true).find((part) => part.id === "asha"));
+    const asha = JSON.stringify(partsFor(privacyParts, { phone: true, connect: false }).find((part) => part.id === "asha"));
     for (const said of ["computer helper and says so", "Sarvam handles the call", "it records the call", "scrambled code of the number", "about 30 days", "Say “stop” at any time", "connects nobody", "Nearhome rings nobody"]) expect(asha, said).toContain(said);
     expect(asha).not.toMatch(/\b(1|one|2|two) days?\b/);
     expect(JSON.stringify(privacyParts)).toContain("Real calls inside Nearhome, between two phones, are not recorded");
-    const who = JSON.stringify(groups.flatMap((group) => partsFor(group.questions, true)).find((part) => part.id === "asha"));
+    const who = JSON.stringify(groups.flatMap((group) => partsFor(group.questions, { phone: true, connect: false })).find((part) => part.id === "asha"));
     for (const said of ["She says that she is a computer", "never tells an ending", "can't connect you", "doesn't ring anybody"]) expect(who, said).toContain(said);
   });
 
   it("take out only what is marked", () => {
     const parts: Part[] = [{ id: "a", title: "A", blocks: ["x", { withPhone: "y" }, { list: ["z"] }] }, { id: "b", title: "B", blocks: ["w"], onlyWithPhone: true }];
-    expect(partsFor(parts, false)).toEqual([{ id: "a", title: "A", blocks: ["x", { list: ["z"] }] }]);
-    expect(partsFor(parts, true).map((part) => part.blocks)).toEqual([["x", "y", { list: ["z"] }], ["w"]]);
+    expect(partsFor(parts, { phone: false, connect: false })).toEqual([{ id: "a", title: "A", blocks: ["x", { list: ["z"] }] }]);
+    expect(partsFor(parts, { phone: true, connect: false }).map((part) => part.blocks)).toEqual([["x", "y", { list: ["z"] }], ["w"]]);
   });
 });
 
