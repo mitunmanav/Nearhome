@@ -67,9 +67,11 @@ How long Sarvam keeps data is set in your own Sarvam account. Check its settings
 - To connect, the two phones learn each other's internet address. Cloudflare's or Metered's server sees that address too.
 - Supabase passes on who rings and how to connect, through a private line for one family. The app keeps no list of calls.
 - A normal phone call is made by the phone itself. Nearhome doesn't know if it took place.
-- This section is about the real call between two phones, inside Nearhome. Phone calls with Asha are a different thing, see [below](#phone-calls-with-asha). The demo's practice call talks to a computer called Asha, not to a grandparent, and Sarvam may keep a recording of it; see "What goes to Sarvam".
+- This section is about the real call between two phones, inside Nearhome. Calls that Asha connects are recorded and are not meant here. Phone calls with Asha are a different thing, see [below](#phone-calls-with-asha). The demo's practice call talks to a computer called Asha, not to a grandparent, and Sarvam may keep a recording of it; see "What goes to Sarvam".
 
 ## Phone calls with Asha
+
+**Two kinds of calls, never to be mixed up:** a call inside Nearhome goes from phone to phone and is not recorded. A call that Asha connects goes through Sarvam and is recorded, also what the two people say. Every page that says "not recorded" must say which kind it means.
 
 Only on a site where the phone helper is set up. The page for families shows its part about her only there too.
 
@@ -78,8 +80,15 @@ Only on a site where the phone helper is set up. The page for families shows its
 - Our server gets the caller's number for the moment of each request, to make a scrambled code of it. The number goes into no table and no log. The code can't be turned back without the server's secret.
 - The database keeps that code, the time, the length and the cost of a call, and no words. Each new call deletes notes older than 30 days. Without new calls they stay until the next one.
 - Who says "stop" has their code kept on a list of phones that don't want to be rung. Callers who hide their number share one mark, so nothing is kept for them.
-- Asha connects nobody and forwards nothing, and Nearhome rings nobody. She takes part in no call of a family. So "real calls are not recorded" stays true, and must never be written so that it seems to cover her.
-- A saved number of a grandparent doesn't change what Asha says. Who rings from it hears the sample story, and nothing about the family.
+- Nearhome rings nobody. A saved number alone changes nothing: only a phone that said yes to Asha itself hears anything about a family. The part in which a phone says that first yes isn't built yet, so today everybody hears the sample story.
+
+**Calls that Asha connects.** Off unless `SARVAM_PHONE_CONNECT` is `on`, and then still off in every family.
+
+- **Who must have said yes:** a parent, under "People and settings", after reading that Sarvam records these calls and what the two people say. The family's own phone, to Asha. The grandparent's phone, to Asha and to recorded calls. And the grandparent once more in every call. All of it is checked when the call starts and again right before anybody is connected.
+- **Who doesn't hear the notice:** whoever answers the family's phone, maybe a child. That is why the parent's yes comes first and says so. It covers the whole family, and is a yes of its own beside the one for a child's voice in "And then?".
+- **What Sarvam gets:** both phone numbers, the first name of the child, what the child calls the grandparent, the story's title, and everything that is said until the end of the call.
+- **What we keep:** the family's number, which only its parents see. The time of each yes. For each call the codes of both phones, never the numbers, and that it was connected. No words, and not how long the two talked.
+- **How to stop it:** "Stop connecting calls" for a parent, "stop" to Asha from either phone, or a new number, which has to say yes again. What Sarvam already recorded goes by the setting in the Sarvam account.
 
 ## Links
 

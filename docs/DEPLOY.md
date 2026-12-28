@@ -15,6 +15,7 @@ First-time setup is in the [main README](../README.md#set-up-your-own). This pag
 | `METERED_SECRET_KEY` | No, but advised for calls | Yes. Never give it a name that starts with `NEXT_PUBLIC_` |
 | `SARVAM_PHONE_APP`, `SARVAM_PHONE_VERSION`, `SARVAM_PHONE_CONNECTION` | No. For the phone helper | No, but only the server reads them |
 | `SARVAM_PHONE_NUMBER` | No. For the phone helper, as `+91` and ten digits | No, pages show it |
+| `SARVAM_PHONE_CONNECT`, `SARVAM_PHONE_CONNECT_OUT` | No. Only the value `on` turns connecting on, see [The phone helper](PHONE-HELPER.md#connecting-a-grandparent-and-the-family) | No |
 
 New settings go into `.env.example` too, with a line that explains them and no value. On Vercel, a changed setting works only after a new deploy.
 
@@ -31,7 +32,11 @@ Optional. In this order:
 3. Make the agent as [The phone helper](PHONE-HELPER.md) says, with the token from `npm run secret`.
 4. Add the four `SARVAM_PHONE` settings, and `SARVAM_AGENTS_KEY`, `SARVAM_AGENTS_ORG` and `SARVAM_AGENTS_WORKSPACE` if they aren't there. Then deploy again. The number shows only now.
 
-A call counts for the day of the whole app (`app_paise_per_day`) as well as for its own pot (`phone_paise_per_day`). Three minutes are noted when a call starts, ₹13.81, and corrected when it ends. To take the number off the site, empty `SARVAM_PHONE_NUMBER` and deploy. The number itself still rings until it is switched off at Sarvam.
+**Leave the two connect settings empty for now.** The part in which a phone says its first yes to Asha isn't built yet, so nobody could be connected, and the family page would ask for a step that doesn't work.
+
+**Money for story cards comes first.** A call counts for the day of the whole app (`app_paise_per_day`) as well as for its own pot (`phone_paise_per_day`, ₹100). All calls together never use more than the app's day less the visitors' pot (`visitor_paise_per_day`) and less `cards_kept_paise_per_day` (₹25). They also leave the last ₹500 of the lasting budget alone (`cards_kept_paise`). With the numbers of a new copy (₹60, ₹20 and ₹25) that is ₹15 a day, enough for one call at a time. Connecting needs ₹35.05 free, so raise `app_paise_per_day` first. All of these are in `private.limits`, and each site has its own.
+
+ Three minutes are noted when a call starts, ₹13.81, and corrected when it ends. To take the number off the site, empty `SARVAM_PHONE_NUMBER` and deploy. The number itself still rings until it is switched off at Sarvam.
 
 ## Releases
 
@@ -91,5 +96,6 @@ New families need no email and no mail service. They use Supabase's anonymous si
 | "Visitors have used up today's tries" | Nothing is wrong. The pot is `visitor_paise_per_day` in `private.limits` |
 | "isn't open right now", "Cards will be made once Sarvam is connected", though the key is set | Sarvam refused the key. Look for `sarvam_key_refused` in Vercel's logs, then make a new key |
 | Asha always says that the lines are busy | Look for `phone_start_failed` in Vercel's logs. `42501` is a wrong or missing gate, `PGRST202` a database change that isn't applied. Without a line there, a limit in `private.limits` is reached |
+| Nobody is ever connected | In this order: the setting, the family's page with every yes on it, 9:00 to 20:00 in India, 2 connected calls a day for a family (`connected_calls_per_family_per_day`), the money above |
 | Asha says nothing about the story, and Sarvam shows 401 for her tools | The token of the tools is old. Run through `npm run secret` again, or paste the right one |
 | Cards never finish | Vercel's logs. Look for `story_work_failed` |

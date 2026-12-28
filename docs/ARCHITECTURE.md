@@ -130,10 +130,11 @@ sequenceDiagram
 - **All settings or nothing.** `phoneSettings()` reads all of them in one place. If one is missing or odd, or `NEARHOME_SECRET` isn't set, no page speaks of a phone and every route answers 401.
 - **Two locks.** Asha's tools show a token made from our secret. The database then asks for the gate, which only our server can make. A page can't call these functions, also not a parent's.
 - **The number stops at our server.** The database gets a code of it (`phoneKey`) to count calls, and keeps neither the number nor a word that was said.
-- **Asha gets only what she needs to say:** mode, first name of the child, what the grandparent is called, title and language. All of it is from the sample story today. Names and titles still go through `tidyName` and `tidyTitle`, because they end up in front of a language model.
+- **Asha gets only what she needs to say:** mode, first name of the child, what the grandparent is called, title and language. For everybody who didn't say yes to her, all of it is from the sample story. Names and titles go through `tidyName` and `tidyTitle`, because they end up in front of a language model.
 - **When something fails, she is busy.** A call that nobody noted must stay short. "Stop" is tried three times.
-- **She connects nobody.** Sarvam records her calls, and a family's talk isn't recorded. So she never joins, forwards or passes on a call.
-- **The help pages** mark what belongs to her with `onlyWithPhone` and `withPhone` in `src/features/help/text.ts`, so a site without a number doesn't speak of one.
+- **She connects only after four yeses, and only where it is turned on.** `phoneConnect()` reads the settings: off, calls that come in, or both ways. One function in the database, `private.connect_to`, checks the parent, the family's phone, the grandparent and the yes to recorded calls, with the hours and the two calls a day. `phone_start` asks it and hands out the number, the only place where one leaves the database. `/api/phone/answer` with `connect` asks it again right before, notes 15 minutes, and only `ok: true` lets Asha connect. The page for it is `connect-calls.tsx`, for parents, and it isn't there without the setting.
+- **What isn't built:** how a phone says its first yes. Nothing can write `agreed_at` today, so nobody is connected.
+- **The help pages** mark what belongs to her with `onlyWithPhone`, `withPhone`, `withConnect` and `withoutConnect` in `src/features/help/text.ts`, so a site without a number doesn't speak of one.
 
 ## The drawing and the family book
 

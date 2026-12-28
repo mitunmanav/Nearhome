@@ -116,12 +116,14 @@ Run `npm run extras` once with your Sarvam key to make the questions agent and t
 
 ### Settings for the phone helper
 
-Optional. With all of them, the call page of the crow's story shows a number that any phone can ring, and Asha answers it. When one is missing, nothing about it shows and its routes refuse. It needs `NEARHOME_SECRET`, the first three `SARVAM_AGENTS` settings above, and these four:
+Optional. With all of them, the call page of the crow's story shows a number that any phone can ring, and Asha answers it. When one is missing, nothing about it shows and its routes refuse. It needs `NEARHOME_SECRET`, the first three `SARVAM_AGENTS` settings above, and the first four of these:
 
 - `SARVAM_PHONE_APP`: the id of the phone agent in Sarvam's dashboard.
 - `SARVAM_PHONE_VERSION`: its version, a whole number.
 - `SARVAM_PHONE_CONNECTION`: the id of the phone connection.
 - `SARVAM_PHONE_NUMBER`: the number, as `+91` and ten digits. Pages show it. Keep it out of the code.
+- `SARVAM_PHONE_CONNECT`: `on` lets Asha connect a grandparent with the family's phone, once a parent and both phones said yes. **Sarvam records these calls, also what the two people say.** Leave it empty until it was tested.
+- `SARVAM_PHONE_CONNECT_OUT`: `on` allows the same in calls that Asha starts. Counts only beside the first.
 
 `npm run secret` puts the secret of the agent's three tools on the clipboard in its second step. [The phone helper](docs/PHONE-HELPER.md) says what to set in the dashboard.
 
@@ -135,7 +137,7 @@ Optional. With all of them, the call page of the crow's story shows a number tha
 
 ## Privacy
 
-Only family members can open a family's stories, and a parent hears each story before the child does. Recordings and recipe photos go to Sarvam to be turned into text, and drawings only if a parent agrees. Calls inside Nearhome are encrypted and never recorded. [Read more](docs/PRIVACY.md).
+Only family members can open a family's stories, and a parent hears each story before the child does. Recordings and recipe photos go to Sarvam to be turned into text, and drawings only if a parent agrees. Calls inside Nearhome are encrypted and never recorded. Calls that Asha connects go through Sarvam and are recorded. They are off until a parent turns them on. [Read more](docs/PRIVACY.md).
 
 ## License
 
