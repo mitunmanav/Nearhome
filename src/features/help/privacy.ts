@@ -15,7 +15,7 @@ export const privacyParts: Part[] = [
           "A parent hears each story first. The child gets it only after a yes, and without the ending.",
           "We ask for first names only. Supabase holds a number for a parent's browser in place of an email. No last names and no photos of people. A parent may add a grandparent's phone number, but doesn't have to.",
           "A company called Sarvam turns recordings into text. That is how the story cards are made.",
-          "Real calls between two phones are not recorded, and no computer listens to them. The demo's practice call talks to a computer called Asha, and Sarvam may keep a recording of it.",
+          "Real calls inside Nearhome, between two phones, are not recorded, and no computer listens to them. The demo's practice call talks to a computer called Asha, and Sarvam may keep a recording of it.",
           "There are no ads and no visitor tracking. A family's voices are never copied. In the demo, a grown-up can choose to hear their own story in English in a computer copy of their own voice, the clip goes to Sarvam for that one job, and Nearhome keeps neither.",
           "You can remove a story, or the whole family.",
         ],
@@ -110,7 +110,23 @@ export const privacyParts: Part[] = [
       "Voice goes encrypted between the two phones, directly or through Metered's relay, which can't hear it. Nearhome does not record it, and no computer listens to it. The microphone is on from the tap until the call ends.",
       "To connect, the two phones learn each other's internet address. Nearhome keeps no list of calls.",
       "Calls are new. They have worked between two real phones, but not every phone and network has been tried.",
-      "This part is about the real call between two phones. The practice call in the demo talks to a computer called Asha, not to a grandparent; what it sends to Sarvam is in “What goes to Sarvam”.",
+      "This part is about the real call inside Nearhome, between two phones. The practice call in the demo talks to a computer called Asha, not to a grandparent; what it sends to Sarvam is in “What goes to Sarvam”.",
+    ],
+  },
+  {
+    id: "asha",
+    title: "Phone calls with Asha",
+    onlyWithPhone: true,
+    blocks: [
+      "Anybody can ring our phone number. Asha answers. She is a computer helper and says so. She asks how the story of the thirsty crow ends, and listens. She asks for no name, address, code or money. Please don't tell her any.",
+      {
+        list: [
+          "Sarvam handles the call. It gets the phone number you ring from and everything that is said, and it records the call. We ask Sarvam to delete it soon. How soon is a setting at Sarvam.",
+          "Nearhome keeps no phone number of a caller and nothing of what was said. It keeps a scrambled code of the number, the time and the length, for about 30 days, to count calls and their cost.",
+          "Say “stop” at any time, and Asha ends the call. Your phone company takes its normal price for the call.",
+          "Asha is in no call of a family. She rings nobody and connects nobody. A normal phone call to a grandparent is made by your own phone, without her.",
+        ],
+      },
     ],
   },
   {

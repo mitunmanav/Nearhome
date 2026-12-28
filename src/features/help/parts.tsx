@@ -99,6 +99,8 @@ function OneBlock({ block }: { block: Block }) {
       </dl>
     );
   }
+  // Pages take these out or turn them into text first, see partsFor.
+  if ("withPhone" in block) return null;
   if ("mail" in block) {
     return (
       <p>

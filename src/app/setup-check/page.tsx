@@ -4,18 +4,20 @@ import { z } from "zod";
 
 import { callServers, relaySettings } from "@/features/call/relay";
 import { supabaseIsSet, supabaseKey, supabaseUrl } from "@/lib/env";
+import { helperNumber } from "@/lib/sarvam/phone";
 import { Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "Setup check", robots: { index: false } };
 
-/** "ask" is for things that only a real try can show. "extra" is for things that work without, but better with. */
-type Check = { name: string; state: "done" | "missing" | "ask" | "extra"; note: string };
+/** "ask" is for things that only a real try can show. "extra" is for things that work without, but better with. "optional" is for what most sites don't need. */
+type Check = { name: string; state: "done" | "missing" | "ask" | "extra" | "optional"; note: string };
 
 const states = {
   done: { label: "Done", color: "text-leaf" },
   missing: { label: "Missing", color: "text-alarm" },
   ask: { label: "Try it", color: "text-soft" },
   extra: { label: "Optional, but advised", color: "text-soft" },
+  optional: { label: "Optional", color: "text-soft" },
 };
 
 const authSettings = z.object({ external: z.object({ anonymous_users: z.boolean() }) });
@@ -54,6 +56,11 @@ async function runChecks(): Promise<Check[]> {
         relay === null
           ? "Calls work without it on many networks, but often not on mobile data. Make an account at Metered, add METERED_DOMAIN and METERED_SECRET_KEY in your hosting settings, then deploy again."
           : "Metered didn't answer. Check METERED_DOMAIN and METERED_SECRET_KEY. Until then, calls work only on networks that let two phones connect directly.",
+    },
+    {
+      name: "Asha on the phone",
+      state: helperNumber() ? "done" : "optional",
+      note: "Everything works without it. For a number that any phone can ring, follow docs/PHONE-HELPER.md. It needs NEARHOME_SECRET and SARVAM_PHONE_NUMBER. Until both are right, nothing about it shows.",
     },
   ];
 }
