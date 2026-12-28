@@ -4,18 +4,20 @@ import { z } from "zod";
 
 import { callServers, relaySettings } from "@/features/call/relay";
 import { supabaseIsSet, supabaseKey, supabaseUrl } from "@/lib/env";
+import { phoneSettings } from "@/lib/sarvam/phone";
 import { Page } from "@/ui/layout";
 
 export const metadata: Metadata = { title: "Setup check", robots: { index: false } };
 
-/** "ask" is for things that only a real try can show. "extra" is for things that work without, but better with. */
-type Check = { name: string; state: "done" | "missing" | "ask" | "extra"; note: string };
+/** "ask" is for things that only a real try can show. "optional" is for what most sites don't need. "extra" is for things that work without, but better with. */
+type Check = { name: string; state: "done" | "missing" | "ask" | "extra" | "optional"; note: string };
 
 const states = {
   done: { label: "Done", color: "text-leaf" },
   missing: { label: "Missing", color: "text-alarm" },
   ask: { label: "Try it", color: "text-soft" },
   extra: { label: "Optional, but advised", color: "text-soft" },
+  optional: { label: "Optional", color: "text-soft" },
 };
 
 const authSettings = z.object({ external: z.object({ anonymous_users: z.boolean() }) });
@@ -54,6 +56,11 @@ async function runChecks(): Promise<Check[]> {
         relay === null
           ? "Calls work without it on many networks, but often not on mobile data. Make an account at Metered, add METERED_DOMAIN and METERED_SECRET_KEY in your hosting settings, then deploy again."
           : "Metered didn't answer. Check METERED_DOMAIN and METERED_SECRET_KEY. Until then, calls work only on networks that let two phones connect directly.",
+    },
+    {
+      name: "Phone helper",
+      state: phoneSettings() ? "done" : "optional",
+      note: "Everything works without it. For a number that any phone can ring, follow docs/PHONE-HELPER.md. It needs NEARHOME_SECRET, the four SARVAM_PHONE settings and the three SARVAM_AGENTS settings for key, organization and workspace. Until all of them are right, nothing about it shows.",
     },
   ];
 }

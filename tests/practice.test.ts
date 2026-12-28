@@ -2,6 +2,8 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 import SampleCallPage from "@/app/demo/call/page";
 import MyCallPage from "@/app/demo/mine/call/page";
 import { MyCall, practiceShown } from "@/features/sample/my-call";

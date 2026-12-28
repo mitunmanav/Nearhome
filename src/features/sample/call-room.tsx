@@ -69,10 +69,12 @@ type Props = {
   draw: string;
   /** Small, under the choices: what to ask. */
   help: ReactNode;
+  /** A number that a visitor can ring, inside the choice for a button phone. Nothing where no phone is set up. */
+  helper?: ReactNode;
 };
 
 /** The call step of every story. It rings nobody by itself. Three choices say who can answer, then comes the way on. */
-export function CallRoom({ teller, child, face, ring, practice, draw, help }: Props) {
+export function CallRoom({ teller, child, face, ring, practice, draw, help, helper }: Props) {
   // In a visitor's own story the teller can be a real grandparent.
   const who = child ? `This is a sample, so who can be ${teller}?` : `Who can take the call: ${teller}, or somebody who plays ${teller}?`;
   const near = child ? `They open ${teller}'s side on their phone. You call them, or they call you.` : `${teller} or somebody else opens the other side on their phone. You call them, or they call you.`;
@@ -106,7 +108,7 @@ export function CallRoom({ teller, child, face, ring, practice, draw, help }: Pr
             </li>
             {practice && <li>{practice}</li>}
             <li>
-              <ByButtonPhone teller={teller} child={child} />
+              <ByButtonPhone teller={teller} child={child} helper={helper} />
             </li>
           </ul>
 
@@ -123,8 +125,8 @@ export function CallRoom({ teller, child, face, ring, practice, draw, help }: Pr
   );
 }
 
-/** How a family calls a phone without internet. It only tells. Nothing here can be dialled. */
-function ByButtonPhone({ teller, child }: { teller: string; child?: string }) {
+/** How a family calls a phone without internet. It only tells. Nothing here can be dialled, except our own helper where there is one. */
+function ByButtonPhone({ teller, child, helper }: { teller: string; child?: string; helper?: ReactNode }) {
   const steps = [
     `A parent saves ${teller}'s number once.`,
     `${child ?? "Your child"} taps “Call ${teller}”, and the phone makes a normal call.`,
@@ -149,7 +151,8 @@ function ByButtonPhone({ teller, child }: { teller: string; child?: string }) {
             </li>
           ))}
         </ol>
-        <p className="mt-3 text-sm text-day/80">A normal call can cost money. This sample dials nobody.</p>
+        <p className="mt-3 text-sm text-day/80">A normal call can cost money.{!helper && " This sample dials nobody."}</p>
+        {helper}
       </div>
     </details>
   );
