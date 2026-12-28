@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -38,7 +38,7 @@ function pretendVoice(row: (typeof storyRows)[number], offset = 0) {
   const cards = row.cards.map((_, i) => ({ start: offset + i * 2, end: offset + i * 2 + 1 }));
   const stopAt = offset + row.cards.length * 2;
   const words = row.words.map((_, i) => ({ start: stopAt + i * 2, end: stopAt + i * 2 + 1 }));
-  return { file: `/sample/stories/${row.id}.wav`, by: "computer" as const, stopAt, cards, words };
+  return { file: `/sample/stories/${row.id}.mp3`, by: "computer" as const, stopAt, cards, words };
 }
 
 function pretendStories(rows = storyRows) {
@@ -145,6 +145,8 @@ describe("the written sample stories", () => {
       expect(typeof times?.file, id).toBe("string");
       expect(times?.file, id).toBeTruthy();
       expect(existsSync(join(process.cwd(), "public", times?.file ?? "")), id).toBe(true);
+      // Half a minute that also starts at once on a slow phone line.
+      expect(statSync(join(process.cwd(), "public", times?.file ?? "")).size, id).toBeLessThan(400_000);
       expect(times?.cards, id).toHaveLength(row?.cards.length ?? 0);
       expect(times?.words, id).toHaveLength(row?.words.length ?? 0);
       const spans = [...(times?.cards ?? []), ...(times?.words ?? [])];
@@ -419,7 +421,7 @@ describe("the voices script", () => {
     expect(storyVoice(lion)).toEqual({ model: "bulbul:v4-flash", speaker: lion.speaker, language_code: lion.language, pace: 0.9 });
     const voices = JSON.parse(await readFile(join(dir, "src/features/sample/story-voices.json"), "utf8"));
     expect(Object.keys(voices)).toEqual(["lion"]);
-    expect(voices.lion).toMatchObject({ file: "/sample/stories/lion.wav", by: "computer" });
+    expect(voices.lion).toMatchObject({ file: "/sample/stories/lion.mp3", by: "computer" });
     expect(voices.lion.cards).toHaveLength(5);
     expect(voices.lion.words).toHaveLength(3);
     expect(existsSync(join(dir, "public/sample/stories/lion.wav"))).toBe(true);

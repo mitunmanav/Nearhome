@@ -512,6 +512,8 @@ try {
       await page.goto(path, { hard: true, delay: 700 });
       const more = await page.eval(over);
       check(`${at} ${path}: fits the screen without scrolling`, more <= 0, `${more} pixels more`);
+      const night = path.endsWith("/bedtime");
+      check(`${at} ${path}: the light and dark switch ${night ? "stays away in the dark" : "is there"}`, (await page.eval("Boolean(document.querySelector('[data-theme-toggle]')?.offsetParent)")) === !night);
     }
     await page.goto("/demo/story", { hard: true, delay: 700 });
     check(`${at} /demo/story: one note under the cards`, await page.eval("(document.body.innerText.match(/by Sarvam/g) || []).length === 1"));

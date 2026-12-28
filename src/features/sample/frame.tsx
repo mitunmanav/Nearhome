@@ -36,7 +36,8 @@ export function SampleFrame({
     <div className="group/page relative mx-auto flex min-h-dvh w-full max-w-[82rem] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] [--above:10rem] md:px-10 md:[--above:12.5rem] lg:px-14 lg:[--above:9.5rem] short:pt-2 short:pb-4 short:[--above:4.75rem]">
       <header className={`mb-2 flex items-center justify-between gap-4 ${hushes} group-has-data-[night=true]/page:text-day group-has-data-[night=true]/page:[&_a]:text-day md:mb-4 lg:mb-8 short:mb-2`}>
         <Wordmark />
-        <ThemeToggle className="group-has-data-[night=true]/page:bg-day/15 group-has-data-[night=true]/page:text-day group-has-data-[night=true]/page:shadow-[inset_0_0_0_1px_var(--color-day)] group-has-data-[night=true]/page:hover:text-day" />
+        {/* Bedtime and the call are dark in both themes, so a switch there would seem broken. */}
+        <ThemeToggle className="group-has-data-[night=true]/page:hidden" />
       </header>
       {step ? (
         <div className="flex flex-1 flex-col gap-3 md:gap-6 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12">

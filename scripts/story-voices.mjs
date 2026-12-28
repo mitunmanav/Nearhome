@@ -101,7 +101,8 @@ export async function makeStoryVoices({
       const folder = join(root, "public/sample/stories");
       await mkdir(folder, { recursive: true });
       const entry = {
-        file: `/sample/stories/${story.id}.wav`,
+        // The page plays the smaller MP3 of the same sound, see docs/SARVAM.md.
+        file: `/sample/stories/${story.id}.mp3`,
         by: "computer",
         stopAt: times.stopAt,
         cards: times.cards,
@@ -111,7 +112,7 @@ export async function makeStoryVoices({
       voices = { ...voices, [story.id]: entry };
       await replace(voicesPath, `${JSON.stringify(voices, null, 2)}\n`);
       made.push(story.id);
-      log(`${story.id}: saved ${entry.file}`);
+      log(`${story.id}: saved public/sample/stories/${story.id}.wav. Now make ${story.id}.mp3 from it, at 64 kbit/s.`);
     } catch (problem) {
       const reason = safe(problem instanceof Error ? problem.message : "Unknown problem.");
       error(`${story.id} didn't finish: ${reason}`);

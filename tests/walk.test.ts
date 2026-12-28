@@ -138,7 +138,8 @@ describe("bedtime", () => {
     const html = await open(steps[0]);
     const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
     expect(header).toMatch(/<a [^>]*href="\/"[^>]*>.*Nearhome<\/a>/);
-    expect(header).toContain("data-theme-toggle");
+    // These screens are dark in both themes, so the switch would do nothing there.
+    expect(header).toMatch(/<button[^>]*data-theme-toggle=""[^>]*class="[^"]*group-has-data-\[night=true\]\/page:hidden/);
     const nav = /<nav aria-label="([^"]+)"[^>]*>(.*?)<\/nav>/.exec(html)!;
     expect(nav[1]).toBe(id === "crow" ? "Sample family" : moreStories.find((story) => story.id === id)!.english);
     expect(linksIn(nav[2]).map((link) => link.href)).toEqual(steps);

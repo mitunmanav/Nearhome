@@ -1,6 +1,6 @@
 {
   "monkey": {
-    "file": "/sample/stories/monkey.wav",
+    "file": "/sample/stories/monkey.mp3",
     "by": "computer",
     "stopAt": 25.002,
     "cards": [
@@ -41,7 +41,7 @@
     ]
   },
   "tortoise": {
-    "file": "/sample/stories/tortoise.wav",
+    "file": "/sample/stories/tortoise.mp3",
     "by": "computer",
     "stopAt": 23.788,
     "cards": [
@@ -82,7 +82,7 @@
     ]
   },
   "lion": {
-    "file": "/sample/stories/lion.wav",
+    "file": "/sample/stories/lion.mp3",
     "by": "computer",
     "stopAt": 27.146,
     "cards": [
@@ -123,7 +123,7 @@
     ]
   },
   "elephants": {
-    "file": "/sample/stories/elephants.wav",
+    "file": "/sample/stories/elephants.mp3",
     "by": "computer",
     "stopAt": 26.736,
     "cards": [
@@ -164,7 +164,7 @@
     ]
   },
   "tiger": {
-    "file": "/sample/stories/tiger.wav",
+    "file": "/sample/stories/tiger.mp3",
     "by": "computer",
     "stopAt": 25.811,
     "cards": [
