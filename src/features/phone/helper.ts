@@ -24,6 +24,8 @@ export function same(given: string, wanted: string) {
   return timingSafeEqual(a, b);
 }
 
+/** Somebody is on the line and hears nothing until we answer. */
+export const waitMs = 5_000;
 const helperBytes = 4 * 1024;
 
 export async function readJson<T>(request: Request, shape: z.ZodType<T>, most: number): Promise<T | Response> {

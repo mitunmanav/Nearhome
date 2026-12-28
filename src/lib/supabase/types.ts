@@ -24,9 +24,20 @@ type MemberRow = {
 };
 
 /** For a normal phone call. Only parents and children of the family can read it. */
-type ElderPhoneRow = { member_id: string; family_id: string; number: string; added_at: string };
+type ElderPhoneRow = {
+  member_id: string;
+  family_id: string;
+  number: string;
+  added_at: string;
+  /** When this phone said yes to Asha, and to calls that are recorded. Nobody can write either by hand. */
+  agreed_at: string | null;
+  recorded_at: string | null;
+};
 
-export type ConsentKind = "recording" | "child_voice" | "child_drawing";
+/** The family's own phone, for calls that Asha connects. Only parents can read it. */
+type FamilyPhoneRow = { family_id: string; number: string; added_at: string; agreed_at: string | null };
+
+export type ConsentKind = "recording" | "child_voice" | "child_drawing" | "connected_calls";
 
 type InviteRow = {
   id: string;
@@ -198,6 +209,7 @@ export type Database = {
       families: Table<FamilyRow, "name" | "owner_id">;
       members: Table<MemberRow, "family_id" | "role" | "display_name">;
       elder_phones: Table<ElderPhoneRow, "member_id" | "family_id" | "number", [OneLink<"elder_phones_member_id_family_id_fkey", "member_id", "members">]>;
+      family_phones: Table<FamilyPhoneRow, "family_id" | "number", [OneLink<"family_phones_family_id_fkey", "family_id", "families">]>;
       invites: Table<InviteRow, "family_id" | "member_id", [Link<"invites_member_id_family_id_fkey", "member_id", "members">]>;
       stories: Table<
         StoryRow,
@@ -283,13 +295,14 @@ export type Database = {
       hear_question: { Args: { question: string }; Returns: undefined };
       reserve_usage: { Args: { item: string; product_name: Product }; Returns: undefined };
       reserve_visit: { Args: { product: "try" | "recipe" | "voice" | "questions" | "practice"; visitor: string | null; gate: string | null }; Returns: string };
-      phone_start: { Args: { gate: string | null; number: string | null; number_key: string; call: string | null }; Returns: Json };
-      phone_answer: { Args: { gate: string | null; number: string | null; number_key: string; call: string; answer: "yes" | "no" | "stop" }; Returns: boolean };
+      phone_start: { Args: { gate: string | null; number: string | null; number_key: string; call: string | null; connect: "off" | "in" | "both" }; Returns: Json };
+      phone_answer: { Args: { gate: string | null; number_key: string; call: string; answer: "yes" | "no" | "stop" | "recorded" | "connect"; connect: "off" | "in" | "both" }; Returns: boolean };
       phone_end: { Args: { gate: string | null; call: string; seconds: number | null; state: "talked" | "no_answer" | "failed" }; Returns: undefined };
       save_recipe_cards: { Args: { target_story: string; story_title: string | null; card_rows: Json }; Returns: undefined };
       save_recipe_card: { Args: { card: string; new_text: string }; Returns: undefined };
       save_recipe_english: { Args: { target_story: string; card_rows: Json }; Returns: undefined };
       may_describe: { Args: { target_drawing: string }; Returns: boolean };
+      set_connect_consent: { Args: { target_family: string; agreed: boolean }; Returns: undefined };
       set_drawing_consent: { Args: { kid: string; agreed: boolean }; Returns: undefined };
     };
     Enums: { member_role: MemberRole; story_status: StoryStatus };

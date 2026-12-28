@@ -13,7 +13,7 @@ import { naniDigits, naniNumber, phoneEnv, setPhone } from "./phone-settings";
 
 const call = "123e4567-e89b-42d3-a456-426614174000";
 const other = "123e4567-e89b-42d3-a456-426614174001";
-const found = { mode: "question", call_id: call, child: "Meera", teller: "Nani", language: "ta-IN", story: "The crow" };
+const found = { mode: "question", call_id: call, child: "Meera", teller: "Nani", language: "ta-IN", story: "The crow", connect: "", connect_to: "" };
 
 type Answered = { data?: unknown; error?: { code: string; message?: string } | null };
 /** What supabase-js gives back: something to wait for, which can also be told when to give up. */
@@ -91,7 +91,7 @@ describe("the start of a call", () => {
   it("asks with the caller's number and its key, and gives the helper her words", async () => {
     db(() => ({ data: { ...found, number: naniNumber, member_id: other } }));
     const response = await ask("start", { caller: naniNumber, call_id: call });
-    expect(rpc.mock.calls).toEqual([["phone_start", { gate: gateKey(), number: naniNumber, number_key: phoneKey(naniNumber), call }]]);
+    expect(rpc.mock.calls).toEqual([["phone_start", { gate: gateKey(), number: naniNumber, number_key: phoneKey(naniNumber), call, connect: "off" }]]);
     expect(await response.json()).toEqual({ mode: "question", call_id: call, child: "Meera", teller: "Nani", story: "The crow", language_name: "Tamil" });
   });
 
@@ -109,7 +109,7 @@ describe("the start of a call", () => {
     for (const body of [{}, { caller: null }, { caller: "" }, { caller: "anonymous" }, { caller: "unknown" }, { caller: "12" }, { caller: { a: 1 } }, { caller: "9".repeat(200) }, { caller: true }]) {
       rpc.mockClear();
       expect((await ask("start", body)).status).toBe(200);
-      expect(rpc.mock.calls[0][1], JSON.stringify(body)).toEqual({ gate: gateKey(), number: null, number_key: "hidden", call: null });
+      expect(rpc.mock.calls[0][1], JSON.stringify(body)).toEqual({ gate: gateKey(), number: null, number_key: "hidden", call: null, connect: "off" });
     }
   });
 
@@ -150,7 +150,7 @@ describe("an answer", () => {
     for (const said of ["yes", "no", "stop", " Yes ", "STOP"]) {
       rpc.mockClear();
       expect(await (await ask("answer", { ...tools.answer.good, answer: said })).json()).toEqual({ ok: true });
-      expect(rpc.mock.calls).toEqual([["phone_answer", { gate: gateKey(), number: naniNumber, number_key: phoneKey(naniNumber), call, answer: said.trim().toLowerCase() }]]);
+      expect(rpc.mock.calls).toEqual([["phone_answer", { gate: gateKey(), number_key: phoneKey(naniNumber), call, answer: said.trim().toLowerCase(), connect: "off" }]]);
     }
   });
 

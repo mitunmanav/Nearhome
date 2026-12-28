@@ -37,6 +37,19 @@ export function phoneSettings(): PhoneSettings | null {
 /** The number that anybody may ring, or nothing. It is the only setting a page may show. */
 export const helperNumber = () => phoneSettings()?.number ?? null;
 
+/**
+ * In which calls Asha may connect a grandparent with the family's phone. Off unless a setting says "on".
+ * Calls that Asha starts have a switch of their own, which counts only beside the first.
+ */
+export type Connect = "off" | "in" | "both";
+export function phoneConnect(): Connect {
+  if (!phoneSettings() || process.env.SARVAM_PHONE_CONNECT?.trim() !== "on") return "off";
+  return process.env.SARVAM_PHONE_CONNECT_OUT?.trim() === "on" ? "both" : "in";
+}
+
+/** Which words about Asha the help pages need on this site. */
+export const phoneSite = () => ({ phone: phoneSettings() !== null, connect: phoneConnect() !== "off" });
+
 /** Cuts between whole letters, so that no sign loses its vowel mark. */
 function cut(text: string, most: number) {
   const letters = [...new Intl.Segmenter("und", { granularity: "grapheme" }).segment(text)].map((one) => one.segment);
