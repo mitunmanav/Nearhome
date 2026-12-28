@@ -1596,6 +1596,194 @@ do $$ begin
 end $$;
 select t.check(public.reserve_visit('try', null, null) = 'limit_visitors', 'a copy without a gate stops at the pot');
 
+-- 12. Calls with Asha. Only the server's gate opens them, and no family is part of them.
+reset role;
+select t.clear_guard();
+insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000f1');
+update private.limits set gate_hash = t.gate('test-gate-key'), app_paise_per_day = 1000000, budget_paise = 1000000000;
+select t.check((select phone_paise_per_day = 10000 and phone_calls_per_number_per_day = 6 and phone_burst_calls = 3 and cards_kept_paise_per_day = 2500 and cards_kept_paise = 50000 from private.limits), 'limits of calls');
+select t.check(private.phone_cost_paise(1) = 461 and private.phone_cost_paise(2) = 921 and private.phone_cost_paise(3) = 1381, 'cost of a call by started minutes');
+create function t.key(value text) returns text language sql as $$ select encode(sha256(convert_to(value, 'UTF8')), 'hex') $$;
+-- One call that comes in. It answers the mode and keeps the call's id.
+create function t.rings(who text) returns text language plpgsql as $$
+declare words jsonb := public.phone_start('test-gate-key', case when who = 'hidden' then who else t.key(who) end);
+begin
+  perform t.keep('call', words ->> 'call_id');
+  return words ->> 'mode';
+end $$;
+create function t.cost() returns integer language sql security definer as $$
+  select u.cost_paise from private.phone_calls c join public.usage_events u on u.id = c.usage_id where c.id = t.get('call')::uuid $$;
+create function t.call_state() returns text language sql security definer as $$ select state from private.phone_calls where id = t.get('call')::uuid $$;
+
+set role anon;
+select set_config('request.jwt.claims', '', false);
+select t.refused(format('select public.phone_start(%L, ''hidden'')', gate), 'phone_start with gate ' || coalesce(gate, 'null'), 'not allowed') from unnest(array[null, '', 'wrong-gate', t.gate('test-gate-key')]) as gate;
+select t.refused(format('select public.phone_end(%L, gen_random_uuid(), 1)', gate), 'phone_end with gate ' || coalesce(gate, 'null'), 'not allowed') from unnest(array[null, '', 'wrong-gate', t.gate('test-gate-key')]) as gate;
+reset role;
+select t.check((select count(*) from private.phone_calls) = 0 and (select count(*) from public.usage_events) = 0, 'a wrong gate leaves no trace');
+-- The server's secret is live and the hash isn't set yet: refused as well, and nothing is spent.
+update private.limits set gate_hash = null;
+set role anon;
+select t.refused('select public.phone_start(''test-gate-key'', ''hidden'')', 'phone_start before the hash is set', 'not allowed');
+select t.refused('select public.phone_end(''test-gate-key'', gen_random_uuid(), 1)', 'phone_end before the hash is set', 'not allowed');
+reset role;
+update private.limits set gate_hash = t.gate('test-gate-key');
+
+set role anon;
+select t.check(t.rings('one') = 'demo', 'a call comes in');
+select t.check(t.cost() = 1381, 'three minutes are noted before the length is known');
+reset role;
+select t.check((select product = 'phone' and units = 3 and family_id is null and owner_id is null from public.usage_events order by id desc limit 1), 'the note names nobody');
+select t.check((select array_agg(column_name::text order by column_name) = array['id', 'number_key', 'seconds', 'started_at', 'state', 'usage_id'] from information_schema.columns where table_schema = 'private' and table_name = 'phone_calls'), 'nothing else is kept about a call');
+
+-- The end corrects the cost once, and never upward
+set role anon;
+select t.refused(format('select public.phone_end(''test-gate-key'', %L, -1)', t.get('call')), 'a call shorter than nothing', 'violates check constraint');
+select public.phone_end('test-gate-key', gen_random_uuid(), 1);
+select t.check(t.call_state() = 'open', 'another call ends');
+select public.phone_end('test-gate-key', t.get('call')::uuid, 61);
+select t.check(t.cost() = 921 and t.call_state() = 'ended', '61 seconds are two started minutes');
+select public.phone_end('test-gate-key', t.get('call')::uuid, 0);
+select t.check(t.cost() = 921, 'a second end changes nothing');
+do $$
+declare
+  one record;
+begin
+  for one in select * from (values ('a', 0, 461), ('b', 60, 461), ('c', 180, 1381), ('d', 9000, 1381), ('e', null, 1381)) as v (who, seconds, cost) loop
+    perform t.check(t.rings('end-' || one.who) = 'demo', 'call ' || one.who);
+    perform public.phone_end('test-gate-key', t.get('call')::uuid, one.seconds);
+    perform t.check(t.cost() = one.cost and t.call_state() = 'ended', format('%s seconds', one.seconds));
+  end loop;
+end $$;
+
+-- Too many calls from one number: three in ten minutes, six in a day. Others go on.
+reset role;
+select t.clear_guard();
+update private.limits set phone_paise_per_day = 1000000;
+set role anon;
+select t.check(t.rings('two') = 'demo' and t.rings('two') = 'demo' and t.rings('two') = 'demo', 'three calls in ten minutes');
+select t.check(t.rings('two') = 'busy', 'the fourth is busy');
+select t.check(t.cost() = 461, 'and noted as one minute');
+select t.check(t.rings('three') = 'demo', 'another number goes on');
+reset role;
+delete from private.phone_calls where id = (select id from private.phone_calls where number_key = t.key('two') order by started_at desc limit 1);
+update private.phone_calls set started_at = now() - interval '11 minutes' where number_key = t.key('two');
+set role anon;
+select t.check(t.rings('two') = 'demo' and t.rings('two') = 'demo' and t.rings('two') = 'demo', 'the ten minutes are over');
+reset role;
+update private.phone_calls set started_at = now() - interval '11 minutes' where number_key = t.key('two');
+set role anon;
+select t.check(t.rings('two') = 'busy', 'the seventh of a day is busy');
+reset role;
+update private.phone_calls set started_at = now() - interval '25 hours' where number_key = t.key('two');
+set role anon;
+select t.check(t.rings('two') = 'demo', 'the next day it goes on');
+
+-- Hidden callers share ten times as much. What isn't a key counts as hidden.
+do $$ begin
+  for i in 1..30 loop perform t.check(t.rings('hidden') = 'demo', 'hidden caller ' || i); end loop;
+end $$;
+select t.check(t.rings('hidden') = 'busy', 'hidden callers share thirty calls in ten minutes');
+select t.check(public.phone_start('test-gate-key', odd) ->> 'mode' = 'busy', 'an odd key counts as hidden') from unnest(array[null, '', '+915550011111', upper(t.key('x'))]) as odd;
+reset role;
+select t.check((select count(distinct number_key) = 1 from private.phone_calls where number_key !~ '^[0-9a-f]{64}$'), 'nothing but keys and "hidden" is kept');
+update private.phone_calls set started_at = now() - interval '11 minutes' where number_key = 'hidden';
+delete from private.phone_calls where id in (select id from private.phone_calls where number_key = 'hidden' limit 5);
+set role anon;
+do $$ begin
+  for i in 1..30 loop perform t.check(t.rings('hidden') = 'demo', 'hidden caller of the day ' || i); end loop;
+end $$;
+select t.check(t.rings('hidden') = 'busy', 'and sixty in a day');
+
+-- The pot for calls, the day of the app, and the budget
+reset role;
+select t.clear_guard();
+select t.check((select count(*) > 0 and count(usage_id) = 0 from private.phone_calls), 'a call outlives its cost note');
+update private.limits set phone_paise_per_day = 1381 + 461;
+set role anon;
+select t.check(t.rings('pot-1') = 'demo', 'the first call fits the pot');
+select t.check(t.rings('pot-2') = 'busy', 'the next is busy');
+select t.check(t.cost() = 461, 'for one minute');
+select t.check(t.rings('pot-3') = 'busy' and t.cost() is null, 'an empty pot pays for nothing, and is still busy');
+select public.phone_end('test-gate-key', t.get('call')::uuid, 5);
+select t.check(t.call_state() = 'ended', 'a call without a cost ends too');
+reset role;
+select t.check((select sum(cost_paise) from public.usage_events) = 1381 + 461, 'the pot is never passed');
+select t.clear_guard();
+update private.limits set phone_paise_per_day = default, app_paise_per_day = 1000, visitor_paise_per_day = 0, cards_kept_paise_per_day = 0;
+insert into public.usage_events (item_id, product, units, cost_paise) values (gen_random_uuid(), 'story', 1, 600);
+set role anon;
+select t.check(t.rings('app-1') = 'busy' and t.cost() is null, 'the day of the app counts');
+reset role;
+select t.clear_guard();
+update private.limits set app_paise_per_day = 1000000, budget_paise = 400, cards_kept_paise = 0;
+set role anon;
+select t.check(t.rings('budget-1') = 'busy' and t.cost() is null, 'the budget counts');
+
+-- Calls leave the visitors' pot and the part for story cards alone, whoever comes first
+reset role;
+select t.clear_guard();
+update private.limits set app_paise_per_day = default, visitor_paise_per_day = 2000, cards_kept_paise_per_day = default, cards_kept_paise = default,
+  phone_paise_per_day = 1000000, budget_paise = 1000000000;
+select t.check((select app_paise_per_day - visitor_paise_per_day - cards_kept_paise_per_day = 1500 from private.limits), 'on a new copy, calls may use fifteen rupees a day');
+set role anon;
+select t.check(t.rings('room-1') = 'demo', 'one call fits beside the cards');
+select t.check(t.rings('room-2') = 'busy' and t.cost() is null, 'a second one would take from the cards');
+do $$ begin
+  for i in 1..10 loop perform t.check(public.reserve_visit('try', lpad(i::text, 32, '0'), 'test-gate-key') = 'ok', 'visitor ' || i || ' still tries a story'); end loop;
+end $$;
+set role authenticated;
+select t.login('f1');
+select t.keep('famP', public.create_family('Phone family', 'Dev', 'Asmi', 'Kamala', 'Dadi', 'mr-IN')::text);
+select t.keep('dadi', (select id::text from public.members where family_id = t.get('famP')::uuid and role = 'grandparent'));
+select t.story(id, 'famP', 'dadi') from unnest(array['bbbbbbbb-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002']) as id;
+select public.reserve_usage(id::uuid, 'story') from unnest(array['bbbbbbbb-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002']) as id;
+reset role;
+select t.check((select sum(cost_paise) filter (where product = 'story') >= 1700 and sum(cost_paise) <= 6000 from public.usage_events), 'two stories of ten minutes fit after calls and visitors');
+select t.clear_guard();
+update private.limits set budget_paise = 51000;
+set role anon;
+select t.check(t.rings('room-3') = 'busy', 'the kept part of the budget stays');
+select t.check(public.reserve_visit('recipe', repeat('c', 32), 'test-gate-key') = 'ok', 'and cards may use it');
+
+-- Old notes go, 200 at most each time
+reset role;
+insert into private.phone_calls (number_key, started_at) select t.key('old'), now() - interval '31 days' from generate_series(1, 250);
+insert into private.phone_calls (number_key, started_at) values (t.key('month'), now() - interval '29 days');
+set role anon;
+select t.rings('six');
+reset role;
+select t.check((select count(*) from private.phone_calls where number_key = t.key('old')) = 50, 'two hundred old notes go');
+set role anon;
+select t.rings('six');
+reset role;
+select t.check((select count(*) from private.phone_calls where number_key = t.key('old')) = 0 and exists (select 1 from private.phone_calls where number_key = t.key('month')), 'thirty days are kept');
+
+-- A person of a family has no way in, also with the gate, and nobody reads the notes
+set role authenticated;
+select t.login('f1');
+select t.refused($$select public.phone_start('test-gate-key', 'hidden')$$, 'a parent starts a call', 'permission denied');
+select t.refused($$select public.phone_end('test-gate-key', gen_random_uuid(), 1)$$, 'a parent ends a call', 'permission denied');
+select t.check((select count(*) from public.usage_events where product = 'phone') = 0, 'a parent sees no cost of calls');
+do $$
+declare
+  who text;
+  what text;
+begin
+  foreach who in array array['anon', 'authenticated'] loop
+    execute format('set local role %I', who);
+    foreach what in array array['select * from private.phone_calls', 'delete from private.phone_calls', 'update private.phone_calls set state = ''ended''',
+      'insert into private.phone_calls (number_key) values (''hidden'')', 'select private.phone_reserve(1)', 'select private.phone_cost_paise(1)'] loop
+      perform t.refused(what, who || ': ' || what, 'permission denied');
+    end loop;
+  end loop;
+end $$;
+reset role;
+select t.check((select relrowsecurity from pg_class where oid = 'private.phone_calls'::regclass), 'row level security is on');
+select t.clear_guard();
+delete from private.phone_calls;
+update private.limits set gate_hash = null, app_paise_per_day = default, visitor_paise_per_day = default, budget_paise = default, phone_paise_per_day = default;
+
 reset role;
 update private.limits set family_storage_bytes = 100000000, app_storage_bytes = 800000000;
 drop schema t cascade;
