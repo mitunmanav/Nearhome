@@ -283,6 +283,8 @@ export type Database = {
       hear_question: { Args: { question: string }; Returns: undefined };
       reserve_usage: { Args: { item: string; product_name: Product }; Returns: undefined };
       reserve_visit: { Args: { product: "try" | "recipe" | "voice" | "questions" | "practice"; visitor: string | null; gate: string | null }; Returns: string };
+      phone_start: { Args: { gate: string | null; number_key: string }; Returns: Json };
+      phone_end: { Args: { gate: string | null; call: string; seconds: number | null }; Returns: undefined };
       save_recipe_cards: { Args: { target_story: string; story_title: string | null; card_rows: Json }; Returns: undefined };
       save_recipe_card: { Args: { card: string; new_text: string }; Returns: undefined };
       save_recipe_english: { Args: { target_story: string; card_rows: Json }; Returns: undefined };
