@@ -80,7 +80,8 @@ export const steps: Step[] = [
     line: "closing",
     blocks: [
       "Tap “Call Nani”. Nani opens Nearhome and answers, and tells the ending. It is voice only, and nothing is recorded.",
-      "Calls here are new and have not been tried between two real phones yet. If one doesn't connect, make a normal phone call. The ending is just as good there.",
+      "Nani can call too, from her own page, while the story room is open on the child's phone. With a button phone, a parent saves her number once, and “Call Nani” leads to a normal phone call. Or she rings the family herself, as always.",
+      "Calls here are new. They have been tried between two browsers, not yet between two real phones. If one doesn't connect, make a normal phone call. The ending is just as good there.",
     ],
   },
   {

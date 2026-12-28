@@ -100,18 +100,26 @@ export const groups: Group[] = [
         ],
       },
       {
+        id: "grandparent-calls",
+        title: "Can the grandparent call the child?",
+        blocks: [
+          "Yes. On a smartphone they tap “Call” on their own Nearhome page, under the button for telling a story. The child's phone must have the story room open at that moment, because a closed page can't ring. The call screen offers a WhatsApp message for that.",
+          "From any phone, also a button phone, they ring the family's normal number, as always. Nearhome isn't needed for that.",
+        ],
+      },
+      {
         id: "call-did-not-connect",
         title: "Why didn't a call connect?",
         blocks: [
-          "Both sides need Nearhome open. A closed page can't ring, so send the WhatsApp message and stay on the call screen. Also check the internet, and that the microphone is allowed.",
-          "Some phones on mobile data can't reach each other directly, and we have no helper for that yet. Calls have also not been tried between two real phones. If it doesn't work, make a normal phone call.",
+          "Both sides need Nearhome open, whoever calls. A closed page can't ring, so send the WhatsApp message and stay on the call screen. Also check the internet, and that the microphone is allowed.",
+          "Some phones on mobile data can't reach each other directly, and we have no helper for that yet. Calls have been tried between two browsers on a computer, not yet between two real phones. If it doesn't work, make a normal phone call.",
         ],
       },
       {
         id: "button-phone",
         title: "Does it work with a button phone?",
         blocks: [
-          "For the call, yes. A parent adds the grandparent's number under “People and settings”. The call screen then has a button that opens the normal phone call. It costs what your phone plan says.",
+          "For the call, yes. A parent adds the grandparent's number under “People and settings”. The call screen then has a button that opens the normal phone call. It costs what your phone plan says. The grandparent can also ring the family's normal number, as always.",
           "Telling a story needs a phone or computer with internet. A parent can record it for the grandparent, or add a voice note.",
         ],
       },
