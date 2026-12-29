@@ -4,6 +4,7 @@ import { preload } from "react-dom";
 
 import { Bedtime } from "@/features/kid/bedtime";
 import { Hoop } from "@/ui/art/hoop";
+import { NaniPicture } from "@/ui/art/scenes";
 import { ButtonLink } from "@/ui/button";
 
 import { AnotherStory } from "./another-story";
@@ -35,6 +36,7 @@ export function SampleBedtime() {
         ask={ask}
         note={voiceNote}
         picture={<CrowPicture card={0} />}
+        face={<NaniPicture />}
         onHear={() => markHeard("crow")}
         more={<AnotherStory now="crow" />}
       />

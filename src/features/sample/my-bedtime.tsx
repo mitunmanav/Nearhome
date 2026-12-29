@@ -1,6 +1,7 @@
 "use client";
 
 import { Bedtime } from "@/features/kid/bedtime";
+import { NaniPicture } from "@/ui/art/scenes";
 import { Waiting } from "@/ui/layout";
 
 import { SampleFrame } from "./frame";
@@ -45,6 +46,7 @@ export function MyBedtime() {
         back="/demo/mine/story"
         ask={ask}
         picture={pictures[0]}
+        face={mine.sampleVoice ? <NaniPicture /> : undefined}
       />
     </SampleFrame>
   );

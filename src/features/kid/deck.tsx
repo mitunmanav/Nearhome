@@ -38,6 +38,8 @@ type Props = {
   cloth: Cloth;
   /** One picture for the whole story, or one for each card and the first for the rest. */
   pictures: ReactNode[];
+  /** The teller's face for the last page. Only the made-up families have one, so a real family's hoop stays empty. */
+  face?: ReactNode;
   bedtime?: string;
   ask?: AskProps | null;
   draw?: string;
@@ -56,7 +58,7 @@ const longText = 100;
 /**
  * One story, one swipe at a time. The line around the picture grows with each page and never
  * closes: the missing piece is the ending, and only a call has it. On the last page the hoop is
- * empty for the same reason.
+ * empty for the same reason, or it shows the face of the one who knows.
  *
  * A phone has the picture on top, a tablet makes one tall page of both, and a wide screen opens
  * them like a book. The height is fixed, so the buttons below never leave the screen and only
@@ -67,7 +69,7 @@ const longText = 100;
  *
  * In a sample story (`ask.pretend`) one button on every page leads on, and it says where to.
  */
-export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english, more }: Props) {
+export function Deck({ story, url, cloth, pictures, face, bedtime, ask, draw, english, more }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const { play, stop, playing, problem } = useClip(url);
@@ -137,6 +139,7 @@ export function Deck({ story, url, cloth, pictures, bedtime, ask, draw, english,
               {picture}
             </div>
           )}
+          {atEnd && face && <div className="transition-opacity duration-500 ease-settle *:size-full starting:opacity-0">{face}</div>}
         </Hoop>
       </div>
 

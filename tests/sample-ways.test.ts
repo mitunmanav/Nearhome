@@ -11,7 +11,7 @@ import { SampleBook } from "@/features/sample/book";
 import { MoreCards } from "@/features/sample/more-cards";
 import { MyCall } from "@/features/sample/my-call";
 import type { MyStory } from "@/features/sample/my-story";
-import { cardsNote, computerVoiceNote, sampleStory, shortComputerNote } from "@/features/sample/sample";
+import { cardsNote, computerVoiceNote, crowTitle, sampleStory, shortComputerNote } from "@/features/sample/sample";
 import { moreStories } from "@/features/sample/stories";
 import { SampleGrownUps } from "@/features/teaser/sample";
 
@@ -119,7 +119,7 @@ describe("the crow in the family book", () => {
 
   it("stays beside a story that the visitor told", () => {
     const html = book(myStory({ story: { ...sampleStory, title: "The fox", teller: "Dadi" } }));
-    expect(titles(html)).toEqual(["The fox", sampleStory.title]);
+    expect(titles(html)).toEqual(["The fox", crowTitle]);
     expect(html).toContain("drawing is a made-up sample");
   });
 });

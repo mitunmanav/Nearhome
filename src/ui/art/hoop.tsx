@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /**
  * A picture in an embroidery hoop. The rim is the unfinished line: it grows from 0 to 1 and never
  * closes by itself. Without a picture the cloth is empty, because nobody but the grandparent
- * knows what belongs there.
+ * knows what belongs there. It may hold their face, never a hint at the ending.
  *
  * `lamp` lights the gap. `rim` is the colour of the line that is drawn, `track` of the rest.
  */

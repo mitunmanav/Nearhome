@@ -2,6 +2,7 @@
 
 import { Deck } from "@/features/kid/deck";
 import { clothOf } from "@/ui/art/places";
+import { NaniPicture } from "@/ui/art/scenes";
 import { Waiting } from "@/ui/layout";
 
 import { CardsPage } from "./cards-page";
@@ -49,6 +50,7 @@ function MyStoryCards({ mine }: { mine: MyStory }) {
           url={mine.url}
           cloth={cloth}
           pictures={pictures}
+          face={mine.sampleVoice ? <NaniPicture /> : undefined}
           bedtime="/demo/mine/bedtime"
           ask={ask}
           english={english}

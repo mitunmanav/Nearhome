@@ -37,6 +37,8 @@ type Props = {
   note?: string;
   /** Shown faintly in the hoop while the story is told. It is gone when the voice stops. */
   picture: ReactNode;
+  /** The teller's face in the hoop once the voice stops. Only the made-up families have one, so a real family's hoop stays empty. */
+  face?: ReactNode;
   /** Called when the voice is asked to start. Only the sample stories use it. */
   onHear?: () => void;
   /** A quiet link beside "Story cards" once the story is over. Only the sample stories pass one. */
@@ -69,7 +71,7 @@ const sizes = {
  * One dark screen for falling asleep to a story. No cards and no reading: those wait for the morning.
  * Upright, the hoop stands in the middle under the title. On a wide screen it is large on the left.
  */
-export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, picture, onHear, more, framed = false }: Props) {
+export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, picture, face, onHear, more, framed = false }: Props) {
   const { audio, src, events, phase, seconds, length, play, pause } = useStorySound(url, freshUrl, until);
   const on = phase === "playing" || phase === "starting";
   const ended = phase === "ended";
@@ -123,6 +125,7 @@ export function Bedtime({ title, teller, url, freshUrl, back, ask, until, note, 
         <div className="relative grid place-items-center lg:landscape:col-start-1 lg:landscape:row-span-2 lg:landscape:row-start-1 short:col-start-1 short:row-span-2 short:row-start-1">
           <Hoop dark done={ended ? 1 : lineDone(seconds, length)} lamp={ended} className={size.hoop}>
             {!ended && <div className="opacity-45 *:size-full">{picture}</div>}
+            {ended && face && <div className="opacity-85 transition-opacity delay-700 duration-1000 *:size-full starting:opacity-0">{face}</div>}
           </Hoop>
           {!ended && (
             <button

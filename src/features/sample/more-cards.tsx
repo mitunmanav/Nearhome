@@ -8,7 +8,7 @@ import { CardsPage } from "./cards-page";
 import { SampleFrame } from "./frame";
 import { shortComputerNote } from "./sample";
 import type { MoreStory } from "./stories";
-import { storyPictures } from "./story-picture";
+import { GrandmotherPicture, storyPictures } from "./story-picture";
 import { usePretendAsk } from "./use-pretend-ask";
 
 /** One more sample story as story cards. Only the crow story has English sounds. */
@@ -23,6 +23,7 @@ export function MoreCards({ story }: { story: MoreStory }) {
           url={story.voice.url}
           cloth={clothOf(place)}
           pictures={pictures}
+          face={<GrandmotherPicture />}
           bedtime={story.steps[0].href}
           ask={ask}
           more={<AnotherStory now={story.id} />}

@@ -14,7 +14,7 @@ import { findMine, findSampleDrawing, findStoryDrawing, forgetMine, forgetSample
 import { SampleFrame } from "./frame";
 import { forgetStory, storyDay, useMyStory } from "./my-story";
 import { CrowPicture } from "./pictures";
-import { child, sampleStory, sampleVoice, storyId, teller, voiceNote } from "./sample";
+import { child, crowTitle, sampleStory, sampleVoice, storyId, teller, voiceNote } from "./sample";
 import { moreStories, type MoreStory } from "./stories";
 import { storyPictures } from "./story-picture";
 
@@ -150,7 +150,7 @@ export function SampleBook({ children, more = moreStories }: { children: ReactNo
   const withoutCrow = Boolean(my?.sampleVoice);
   const sampleDrawings = withoutCrow ? [] : sampleDrawing ? [sampleDrawing, meeras] : [meeras];
   const mineDrawings = [drawing, withoutCrow ? sampleDrawing : null].filter((one) => one !== null);
-  const crow: BookStory = { id: storyId, title: sampleStory.title, teller, day: sampleDay, voice: sampleVoice, drawings: sampleDrawings };
+  const crow: BookStory = { id: storyId, title: crowTitle, english: sampleStory.title, teller, day: sampleDay, voice: sampleVoice, drawings: sampleDrawings };
   const mine: BookStory | null = my
     ? { id: my.key, title: my.story.title, teller: my.story.teller, day: storyDay(my.made), voice: { url: my.url, until: my.story.stopAt }, drawings: mineDrawings }
     : null;

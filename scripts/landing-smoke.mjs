@@ -546,7 +546,7 @@ try {
     const books = await page.eval(`[...document.querySelectorAll('main ul > li')].filter((e) => e.querySelector('h2')).map((e) => { const r = e.getBoundingClientRect(); return { title: e.querySelector('h2').textContent, english: e.querySelector('h2 + p[lang="en"]')?.textContent, top: Math.round(r.top), left: Math.round(r.left) }; })`);
     const across = width < 768 ? 1 : width < 1280 ? 2 : 3;
     check(`${at} /demo/book: ${across} beside each other, read from left to right`, books.length === 6 && books.every((book, i) => (i % across ? book.top === books[i - 1].top && book.left > books[i - 1].left : i === 0 || book.top > books[i - 1].top)), JSON.stringify(books));
-    check(`${at} /demo/book: five titles have their English under them`, books.filter((book) => book.english).length === 5, JSON.stringify(books));
+    check(`${at} /demo/book: all six titles have their English under them`, books.filter((book) => book.english).length === 6, JSON.stringify(books));
 
     await page.goto("/demo/grown-ups", { hard: true, delay: 700 });
     const g = await page.eval(`(() => ({ hear: document.querySelector('button[aria-label="Hear Nani"]').getBoundingClientRect().top, before: [...document.querySelectorAll('main p.text-soft')].filter((e) => e.textContent.length > 40).map((e) => e.getBoundingClientRect().top), main: [...document.querySelectorAll('main .btn-grape')].map((e) => e.textContent.trim()) }))()`);
