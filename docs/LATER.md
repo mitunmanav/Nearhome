@@ -2,7 +2,6 @@
 
 Ideas saved for after this version. None is built, and none is promised.
 
-- **Working people.** A parent leaves a 20 second teaser, like "you won't believe what your uncle did". Son or daughter hears it on the way home and taps Call. The app finds a time when both are free.
 - **Phones down.** At dinner, one phone asks one question aloud and records nothing. A grandparent far away joins on speaker.
 - **Bigger family circle.** Cousins, and grandparents from both sides, in one private place.
 - **Story shelf.** Families may share a story with others. Only adults post, and each story is approved first. Never a child's voice or drawing.

@@ -51,9 +51,9 @@ Only the server holds the keys. Every answer is checked before it is used.
 | Product | What it does in Nearhome | Where | Code |
 | --- | --- | --- | --- |
 | **Saaras** | Turns a story into text, with a time for each word | [Demo](https://nearhome.oddlybuilt.in/demo/try) and family | [speech.ts](src/lib/sarvam/speech.ts) |
-| **105B** | Plans the story cards, the three words and the recipe cards | [Demo](https://nearhome.oddlybuilt.in/demo/try) and family | [plan.ts](src/features/story/plan.ts), [chat.ts](src/lib/sarvam/chat.ts) |
-| **Translate** | Puts cards and recipes into English | [Demo](https://nearhome.oddlybuilt.in/demo/try) and family | [translate.ts](src/lib/sarvam/translate.ts) |
-| **Content Studio** (Voices, voice cloning) | Says a story's English lines in the teller's own voice, after a grown-up agrees | [Demo](https://nearhome.oddlybuilt.in/demo/story) | [clone.ts](src/lib/sarvam/clone.ts) |
+| **105B** | Plans the story cards, the three words and the recipe cards, and writes their English | [Demo](https://nearhome.oddlybuilt.in/demo/try) and family | [plan.ts](src/features/story/plan.ts), [english.ts](src/features/story/english.ts), [chat.ts](src/lib/sarvam/chat.ts) |
+| **Translate** | Writes the English for the 12 languages 105B doesn't know and for a recipe's title, and steps in where 105B gives none | [Demo](https://nearhome.oddlybuilt.in/demo/recipe), with a photo of your own, and family | [translate.ts](src/lib/sarvam/translate.ts) |
+| **Content Studio** (Voices, voice cloning) | Says a story's English lines in the teller's own voice, after a grown-up agrees | [Sample](https://nearhome.oddlybuilt.in/demo/story), or live on the cards of [your own story](https://nearhome.oddlybuilt.in/demo/try) | [clone.ts](src/lib/sarvam/clone.ts) |
 | **Cowork** (Managed Agents) | Reads a visitor's story and suggests three questions to ask on the call | [Demo](https://nearhome.oddlybuilt.in/demo/try), at the call step of your own story | [agent.ts](src/lib/sarvam/agent.ts) |
 | **Voice Agents** | Runs the practice call with Asha, for up to two minutes | [Demo](https://nearhome.oddlybuilt.in/demo/call) | [practice.tsx](src/features/sample/practice.tsx) |
 | **Document AI** | Reads a photo of a handwritten recipe | [Demo](https://nearhome.oddlybuilt.in/demo/recipe) and family | [document.ts](src/lib/sarvam/document.ts) |
@@ -78,7 +78,7 @@ On December 26, 2026, on the live site and without an account:
 - A person practised the call with Asha in Tamil. The Hindi call was tried with a made-up microphone sound.
 - Our live server had a Hindi story's English lines spoken in the teller's voice.
 
-On December 28, 2026, another builder from the hackathon tried it on their own. They found the Tamil pronunciation good, and the call by QR code worked for them. They reported two faults, and both are fixed: the light and dark button showed on screens that are always dark, and five sample stories were large files that could stutter on a slow connection. They are now about six times smaller.
+On December 28, 2026, another builder from the hackathon tried it on their own. They found the Tamil pronunciation good, and the call by QR code worked for them. They reported two faults, and both are fixed: the light and dark button showed on screens that are always dark, and five sample stories were large files that could stutter on a slow connection. They are now about six times smaller. The same day, a call between two real phones got stuck on "Connecting". With a relay added, it worked.
 
 Every push to `main` runs over 900 unit tests, a build, and the database access rules on a real Postgres. Some parts, such as handwritten recipes and drawings read aloud, have not been tried with a real family yet. [Status](docs/STATUS.md) lists each part.
 
