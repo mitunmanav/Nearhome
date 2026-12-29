@@ -1,6 +1,6 @@
 # Status
 
-As of Dec 27, 2026, with families without an account, the four extras (story check, drawing read aloud, spoken setup, recipes) and the small gaps (sending again, more people, links, deleting a family, card text, the child's own voice). If code and this page differ, the code is right. Fix the page.
+As of Dec 29, 2026, with families without an account, the four extras (story check, drawing read aloud, spoken setup, recipes) and the small gaps (sending again, more people, links, deleting a family, card text, the child's own voice). If code and this page differ, the code is right. Fix the page.
 
 ## Built and really tested
 
@@ -95,7 +95,7 @@ The Sarvam key is set on the live site, and anonymous sign-ins are on. Steps for
 ## What comes next
 
 1. Finish setup. Then run the whole loop on two real phones: start a family, link, record, approve, listen.
-2. Send one real story of a family through Sarvam. It uses the batch job, which has not run for real yet. Compare its answers with the shapes in `src/lib/sarvam`, and fix what differs.
+2. Send a longer story of a real family through Sarvam, of several minutes (the limit is 10). The batch job has run for real so far with short ones: 33 seconds of Tamil on Dec 25, 2026, and 20 seconds of Hindi on Dec 27. Look at how the cards divide a long story.
 3. Make a call between an iPhone and an Android phone, one on Wi-Fi and one on mobile data, and once signed in as a family.
 4. Draw an ending on a real phone, with a finger and with the camera, and look at the book on another phone.
 5. Go through the sample family, and try `/demo/try`, on an Android phone and an iPhone.

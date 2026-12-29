@@ -80,7 +80,7 @@ On December 26, 2026, on the live site and without an account:
 
 On December 28, 2026, another builder from the hackathon tried it on their own. They found the Tamil pronunciation good, and the call by QR code worked for them. They reported two faults, and both are fixed: the light and dark button showed on screens that are always dark, and five sample stories were large files that could stutter on a slow connection. They are now about six times smaller.
 
-Every push to `main` runs over 400 unit tests, a build, and the database access rules on a real Postgres. Some parts, such as handwritten recipes and drawings read aloud, have not been tried with a real family yet. [Status](docs/STATUS.md) lists each part.
+Every push to `main` runs over 900 unit tests, a build, and the database access rules on a real Postgres. Some parts, such as handwritten recipes and drawings read aloud, have not been tried with a real family yet. [Status](docs/STATUS.md) lists each part.
 
 ## Built with
 
